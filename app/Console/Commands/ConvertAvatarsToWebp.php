@@ -3,26 +3,16 @@
 namespace App\Console\Commands;
 
 use App\Models\ProfilePicture;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Image;
 use Illuminate\Support\Facades\Storage;
 
+#[Description('One-time migration: re-encodes every stored profile picture avatar from JPEG to WebP. ProfilePicture.file_id stays a bare UUID either way (the extension is implied by convention, not stored), so no database changes are needed.')]
+#[Signature('app:convert-avatars-to-webp {--dry-run}')]
 class ConvertAvatarsToWebp extends Command
 {
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
-    protected $signature = 'app:convert-avatars-to-webp {--dry-run}';
-
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'One-time migration: re-encodes every stored profile picture avatar from JPEG to WebP. ProfilePicture.file_id stays a bare UUID either way (the extension is implied by convention, not stored), so no database changes are needed.';
-
     public function handle(): int
     {
         $dryRun = (bool) $this->option('dry-run');

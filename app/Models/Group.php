@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -14,20 +16,10 @@ use Illuminate\Database\Eloquent\Relations\Relation;
  * @property Realm $realm
  * @property Role[] $roles
  */
+#[Fillable(['realm_uid', 'name'])]
+#[Table(name: 'group')]
 class Group extends Model
 {
-    /**
-     * The table associated with the model.
-     *
-     * @var string
-     */
-    protected $table = 'group';
-
-    /**
-     * @var list<string>
-     */
-    protected $fillable = ['realm_uid', 'name'];
-
     /**
      * @return BelongsTo<Realm, $this>
      */

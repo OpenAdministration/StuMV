@@ -5,7 +5,9 @@ namespace App\Models;
 use App\Support\ActivityLogger;
 use App\Support\LdapSyncState;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -25,30 +27,20 @@ use Illuminate\Support\Str;
  * @property ?string $comment
  * @property ?string $identity_provider_id
  */
+#[Fillable([
+    'role_cn',
+    'committee_dn',
+    'realm',
+    'username',
+    'from',
+    'until',
+    'decided',
+    'comment',
+    'identity_provider_id',
+])]
+#[Table(name: 'role_user_relation')]
 class RoleMembership extends Model
 {
-    /**
-     * The table associated with the model.
-     *
-     * @var string
-     */
-    protected $table = 'role_user_relation';
-
-    /**
-     * @var list<string>
-     */
-    protected $fillable = [
-        'role_cn',
-        'committee_dn',
-        'realm',
-        'username',
-        'from',
-        'until',
-        'decided',
-        'comment',
-        'identity_provider_id',
-    ];
-
     protected static function booted(): void
     {
         static::saved(fn (RoleMembership $m) => LdapSyncState::forget((string) $m->realm));

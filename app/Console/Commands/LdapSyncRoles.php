@@ -8,30 +8,20 @@ use App\Ldap\Community;
 use App\Ldap\User as LdapUser;
 use App\Models\RoleMembership;
 use App\Support\LdapSyncState;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Date;
 
-class LdapSyncRoles extends Command
-{
-    use SyncsUniqueMembers;
-
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
-    protected $signature = 'ldap:sync-roles
+#[Description('Syncs the active roles from the Database to LDAP')]
+#[Signature('ldap:sync-roles
                 {community? : The short name to search for of the community}
                 {committee? : The short name to search for of the committee}
                 {role? : The short name to search for of the role}
-                {--date=today() : The date to sync for in Y-m-d format e.g. 2025-12-31}';
-
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'Syncs the active roles from the Database to LDAP';
+                {--date=today() : The date to sync for in Y-m-d format e.g. 2025-12-31}')]
+class LdapSyncRoles extends Command
+{
+    use SyncsUniqueMembers;
 
     /**
      * Execute the console command.

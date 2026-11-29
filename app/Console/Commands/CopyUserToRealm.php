@@ -6,6 +6,8 @@ use App\Console\Commands\Concerns\StripsLdapOperationalAttributes;
 use App\Ldap\Community;
 use App\Ldap\User;
 use App\Support\DatabaseUserProvisioner;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 /**
@@ -16,13 +18,11 @@ use Illuminate\Console\Command;
  * SplitPeopleByRealm already uses for a uid found in more than one realm -
  * the two accounts are never kept in sync afterwards.
  */
+#[Description("Copies a user's LDAP entry from one realm's People branch into another as an independent clone. Overwrites an existing entry already at the destination.")]
+#[Signature('app:copy-user {uid} {from} {to} {--dry-run}')]
 class CopyUserToRealm extends Command
 {
     use StripsLdapOperationalAttributes;
-
-    protected $signature = 'app:copy-user {uid} {from} {to} {--dry-run}';
-
-    protected $description = "Copies a user's LDAP entry from one realm's People branch into another as an independent clone. Overwrites an existing entry already at the destination.";
 
     public function handle(): int
     {

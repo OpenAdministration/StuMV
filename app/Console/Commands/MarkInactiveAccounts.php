@@ -8,6 +8,8 @@ use App\Models\AccountDeletionMark;
 use App\Models\User;
 use App\Notifications\InactiveAccountNotice;
 use Carbon\CarbonInterface;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Notification;
@@ -17,12 +19,10 @@ use Illuminate\Support\Facades\Notification;
  * by email whether they still need them, and marks those accounts for
  * deletion. A login since then removes the mark again.
  */
+#[Description('Emails the owners of inactive accounts and marks those accounts for deletion')]
+#[Signature('app:mark-inactive-accounts {realm? : Only check this realm} {--dry-run}')]
 class MarkInactiveAccounts extends Command
 {
-    protected $signature = 'app:mark-inactive-accounts {realm? : Only check this realm} {--dry-run}';
-
-    protected $description = 'Emails the owners of inactive accounts and marks those accounts for deletion';
-
     public function handle(): int
     {
         $afterDays = config('accounts.inactive_after_days');

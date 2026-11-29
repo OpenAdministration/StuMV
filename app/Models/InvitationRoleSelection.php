@@ -2,19 +2,19 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+#[Fillable([
+    'invitation_id',
+    'committee_dn',
+    'role_cn',
+])]
+#[WithoutTimestamps]
 class InvitationRoleSelection extends Model
 {
-    public $timestamps = false;
-
-    protected $fillable = [
-        'invitation_id',
-        'committee_dn',
-        'role_cn',
-    ];
-
     /** @return BelongsTo<Invitation, $this> */
     public function invitation(): BelongsTo
     {

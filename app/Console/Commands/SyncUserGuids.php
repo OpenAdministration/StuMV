@@ -5,23 +5,17 @@ namespace App\Console\Commands;
 use App\Ldap\Community;
 use App\Ldap\User as LdapUser;
 use App\Models\User;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Database\QueryException;
 
+#[Description("Fixes App\Models\User.uid (the cached LDAP entryUUID) when it no longer matches the user's real LDAP entry")]
+#[Signature('app:sync-user-guids
+        {community? : The short name of the realm to restrict this to}
+        {--dry-run}')]
 class SyncUserGuids extends Command
 {
-    /**
-     * @var string
-     */
-    protected $signature = 'app:sync-user-guids
-        {community? : The short name of the realm to restrict this to}
-        {--dry-run}';
-
-    /**
-     * @var string
-     */
-    protected $description = "Fixes App\Models\User.uid (the cached LDAP entryUUID) when it no longer matches the user's real LDAP entry";
-
     public function handle(): int
     {
         $dryRun = (bool) $this->option('dry-run');

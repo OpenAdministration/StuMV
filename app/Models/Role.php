@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Database\Factories\RoleFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,22 +20,12 @@ use Illuminate\Database\Eloquent\Relations\Relation;
  * @property Committee $committee
  * @property RoleMembership[] $users
  */
+#[Fillable(['committee_id', 'name'])]
+#[Table(name: 'role')]
 class Role extends Model
 {
     /** @use HasFactory<RoleFactory> */
     use HasFactory;
-
-    /**
-     * The table associated with the model.
-     *
-     * @var string
-     */
-    protected $table = 'role';
-
-    /**
-     * @var list<string>
-     */
-    protected $fillable = ['committee_id', 'name'];
 
     /**
      * @return BelongsToMany<Group, $this>

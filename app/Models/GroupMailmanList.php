@@ -4,20 +4,20 @@ namespace App\Models;
 
 use App\Models\Concerns\RecordsActions;
 use App\Support\MailmanListSyncStatus;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+#[Fillable([
+    'realm',
+    'mailman_list_id',
+    'enabled',
+])]
+#[Table(name: 'group_mailman_lists')]
 class GroupMailmanList extends Model
 {
     use RecordsActions;
-
-    protected $table = 'group_mailman_lists';
-
-    protected $fillable = [
-        'realm',
-        'mailman_list_id',
-        'enabled',
-    ];
 
     protected $attributes = [
         'enabled' => true,

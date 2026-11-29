@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Support\MailmanClient;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -11,12 +13,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $mail_host
  * @property string $realm
  */
+#[Fillable(['mail_host', 'realm'])]
+#[Table(name: 'mailman_domain_realms')]
 class MailmanDomainRealm extends Model
 {
-    protected $table = 'mailman_domain_realms';
-
-    protected $fillable = ['mail_host', 'realm'];
-
     /**
      * @return array<int, string>
      */

@@ -8,27 +8,17 @@ use App\Ldap\Dn;
 use App\Models\ActivityLog;
 use App\Models\GroupMembership;
 use App\Models\RoleMembership;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
-class MoveCommittee extends Command
-{
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
-    protected $signature = 'app:move-committee
+#[Description("Moves a committee (and all its descendants' roles, DB memberships and group relations) under another parent committee, or to the top level")]
+#[Signature('app:move-committee
                 {community : The short name of the community}
                 {committee : The ou of the committee to move}
-                {target-committee? : The ou of the destination parent committee; omit to move it to the top level}';
-
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = "Moves a committee (and all its descendants' roles, DB memberships and group relations) under another parent committee, or to the top level";
-
+                {target-committee? : The ou of the destination parent committee; omit to move it to the top level}')]
+class MoveCommittee extends Command
+{
     /**
      * Execute the console command.
      */

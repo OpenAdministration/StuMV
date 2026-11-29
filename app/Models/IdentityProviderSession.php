@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -12,15 +13,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * never by our own session id) can be mapped back to the StuMV session(s)
  * that need ending. See OidcLoginController::backChannelLogout().
  */
+#[Fillable([
+    'provider_id',
+    'external_sub',
+    'external_sid',
+    'session_id',
+])]
 class IdentityProviderSession extends Model
 {
-    protected $fillable = [
-        'provider_id',
-        'external_sub',
-        'external_sid',
-        'session_id',
-    ];
-
     /** @return BelongsTo<RealmIdentityProvider, $this> */
     public function provider(): BelongsTo
     {

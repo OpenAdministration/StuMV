@@ -6,28 +6,18 @@ use App\Ldap\Community;
 use App\Ldap\Dn;
 use App\Ldap\User;
 use App\Support\DatabaseUserProvisioner;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
 use LdapRecord\Models\Model;
 use LdapRecord\Models\OpenLDAP\Group;
 use LdapRecord\Models\OpenLDAP\OrganizationalUnit;
 
+#[Description("One-time migration: moves every community's members out of the flat ou=People branch into their own realm-scoped ou=People branch, and relocates superadmins into a dedicated 'admin' realm. Accounts that turn out to belong to more than one realm become independent, cloned accounts - one per (username, realm) - rather than a single synced identity.")]
+#[Signature('app:split-people-by-realm {--dry-run}')]
 class SplitPeopleByRealm extends Command
 {
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
-    protected $signature = 'app:split-people-by-realm {--dry-run}';
-
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = "One-time migration: moves every community's members out of the flat ou=People branch into their own realm-scoped ou=People branch, and relocates superadmins into a dedicated 'admin' realm. Accounts that turn out to belong to more than one realm become independent, cloned accounts - one per (username, realm) - rather than a single synced identity.";
-
     /**
      * The attributes an LDAP search never returns unless explicitly selected,
      * stripped defensively before cloning an entry so they're never sent back

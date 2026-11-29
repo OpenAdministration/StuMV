@@ -3,28 +3,25 @@
 namespace App\Models;
 
 use App\Models\Concerns\RecordsActions;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+#[Fillable([
+    'realm',
+    'name',
+    'issuer',
+    'client_id',
+    'client_secret',
+    'scopes',
+    'enforce_email_verified',
+    'groups_claim',
+    'enabled',
+])]
 class RealmIdentityProvider extends Model
 {
     use HasUuids, RecordsActions;
-
-    /**
-     * @var list<string>
-     */
-    protected $fillable = [
-        'realm',
-        'name',
-        'issuer',
-        'client_id',
-        'client_secret',
-        'scopes',
-        'enforce_email_verified',
-        'groups_claim',
-        'enabled',
-    ];
 
     /**
      * Mirrors the column defaults, so a freshly created instance carries them

@@ -3,28 +3,18 @@
 namespace App\Console\Commands\Mailman;
 
 use App\Support\MailmanClient;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Throwable;
 
-class DiscardPending extends Command
-{
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
-    protected $signature = 'mailman:discard-pending
+#[Description('Discards pending subscriptions of a Mailman list (by default only those waiting for the subscriber\'s confirmation), without notifying anyone')]
+#[Signature('mailman:discard-pending
                 {list_id : The Mailman list_id, e.g. newsletter.lists.example.org}
                 {--moderator : Also discard requests waiting for moderator approval}
-                {--dry-run}';
-
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'Discards pending subscriptions of a Mailman list (by default only those waiting for the subscriber\'s confirmation), without notifying anyone';
-
+                {--dry-run}')]
+class DiscardPending extends Command
+{
     public function handle(MailmanClient $mailman): int
     {
         if (! config('services.mailman.api_url')) {

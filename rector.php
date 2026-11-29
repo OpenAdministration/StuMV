@@ -17,9 +17,7 @@ return RectorConfig::configure()
         cacheClass: FileCacheStorage::class
     )
     ->withSets([
-        // bug in AuthenticateSessionController.php -> replaces view('auth.login') with view(\Illuminate\Events\Login:class)'
-        // @see https://github.com/driftingly/rector-laravel/issues/317
-        // LaravelLevelSetList::UP_TO_LARAVEL_120,
+        LaravelLevelSetList::UP_TO_LARAVEL_130,
         LaravelSetList::LARAVEL_CODE_QUALITY,
         LaravelSetList::LARAVEL_COLLECTION,
     ])

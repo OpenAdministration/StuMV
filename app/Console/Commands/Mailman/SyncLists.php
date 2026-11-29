@@ -7,29 +7,19 @@ use App\Models\GroupMailmanListGroup;
 use App\Support\MailmanClient;
 use App\Support\MailmanListSyncStatus;
 use App\Support\MailmanRolePlan;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-class SyncLists extends Command
-{
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
-    protected $signature = 'mailman:sync-lists
+#[Description('Syncs the active DB-driven membership of mapped LDAP groups onto the members and moderators of their Mailman 3 mailing lists')]
+#[Signature('mailman:sync-lists
                 {realm? : The short name of the community to limit syncing to}
                 {group_dn? : Limit syncing to lists that use this group in any role}
-                {--list= : Limit syncing to a single Mailman list_id}';
-
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'Syncs the active DB-driven membership of mapped LDAP groups onto the members and moderators of their Mailman 3 mailing lists';
-
+                {--list= : Limit syncing to a single Mailman list_id}')]
+class SyncLists extends Command
+{
     public function handle(MailmanClient $mailman, MailmanRolePlan $rolePlan): int
     {
         if (! config('services.mailman.api_url')) {

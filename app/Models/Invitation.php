@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\ActivityLogger;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
@@ -14,16 +15,15 @@ use Illuminate\Support\Carbon;
  * @property Carbon $expires_at
  * @property ?Carbon $accepted_at
  */
+#[Fillable([
+    'realm',
+    'email',
+    'invited_by_username',
+    'expires_at',
+    'accepted_at',
+])]
 class Invitation extends Model
 {
-    protected $fillable = [
-        'realm',
-        'email',
-        'invited_by_username',
-        'expires_at',
-        'accepted_at',
-    ];
-
     protected function casts(): array
     {
         return [

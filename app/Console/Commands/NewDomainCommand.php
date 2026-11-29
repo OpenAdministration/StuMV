@@ -3,14 +3,14 @@
 namespace App\Console\Commands;
 
 use App\Ldap\Domain;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
+#[Description('Command description')]
+#[Signature('community:domain:new {community-uid} {fqdn}')]
 class NewDomainCommand extends Command
 {
-    protected $signature = 'community:domain:new {community-uid} {fqdn}';
-
-    protected $description = 'Command description';
-
     public function handle(): void
     {
         $d = Domain::make([

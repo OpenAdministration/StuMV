@@ -4,27 +4,17 @@ namespace App\Console\Commands;
 
 use App\Ldap\Community;
 use App\Models\PassportClient;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Laravel\Passport\ClientRepository;
 
+#[Description('Register a third-party application for the read-only directory API (client-credentials grant, bound to one community)')]
+#[Signature('directory-api:client
+        {community : The short name (ou) of the community this client may query}
+        {name : A label identifying the third-party application}')]
 class RegisterDirectoryApiClient extends Command
 {
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
-    protected $signature = 'directory-api:client
-        {community : The short name (ou) of the community this client may query}
-        {name : A label identifying the third-party application}';
-
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'Register a third-party application for the read-only directory API (client-credentials grant, bound to one community)';
-
     public function handle(ClientRepository $clients): int
     {
         $uid = $this->argument('community');

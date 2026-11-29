@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -11,15 +13,14 @@ use Illuminate\Database\Eloquent\Model;
  * identity-provider account matching reads; an unconfirmed one exists here
  * and nowhere else.
  */
+#[Fillable([
+    'username',
+    'realm',
+    'address',
+    'verified_at',
+])]
 class UserAdditionalEmail extends Model
 {
-    protected $fillable = [
-        'username',
-        'realm',
-        'address',
-        'verified_at',
-    ];
-
     protected function casts(): array
     {
         return [
@@ -31,7 +32,8 @@ class UserAdditionalEmail extends Model
      * @param  Builder<UserAdditionalEmail>  $query
      * @return Builder<UserAdditionalEmail>
      */
-    protected function scopeVerified(Builder $query): Builder
+    #[Scope]
+    protected function verified(Builder $query): Builder
     {
         return $query->whereNotNull('verified_at');
     }
@@ -40,7 +42,8 @@ class UserAdditionalEmail extends Model
      * @param  Builder<UserAdditionalEmail>  $query
      * @return Builder<UserAdditionalEmail>
      */
-    protected function scopeForAccount(Builder $query, string $username, string $realm): Builder
+    #[Scope]
+    protected function forAccount(Builder $query, string $username, string $realm): Builder
     {
         return $query->where('username', $username)->where('realm', $realm);
     }

@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Database\Factories\CommitteeFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,22 +20,12 @@ use Illuminate\Database\Eloquent\Relations\Relation;
  * @property Realm $realm
  * @property Role[] $roles
  */
+#[Fillable(['realm_uid', 'parent_committee_id', 'name'])]
+#[Table(name: 'committee')]
 class Committee extends Model
 {
     /** @use HasFactory<CommitteeFactory> */
     use HasFactory;
-
-    /**
-     * The table associated with the model.
-     *
-     * @var string
-     */
-    protected $table = 'committee';
-
-    /**
-     * @var list<string>
-     */
-    protected $fillable = ['realm_uid', 'parent_committee_id', 'name'];
 
     /**
      * @return BelongsTo<self, $this>

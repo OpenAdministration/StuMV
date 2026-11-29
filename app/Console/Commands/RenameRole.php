@@ -8,28 +8,18 @@ use App\Ldap\Dn;
 use App\Models\ActivityLog;
 use App\Models\GroupMembership;
 use App\Models\RoleMembership;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
-class RenameRole extends Command
-{
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
-    protected $signature = 'app:rename-role
+#[Description('Renames a role, along with its DB memberships and group relations')]
+#[Signature('app:rename-role
                 {community : The short name of the community}
                 {committee : The ou of the committee the role belongs to}
                 {role : The current cn of the role}
-                {new-role : The new cn of the role}';
-
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'Renames a role, along with its DB memberships and group relations';
-
+                {new-role : The new cn of the role}')]
+class RenameRole extends Command
+{
     /**
      * Execute the console command.
      */

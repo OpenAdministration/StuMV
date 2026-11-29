@@ -3,31 +3,23 @@
 namespace App\Models;
 
 use App\Models\Concerns\RecordsActions;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
+#[Fillable([
+    'realm',
+    'logo_id',
+    'background_id',
+    'login_notice_enabled',
+    'login_notice',
+])]
+#[Table(name: 'realm_branding')]
 class RealmBranding extends Model
 {
     use RecordsActions;
-
-    /**
-     * The table associated with the model.
-     *
-     * @var string
-     */
-    protected $table = 'realm_branding';
-
-    /**
-     * @var list<string>
-     */
-    protected $fillable = [
-        'realm',
-        'logo_id',
-        'background_id',
-        'login_notice_enabled',
-        'login_notice',
-    ];
 
     protected function casts(): array
     {

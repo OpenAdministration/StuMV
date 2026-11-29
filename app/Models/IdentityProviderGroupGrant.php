@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -13,17 +14,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * mapping, or was added by an admin or the role-derived ldap:sync-groups
  * command, has no grant row and is never touched.
  */
+#[Fillable([
+    'provider_id',
+    'username',
+    'group_dn',
+])]
 class IdentityProviderGroupGrant extends Model
 {
-    /**
-     * @var list<string>
-     */
-    protected $fillable = [
-        'provider_id',
-        'username',
-        'group_dn',
-    ];
-
     /** @return BelongsTo<RealmIdentityProvider, $this> */
     public function provider(): BelongsTo
     {

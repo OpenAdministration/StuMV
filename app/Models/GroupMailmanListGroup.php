@@ -3,22 +3,22 @@
 namespace App\Models;
 
 use App\Support\MailmanListSyncStatus;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * One group assigned to a Mailman list in one role (member or moderator).
  */
+#[Fillable([
+    'group_mailman_list_id',
+    'role',
+    'group_dn',
+])]
 class GroupMailmanListGroup extends Model
 {
     /** @var list<'member'|'moderator'> */
     public const array ROLES = ['member', 'moderator'];
-
-    protected $fillable = [
-        'group_mailman_list_id',
-        'role',
-        'group_dn',
-    ];
 
     protected static function booted(): void
     {

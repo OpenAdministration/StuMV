@@ -5,27 +5,17 @@ namespace App\Console\Commands;
 use App\Ldap\Community;
 use App\Ldap\Group;
 use App\Models\GroupMembership;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
-class MoveGroupRolesFromLdapToDatabase extends Command
-{
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
-    protected $signature = 'app:move-group-roles-from-ldap-to-database
+#[Description('One-time upgrade from v1: copies the roles linked to each group in LDAP (uniqueMember) into role_group_relation. Must run before ldap:sync-groups, which replaces those members with people.')]
+#[Signature('app:move-group-roles-from-ldap-to-database
                 {community? : Only this realm (short name)}
                 {group? : Only this group (cn)}
-                {--dry-run}';
-
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'One-time upgrade from v1: copies the roles linked to each group in LDAP (uniqueMember) into role_group_relation. Must run before ldap:sync-groups, which replaces those members with people.';
-
+                {--dry-run}')]
+class MoveGroupRolesFromLdapToDatabase extends Command
+{
     public function handle(): int
     {
         $dryRun = (bool) $this->option('dry-run');

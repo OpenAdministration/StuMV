@@ -4,6 +4,8 @@ namespace App\Console\Commands;
 
 use App\Ldap\Community;
 use App\Ldap\User as LdapUser;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 /**
@@ -13,12 +15,10 @@ use Illuminate\Console\Command;
  * entryUUID is untouched by the move. Nothing else - not group uniqueMember
  * references, not the local users table - is touched.
  */
+#[Description("Moves a user's LDAP entry from one realm's People branch into another.")]
+#[Signature('app:move-user-to-realm {uid} {from} {to}')]
 class MoveUserToRealm extends Command
 {
-    protected $signature = 'app:move-user-to-realm {uid} {from} {to}';
-
-    protected $description = "Moves a user's LDAP entry from one realm's People branch into another.";
-
     public function handle(): int
     {
         $uid = (string) $this->argument('uid');

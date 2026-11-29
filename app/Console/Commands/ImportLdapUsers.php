@@ -5,25 +5,19 @@ namespace App\Console\Commands;
 use App\Ldap\Community;
 use App\Ldap\User as LdapUser;
 use App\Models\User;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
-class ImportLdapUsers extends Command
-{
-    /**
-     * @var string
-     */
-    protected $signature = 'app:import-ldap-users
+#[Description('Creates the missing App\Models\User rows for LDAP people entries that never logged in (counterpart of app:sync-user-guids)')]
+#[Signature('app:import-ldap-users
         {community? : The short name of the realm to restrict this to}
         {--verified : Mark the imported email addresses as verified}
-        {--dry-run}';
-
-    /**
-     * @var string
-     */
-    protected $description = 'Creates the missing App\Models\User rows for LDAP people entries that never logged in (counterpart of app:sync-user-guids)';
-
+        {--dry-run}')]
+class ImportLdapUsers extends Command
+{
     public function handle(): int
     {
         $dryRun = (bool) $this->option('dry-run');

@@ -5,6 +5,8 @@ namespace App\Console\Commands;
 use App\Ldap\Community;
 use App\Ldap\User as LdapUser;
 use App\Models\ProfilePicture;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
 
@@ -16,12 +18,10 @@ use Illuminate\Support\Facades\Storage;
  * dead weight - unreachable through the app, but never cleaned up on their
  * own.
  */
+#[Description('Deletes every profile picture (database row and stored file) whose (user, realm) no longer has a matching LDAP entry.')]
+#[Signature('app:delete-orphaned-profile-pictures {--dry-run}')]
 class DeleteOrphanedProfilePictures extends Command
 {
-    protected $signature = 'app:delete-orphaned-profile-pictures {--dry-run}';
-
-    protected $description = 'Deletes every profile picture (database row and stored file) whose (user, realm) no longer has a matching LDAP entry.';
-
     public function handle(): int
     {
         $dryRun = (bool) $this->option('dry-run');

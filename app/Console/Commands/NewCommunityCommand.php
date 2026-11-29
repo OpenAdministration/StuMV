@@ -3,14 +3,14 @@
 namespace App\Console\Commands;
 
 use App\Ldap\Community;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
+#[Description('Command description')]
+#[Signature('community:new {uid}')]
 class NewCommunityCommand extends Command
 {
-    protected $signature = 'community:new {uid}';
-
-    protected $description = 'Command description';
-
     public function handle(): void
     {
         $community = Community::make([

@@ -8,28 +8,18 @@ use App\Ldap\Dn;
 use App\Models\ActivityLog;
 use App\Models\GroupMembership;
 use App\Models\RoleMembership;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
-class MoveRoleToCommittee extends Command
-{
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
-    protected $signature = 'app:move-role-to-committee
+#[Description('Moves a role to another committee, along with its DB memberships and group relations')]
+#[Signature('app:move-role-to-committee
                 {community : The short name of the community}
                 {committee : The ou of the committee the role currently belongs to}
                 {role : The cn of the role to move}
-                {target-committee : The ou of the destination committee}';
-
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'Moves a role to another committee, along with its DB memberships and group relations';
-
+                {target-committee : The ou of the destination committee}')]
+class MoveRoleToCommittee extends Command
+{
     /**
      * Execute the console command.
      */

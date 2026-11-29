@@ -5,6 +5,9 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -20,6 +23,18 @@ use LdapRecord\Models\ModelNotFoundException;
  * @property ?string $uid LDAP entryUUID; added by a loop migration Larastan cannot read.
  * @property ?Carbon $last_login_at
  */
+#[Fillable([
+    'full_name',
+    'username',
+    'email',
+    'password',
+    'realm',
+])]
+#[Hidden([
+    'password',
+    'remember_token',
+])]
+#[Table(name: 'user')]
 class User extends Authenticatable implements LdapAuthenticatable, MustVerifyEmail, OAuthenticatable
 {
     use AuthenticatesWithLdap;
@@ -30,8 +45,6 @@ class User extends Authenticatable implements LdapAuthenticatable, MustVerifyEma
 
     use Notifiable;
 
-    protected $table = 'user';
-
     /**
      * {@inheritDoc}
      */
@@ -40,29 +53,6 @@ class User extends Authenticatable implements LdapAuthenticatable, MustVerifyEma
         // openLdap specific
         return 'uid';
     }
-
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var list<string>
-     */
-    protected $fillable = [
-        'full_name',
-        'username',
-        'email',
-        'password',
-        'realm',
-    ];
-
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var list<string>
-     */
-    protected $hidden = [
-        'password',
-        'remember_token',
-    ];
 
     /**
      * @return \App\Ldap\User Returns the equivalent LDAP user

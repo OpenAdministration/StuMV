@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
@@ -13,26 +14,22 @@ use LogicException;
  *
  * @property ?array<string, mixed> $details
  */
+#[Fillable([
+    'realm',
+    'actor_type',
+    'actor_id',
+    'action',
+    'subject_type',
+    'subject_id',
+    'subject_label',
+    'details',
+    'ip',
+])]
 class ActivityLog extends Model
 {
     use MassPrunable;
 
     public const null UPDATED_AT = null;
-
-    /**
-     * @var list<string>
-     */
-    protected $fillable = [
-        'realm',
-        'actor_type',
-        'actor_id',
-        'action',
-        'subject_type',
-        'subject_id',
-        'subject_label',
-        'details',
-        'ip',
-    ];
 
     protected static function booted(): void
     {

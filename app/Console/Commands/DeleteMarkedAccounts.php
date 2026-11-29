@@ -7,16 +7,16 @@ use App\Ldap\User as LdapUser;
 use App\Models\AccountDeletionMark;
 use App\Models\User;
 use App\Support\AccountPurger;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Date;
 
 /** Deletes the accounts marked by app:mark-inactive-accounts whose grace period ran out without a login. */
+#[Description('Deletes accounts marked as inactive whose owners did not log in before the deadline')]
+#[Signature('app:delete-marked-accounts {realm? : Only delete in this realm} {--dry-run}')]
 class DeleteMarkedAccounts extends Command
 {
-    protected $signature = 'app:delete-marked-accounts {realm? : Only delete in this realm} {--dry-run}';
-
-    protected $description = 'Deletes accounts marked as inactive whose owners did not log in before the deadline';
-
     public function handle(): int
     {
         $dryRun = (bool) $this->option('dry-run');

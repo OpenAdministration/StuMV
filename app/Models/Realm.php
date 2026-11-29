@@ -3,6 +3,10 @@
 namespace App\Models;
 
 use Database\Factories\RealmFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Attributes\WithoutIncrementing;
+use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -18,45 +22,14 @@ use Illuminate\Database\Eloquent\Relations\Relation;
  * @property User[] $admins
  * @property User[] $members
  */
+#[Fillable(['uid', 'long_name'])]
+#[Table(name: 'realm', key: 'uid', keyType: 'string')]
+#[WithoutIncrementing]
+#[WithoutTimestamps]
 class Realm extends Model
 {
     /** @use HasFactory<RealmFactory> */
     use HasFactory;
-
-    public $timestamps = false;
-
-    /**
-     * The table associated with the model.
-     *
-     * @var string
-     */
-    protected $table = 'realm';
-
-    /**
-     * The primary key for the model.
-     *
-     * @var string
-     */
-    protected $primaryKey = 'uid';
-
-    /**
-     * The "type" of the auto-incrementing ID.
-     *
-     * @var string
-     */
-    protected $keyType = 'string';
-
-    /**
-     * Indicates if the IDs are auto-incrementing.
-     *
-     * @var bool
-     */
-    public $incrementing = false;
-
-    /**
-     * @var list<string>
-     */
-    protected $fillable = ['uid', 'long_name'];
 
     /**
      * @return HasMany<Domain, $this>

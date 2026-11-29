@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Database\Factories\DomainFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,22 +18,12 @@ use Illuminate\Database\Eloquent\Relations\Relation;
  * @property string $name
  * @property Realm $realm
  */
+#[Fillable(['name', 'realm_uid', 'for_registration'])]
+#[Table(name: 'domain')]
 class Domain extends Model
 {
     /** @use HasFactory<DomainFactory> */
     use HasFactory;
-
-    /**
-     * The table associated with the model.
-     *
-     * @var string
-     */
-    protected $table = 'domain';
-
-    /**
-     * @var list<string>
-     */
-    protected $fillable = ['name', 'realm_uid', 'for_registration'];
 
     /**
      * @return BelongsTo<Realm, $this>

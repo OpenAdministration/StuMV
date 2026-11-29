@@ -6,6 +6,8 @@ use App\Enums\ExportDateFormat;
 use App\Enums\LetterRecipient;
 use App\Enums\LetterSender;
 use App\Models\Concerns\RecordsActions;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -18,33 +20,29 @@ use Illuminate\Database\Eloquent\Model;
  * @property LetterRecipient $recipient_type
  * @property ?array<string, mixed> $recipient
  */
+#[Fillable([
+    'realm',
+    'name',
+    'with_letter',
+    'sender',
+    'date_format',
+    'recipient_type',
+    'recipient',
+    'header_title',
+    'header_subtitle',
+    'sender_name',
+    'sender_unit',
+    'sender_building',
+    'sender_room',
+    'sender_email',
+    'sender_phone',
+    'sender_website',
+    'subject',
+    'body',
+])]
 class MembershipExportTemplate extends Model
 {
     use RecordsActions;
-
-    /**
-     * @var list<string>
-     */
-    protected $fillable = [
-        'realm',
-        'name',
-        'with_letter',
-        'sender',
-        'date_format',
-        'recipient_type',
-        'recipient',
-        'header_title',
-        'header_subtitle',
-        'sender_name',
-        'sender_unit',
-        'sender_building',
-        'sender_room',
-        'sender_email',
-        'sender_phone',
-        'sender_website',
-        'subject',
-        'body',
-    ];
 
     /**
      * @var array<string, mixed>
@@ -68,7 +66,8 @@ class MembershipExportTemplate extends Model
     }
 
     /** @param  Builder<self>  $query */
-    protected function scopeForRealm(Builder $query, string $realmUid): void
+    #[Scope]
+    protected function forRealm(Builder $query, string $realmUid): void
     {
         $query->where('realm', $realmUid)->orderBy('name');
     }

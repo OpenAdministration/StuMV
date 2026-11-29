@@ -9,28 +9,18 @@ use App\Ldap\User as LdapUser;
 use App\Models\GroupMembership;
 use App\Models\RoleMembership;
 use App\Support\LdapSyncState;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Date;
 
+#[Description('Syncs the active groups from the Database to LDAP')]
+#[Signature('ldap:sync-groups
+                {community? : The short name to search for of the community}
+                {--date=today() : The date to sync for in Y-m-d format e.g. 2025-12-31}')]
 class LdapSyncGroups extends Command
 {
     use SyncsUniqueMembers;
-
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
-    protected $signature = 'ldap:sync-groups
-                {community? : The short name to search for of the community}
-                {--date=today() : The date to sync for in Y-m-d format e.g. 2025-12-31}';
-
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'Syncs the active groups from the Database to LDAP';
 
     /**
      * Execute the console command.

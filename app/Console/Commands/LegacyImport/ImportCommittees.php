@@ -4,25 +4,15 @@ namespace App\Console\Commands\LegacyImport;
 
 use App\Ldap\Committee;
 use App\Ldap\Community;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
+#[Description('Command description')]
+#[Signature('legacy:import:committees')]
 class ImportCommittees extends Command
 {
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
-    protected $signature = 'legacy:import:committees';
-
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'Command description';
-
     /**
      * Execute the console command.
      */

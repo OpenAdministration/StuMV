@@ -2,31 +2,28 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
+#[Fillable([
+    'realm',
+    'street',
+    'house_number',
+    'postal_code',
+    'city',
+    'office_building',
+    'office_room',
+    'email',
+    'phone',
+    'website',
+    'bank_name',
+    'iban',
+    'bic',
+])]
+#[Table(name: 'realm_contacts')]
 class RealmContact extends Model
 {
-    protected $table = 'realm_contacts';
-
-    /**
-     * @var list<string>
-     */
-    protected $fillable = [
-        'realm',
-        'street',
-        'house_number',
-        'postal_code',
-        'city',
-        'office_building',
-        'office_room',
-        'email',
-        'phone',
-        'website',
-        'bank_name',
-        'iban',
-        'bic',
-    ];
-
     public static function forRealm(string $realmUid): ?self
     {
         return static::where('realm', $realmUid)->first();
