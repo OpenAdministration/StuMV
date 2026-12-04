@@ -27,6 +27,9 @@ class LdapAccountRegistrar
         string $email,
         string $password,
     ): User {
+        $username = mb_strtolower($username);
+        $email = mb_strtolower($email);
+
         $user = new LdapUser([
             'uid' => $username,
             'cn' => $firstName.' '.$lastName,

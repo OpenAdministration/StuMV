@@ -84,6 +84,7 @@ class OidcLoginController extends Controller
         $email = $oidcUser->getEmail();
 
         abort_if(blank($email), 422, 'The identity provider did not return an email address.');
+        $email = mb_strtolower($email);
 
         // Accounts are matched by email below, so an address the provider
         // itself doesn't vouch for would let anyone able to set one at the

@@ -67,3 +67,14 @@ test('an unreachable university LDAP connection is handled gracefully instead of
         ->assertSet('searchCompleted', true)
         ->assertSet('userNotFound', true);
 });
+
+test('email and username are lowercased as they are entered', function (): void {
+    $community = newCommunity();
+    actingAsAdmin($community);
+
+    Livewire::test(ImportUsersFromUniLdap::class, ['realm' => $community])
+        ->set('email', 'Max.Mustermann@Example.TEST')
+        ->assertSet('email', 'max.mustermann@example.test')
+        ->set('username', 'MaxMustermann')
+        ->assertSet('username', 'maxmustermann');
+});

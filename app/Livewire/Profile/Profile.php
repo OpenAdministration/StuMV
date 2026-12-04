@@ -141,7 +141,7 @@ class Profile extends Component
         // Rows added but never filled in are simply dropped, so "add" followed
         // by "save" isn't an error.
         $this->additionalEmails = array_values(array_filter(
-            array_map(trim(...), $this->additionalEmails),
+            array_map(fn (string $address): string => mb_strtolower(trim($address)), $this->additionalEmails),
             fn (string $address): bool => $address !== ''
         ));
 

@@ -196,3 +196,17 @@ test('a pending invitation in a different realm does not block inviting the same
         ->call('save')
         ->assertHasNoErrors();
 });
+
+test('the invited email address is stored in lowercase', function (): void {
+    $community = newCommunity();
+    actingAsAdmin($community);
+    $email = 'invitee-'.uniqid().'@not-a-registerable-domain.invalid';
+
+    Livewire::test(InviteUser::class, ['realm' => $community])
+        ->set('email', strtoupper($email))
+        ->assertSet('email', $email)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(Invitation::where('email', $email)->exists())->toBeTrue();
+});

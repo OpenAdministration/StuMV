@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Support\ActivityLogger;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
@@ -30,6 +31,12 @@ class Invitation extends Model
             'expires_at' => 'datetime',
             'accepted_at' => 'datetime',
         ];
+    }
+
+    /** @return Attribute<string, string> */
+    protected function email(): Attribute
+    {
+        return Attribute::set(fn (string $value): string => mb_strtolower($value));
     }
 
     /** @return HasMany<InvitationRoleSelection, $this> */

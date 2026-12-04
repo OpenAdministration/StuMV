@@ -4,6 +4,7 @@ namespace App\Livewire\Realm;
 
 use App\Ldap\Community;
 use App\Ldap\User;
+use App\Livewire\Concerns\LowercasesIdentifiers;
 use App\Rules\UniqueEmail;
 use App\Support\DatabaseUserProvisioner;
 use Flux\Flux;
@@ -23,6 +24,8 @@ use Livewire\Component;
  */
 class NewMember extends Component
 {
+    use LowercasesIdentifiers;
+
     public string $email = '';
 
     #[Validate('required|string|max:255')]

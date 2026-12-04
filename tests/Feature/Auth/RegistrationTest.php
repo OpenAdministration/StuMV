@@ -149,3 +149,23 @@ test('registration enforces the password policy', function (): void {
         ->set('password_confirmation', $valid)
         ->call('save')->assertHasNoErrors('password');
 });
+
+test('email and username are registered in lowercase', function (): void {
+    Event::fake([Registered::class]);
+    $email = $this->username.'@example.test';
+
+    Livewire::test('register-user', ['realm' => Community::findByUid('testcom')])
+        ->set('email', strtoupper($email))
+        ->assertSet('email', $email)
+        ->assertSet('username', $this->username)
+        ->set('username', strtoupper($this->username))
+        ->assertSet('username', $this->username)
+        ->set('first_name', 'Lower')
+        ->set('last_name', 'Case')
+        ->set('password', $this->password)
+        ->set('password_confirmation', $this->password)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(LdapUser::findByUsername($this->username)?->getFirstAttribute('mail'))->toBe($email);
+});

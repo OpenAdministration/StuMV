@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Ldap\Community;
+use App\Livewire\Concerns\LowercasesIdentifiers;
 use App\Models\Invitation;
 use App\Models\RealmBranding;
 use App\Models\RoleMembership;
@@ -19,6 +20,8 @@ use Livewire\Component;
 
 class AcceptInvitation extends Component
 {
+    use LowercasesIdentifiers;
+
     #[Locked]
     public string $realm_uid;
 
@@ -63,7 +66,7 @@ class AcceptInvitation extends Component
         $this->email = $invitation->email;
 
         $localPart = explode('@', $this->email)[0];
-        $this->username = str_replace(['-', '_', '.'], '', $localPart);
+        $this->username = mb_strtolower(str_replace(['-', '_', '.'], '', $localPart));
     }
 
     /** @return array<string, mixed> */

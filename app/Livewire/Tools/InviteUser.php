@@ -5,6 +5,7 @@ namespace App\Livewire\Tools;
 use App\Ldap\Committee;
 use App\Ldap\Community;
 use App\Ldap\Dn;
+use App\Livewire\Concerns\LowercasesIdentifiers;
 use App\Models\Invitation;
 use App\Models\InvitationRoleSelection;
 use App\Models\User;
@@ -20,6 +21,8 @@ use Livewire\Component;
 
 class InviteUser extends Component
 {
+    use LowercasesIdentifiers;
+
     #[Locked]
     public string $uid;
 

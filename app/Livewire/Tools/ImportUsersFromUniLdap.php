@@ -5,6 +5,7 @@ namespace App\Livewire\Tools;
 use App\Ldap\Community;
 use App\Ldap\Uni\User as UniLdapUser;
 use App\Ldap\User;
+use App\Livewire\Concerns\LowercasesIdentifiers;
 use App\Rules\UniqueEmail;
 use App\Support\DatabaseUserProvisioner;
 use Flux\Flux;
@@ -18,6 +19,8 @@ use Livewire\Component;
 
 class ImportUsersFromUniLdap extends Component
 {
+    use LowercasesIdentifiers;
+
     #[Locked]
     public string $uid;
 
@@ -27,7 +30,7 @@ class ImportUsersFromUniLdap extends Component
 
     public string $email = '';
 
-    #[Validate('required|string|min:3|max:255|regex:/^[0-9a-zA-Z_\-\.]*$/')]
+    #[Validate('required|string|min:3|max:255|regex:/^[0-9a-z_\-\.]*$/')]
     public string $username = '';
 
     #[Validate('required|string|max:255')]

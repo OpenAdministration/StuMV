@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Ldap\Community;
+use App\Livewire\Concerns\LowercasesIdentifiers;
 use App\Models\RealmBranding;
 use App\Rules\DomainRegistrationRule;
 use App\Rules\UniqueEmail;
@@ -18,6 +19,8 @@ use Livewire\Component;
 
 class RegisterUser extends Component
 {
+    use LowercasesIdentifiers;
+
     // public User $user;
 
     #[Locked]
