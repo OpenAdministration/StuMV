@@ -2,7 +2,6 @@
 
 namespace App\Ldap;
 
-use App\Ldap\Traits\HasRelationships;
 use App\Ldap\Traits\RoutableEntry;
 use App\Ldap\Traits\SearchScopeTrait;
 use Illuminate\Contracts\Routing\UrlRoutable;
@@ -19,7 +18,6 @@ use LdapRecord\Query\Model\Builder;
  */
 class Community extends OrganizationalUnit implements LdapImportable, UrlRoutable
 {
-    use HasRelationships;
     use ImportableFromLdap;
     use RoutableEntry;
     use SearchScopeTrait;
