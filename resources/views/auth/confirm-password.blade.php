@@ -18,6 +18,12 @@
                         <x-slot name="label">{{ __('common.password') }}</x-slot>
                     </x-input.group>
 
+                    @if($needsCode)
+                        <x-input.group id="code" inputmode="numeric" required autocomplete="one-time-code" maxlength="6">
+                            <x-slot name="label">{{ __('auth.two_factor_code') }}</x-slot>
+                        </x-input.group>
+                    @endif
+
                     <div class="flex justify-end mt-4">
                         <x-button>
                             {{ __('auth.confirm') }}

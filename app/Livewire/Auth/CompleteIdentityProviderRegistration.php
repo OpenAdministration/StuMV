@@ -11,6 +11,7 @@ use App\Providers\RouteServiceProvider;
 use App\Support\IdentityProviderGroupRoleSync;
 use App\Support\IdentityProviderGroupSync;
 use App\Support\RealmContext;
+use App\Support\TwoFactorEnforcement;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -111,6 +112,7 @@ class CompleteIdentityProviderRegistration extends Component
             Auth::login($eloquentUser);
             session()->regenerate();
             session()->put('auth_time', time());
+            TwoFactorEnforcement::markIdentityProviderLogin(session()->driver());
             session()->forget('identity_provider_pending');
 
             if ($provider) {

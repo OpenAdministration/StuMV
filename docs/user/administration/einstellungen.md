@@ -4,7 +4,7 @@ Unter **Einstellungen** in der Seitenleiste verwalten Administrator:innen die St
 
 ![Übersicht der Einstellungen](/screenshots/settings.png)
 
-- [Studierendenschaft](#studierendenschaft) – Name, Anschrift, Kontoverbindung
+- [Studierendenschaft](#studierendenschaft) – Name, Anschrift, Kontoverbindung, [Zwei-Faktor-Anmeldung](#zwei-faktor-anmeldung)
 - [Erscheinungsbild](#erscheinungsbild) – Logo, Hintergrundbild, Hinweis auf der Login-Seite
 - [Domains](#domains) – automatische Zuordnung neuer Mitglieder
 - [Mitgliedschaften-Export](#mitgliedschaften-export) – Vorlagen für Tätigkeits-Bescheinigungen
@@ -17,8 +17,39 @@ Hier pflegst du die Stammdaten deiner Studierendenschaft:
 - **Name**
 - **Anschrift und Kontakt**: Straße, Hausnummer, Postleitzahl, Ort, Gebäude, Raum, E-Mail-Adresse, Telefonnummer, Website
 - **Kontoverbindung**: Kreditinstitut, IBAN, BIC
+- **Sicherheit**: [Zwei-Faktor-Anmeldung](#zwei-faktor-anmeldung)
 
 Anschrift, Kontakt und Kontoverbindung erscheinen im Briefkopf und in der Fußzeile der [Tätigkeits-Bescheinigungen](/user/mitglieder/mitgliedschaften#mit-anschreiben).
+
+### Zwei-Faktor-Anmeldung
+
+Legt fest, ob Mitglieder sich zusätzlich mit einem [Einmalcode](/user/mitglieder/profil#zwei-faktor-anmeldung) anmelden:
+
+| Einstellung | Wirkung |
+| --- | --- |
+| **Aus** | Niemand kann die Zwei-Faktor-Anmeldung neu einrichten. Bereits eingerichtete bleiben aktiv und lassen sich weiter abschalten. |
+| **Freiwillig** | Jede Person entscheidet selbst. |
+| **Pflicht** | Wer sich mit Passwort anmeldet und noch keinen Code eingerichtet hat, wird direkt zur Einrichtung geschickt und kann StuMV und angebundene Anwendungen erst danach nutzen. Abschalten ist nicht möglich. |
+
+Anmeldungen über einen externen [Identity Provider](./identity-provider) sind immer ausgenommen – dort ist der Identity Provider für die Absicherung zuständig.
+
+Hat jemand sein Gerät verloren, öffnet ihr sein Profil, wechselt zum Reiter **Zwei-Faktor-Anmeldung** und klickt auf **Zurücksetzen**. Die Person wird dabei überall abgemeldet und per E-Mail informiert. Das Zurücksetzen steht im [Aktivitätsprotokoll](./aktivitaetsprotokoll).
+
+Wer die Zwei-Faktor-Anmeldung eingerichtet hat, siehst du in der Mitgliederliste in der Spalte **2FA**.
+
+### Zwei-Faktor-Anmeldung
+
+Legt fest, ob sich Mitglieder zusätzlich zum Passwort mit einem Einmalcode aus einer Authenticator-App anmelden:
+
+| Einstellung | Wirkung |
+| --- | --- |
+| **Aus** | Niemand kann die Zwei-Faktor-Anmeldung neu einrichten. Bereits eingerichtete bleiben aktiv und können im [Profil](/user/mitglieder/profil#zwei-faktor-anmeldung) abgeschaltet werden. |
+| **Freiwillig** | Jede Person entscheidet selbst. |
+| **Pflicht** | Wer sich mit Passwort anmeldet und noch keine Zwei-Faktor-Anmeldung hat, wird direkt zur Einrichtung geschickt und kann StuMV und angebundene Anwendungen erst danach nutzen. Abschalten ist nicht mehr möglich. |
+
+Anmeldungen über einen [Identity Provider](./identity-provider) sind immer ausgenommen. Dort ist der Identity Provider für eine Zwei-Faktor-Anmeldung zuständig.
+
+Hat eine Person ihr Gerät verloren, setzt du ihre Zwei-Faktor-Anmeldung in ihrem Profil unter **Zwei-Faktor-Anmeldung → Zurücksetzen** zurück. Die Person wird dabei überall abgemeldet. Das Zurücksetzen steht im [Aktivitätsprotokoll](./aktivitaetsprotokoll).
 
 ## Erscheinungsbild
 

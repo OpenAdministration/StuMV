@@ -2,12 +2,15 @@
 
 namespace App\Livewire\Settings;
 
+use App\Enums\TwoFactorMode;
 use App\Ldap\Community;
 use App\Models\RealmContact;
+use App\Models\RealmSecuritySetting;
 use App\Support\ActivityLogger;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\Rules\Enum;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Rule;
@@ -60,6 +63,9 @@ class EditRealm extends Component
     #[Rule(['nullable', 'regex:/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/'], as: 'BIC')]
     public string $bic = '';
 
+    #[Rule(['required', new Enum(TwoFactorMode::class)])]
+    public string $two_factor_mode = 'off';
+
     private const array CONTACT_FIELDS = ['street', 'house_number', 'postal_code', 'city', 'office_building', 'office_room', 'email', 'phone', 'website', 'bank_name', 'iban', 'bic'];
 
     public function mount(Community $realm): void
@@ -72,6 +78,8 @@ class EditRealm extends Component
         foreach (self::CONTACT_FIELDS as $field) {
             $this->{$field} = (string) $contact?->{$field};
         }
+
+        $this->two_factor_mode = RealmSecuritySetting::twoFactorModeFor($this->uid)->value;
     }
 
     #[Computed(persist: true)]
@@ -102,6 +110,8 @@ class EditRealm extends Component
             $this->only(self::CONTACT_FIELDS),
         ));
 
+        RealmSecuritySetting::updateOrCreate(['realm' => $this->uid], ['two_factor_mode' => $this->two_factor_mode]);
+
         $details = ActivityLogger::diff($before, $this->realmSettings($r));
         if ($details !== []) {
             resolve(ActivityLogger::class)->record('realm.updated', $this->uid, $r, $details);
@@ -119,6 +129,7 @@ class EditRealm extends Component
 
         return [
             'name' => $realm->getFirstAttribute('description'),
+            'two_factor_mode' => RealmSecuritySetting::twoFactorModeFor($this->uid)->value,
             ...array_map(fn (string $field): ?string => $contact?->getAttribute($field), array_combine(self::CONTACT_FIELDS, self::CONTACT_FIELDS)),
         ];
     }

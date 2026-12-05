@@ -8,6 +8,7 @@ use App\Models\User as DbUser;
 use App\Support\ActivityLogger;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Date;
+use LdapRecord\Models\ModelDoesNotExistException;
 use LdapRecord\Models\OpenLDAP\Group;
 use LdapRecord\Models\Relations\HasMany;
 
@@ -143,6 +144,77 @@ class User extends \LdapRecord\Models\OpenLDAP\User
         $value = $this->getFirstAttribute('pwdLastSuccess');
 
         return $value ? Date::createFromFormat('YmdHis\Z', $value, 'UTC') : null;
+    }
+
+    /**
+     * Whether OpenLDAP's otp overlay demands a TOTP code appended to this
+     * account's password on every bind.
+     */
+    public function hasTotp(): bool
+    {
+        return in_array('oathtotpuser', array_map(strtolower(...), (array) $this->getAttribute('objectClass')), true);
+    }
+
+    /**
+     * The entry is its own token (oathTOTPToken pointing at itself). Written in
+     * one modify, so a bind never sees a half-enrolled entry.
+     */
+    public function enableTotp(string $secret): void
+    {
+        $dn = $this->existingDn();
+
+        $this->newQuery()->add($dn, [
+            'objectClass' => ['oathTOTPToken', 'oathTOTPUser'],
+            'oathTOTPParams' => [self::totpParamsDn()],
+            'oathSecret' => [$secret],
+            'oathTOTPToken' => [$dn],
+        ]);
+
+        $this->refresh();
+    }
+
+    /**
+     * A replace without values deletes an attribute if present and is a no-op
+     * otherwise - needed because the service account may write, but not read,
+     * oathSecret and the overlay's own bookkeeping attributes.
+     */
+    public function disableTotp(): void
+    {
+        $objectClasses = array_values(array_filter(
+            (array) $this->getAttribute('objectClass'),
+            fn (string $class): bool => ! in_array(strtolower($class), ['oathtotpuser', 'oathtotptoken'], true),
+        ));
+
+        $this->newQuery()->replace($this->existingDn(), [
+            'objectClass' => $objectClasses,
+            'oathTOTPToken' => [],
+            'oathTOTPParams' => [],
+            'oathSecret' => [],
+            'oathTOTPLastTimeStep' => [],
+            'oathTOTPTimeStepDrift' => [],
+        ]);
+
+        $this->refresh();
+    }
+
+    /** Binds as this person; with a TOTP token, $password must end in a current code. */
+    public function checkPassword(string $password): bool
+    {
+        if ($password === '') {
+            return false;
+        }
+
+        return $this->getConnection()->auth()->attempt($this->existingDn(), $password);
+    }
+
+    private function existingDn(): string
+    {
+        return $this->getDn() ?? throw ModelDoesNotExistException::forModel($this);
+    }
+
+    public static function totpParamsDn(): string
+    {
+        return 'cn=totp,ou=Policies,'.config('ldap.connections.default.base_dn');
     }
 
     /**

@@ -25,6 +25,7 @@ olcModuleload: back_mdb.la
 olcModuleload: ppolicy.la
 olcModuleload: argon2.la
 olcModuleload: dynlist.la
+olcModuleload: otp.la
 
 # System schema, included from the files shipped in the image.
 dn: cn=schema,cn=config
@@ -69,60 +70,65 @@ olcDbIndex: objectClass eq
 # write on every single request.
 olcLastBind: TRUE
 olcLastBindPrecision: 60
-olcAccess: {0}to dn.one="ou=Services,dc=stumv,dc=de"
+# TOTP secrets (otp overlay): the service account may only write them (=w),
+# nobody can read them back; the overlay itself bypasses ACLs.
+olcAccess: {0}to attrs=oathSecret,oathTOTPLastTimeStep,oathTOTPTimeStepDrift
+  by group/groupOfUniqueNames/uniqueMember="cn=write,ou=Permissions,ou=Services,dc=stumv,dc=de" =w
+  by * none
+olcAccess: {1}to dn.one="ou=Services,dc=stumv,dc=de"
   by anonymous auth
-olcAccess: {1}to dn.one="ou=People,dc=stumv,dc=de" attrs=userPassword
+olcAccess: {2}to dn.one="ou=People,dc=stumv,dc=de" attrs=userPassword
   by group/groupOfUniqueNames/uniqueMember="cn=write,ou=Permissions,ou=Services,dc=stumv,dc=de" write
   by self write
   by anonymous auth
   by * none
-olcAccess: {2}to dn.exact="ou=People,dc=stumv,dc=de"
+olcAccess: {3}to dn.exact="ou=People,dc=stumv,dc=de"
   by group/groupOfUniqueNames/uniqueMember="cn=write,ou=Permissions,ou=Services,dc=stumv,dc=de" write
   by users read
-olcAccess: {3}to dn.sub="ou=People,dc=stumv,dc=de"
+olcAccess: {4}to dn.sub="ou=People,dc=stumv,dc=de"
   by group/groupOfUniqueNames/uniqueMember="cn=write,ou=Permissions,ou=Services,dc=stumv,dc=de" write
   by group/groupOfUniqueNames/uniqueMember="cn=read,ou=Permissions,ou=Services,dc=stumv,dc=de" read
   by anonymous none
-olcAccess: {4}to dn.exact="cn=super-admins,dc=stumv,dc=de"
+olcAccess: {5}to dn.exact="cn=super-admins,dc=stumv,dc=de"
   by group/groupOfUniqueNames/uniqueMember="cn=write,ou=Permissions,ou=Services,dc=stumv,dc=de" write
   by group/groupOfUniqueNames/uniqueMember="cn=read,ou=Permissions,ou=Services,dc=stumv,dc=de" read
-olcAccess: {5}to dn.exact="ou=Communities,dc=stumv,dc=de"
+olcAccess: {6}to dn.exact="ou=Communities,dc=stumv,dc=de"
   by group/groupOfUniqueNames/uniqueMember="cn=write,ou=Permissions,ou=Services,dc=stumv,dc=de" write
   by users read
 # Per-realm People branches (ou=People,ou=<realm>,ou=Communities,...) - these
 # must precede the generic Communities catch-all below (OpenLDAP evaluates
-# olcAccess in index order, first match wins), and mirror {1}-{3}'s shape so
+# olcAccess in index order, first match wins), and mirror {2}-{4}'s shape so
 # self-service password changes and anonymous bind-auth keep working for
 # accounts that have been split out of the flat ou=People branch.
-olcAccess: {6}to dn.regex="^uid=[^,]+,ou=People,ou=[^,]+,ou=Communities,dc=stumv,dc=de$" attrs=userPassword
+olcAccess: {7}to dn.regex="^uid=[^,]+,ou=People,ou=[^,]+,ou=Communities,dc=stumv,dc=de$" attrs=userPassword
   by group/groupOfUniqueNames/uniqueMember="cn=write,ou=Permissions,ou=Services,dc=stumv,dc=de" write
   by self write
   by anonymous auth
   by * none
-olcAccess: {7}to dn.regex="^ou=People,ou=[^,]+,ou=Communities,dc=stumv,dc=de$"
+olcAccess: {8}to dn.regex="^ou=People,ou=[^,]+,ou=Communities,dc=stumv,dc=de$"
   by group/groupOfUniqueNames/uniqueMember="cn=write,ou=Permissions,ou=Services,dc=stumv,dc=de" write
   by users read
-olcAccess: {8}to dn.regex="^[^,]+,ou=People,ou=[^,]+,ou=Communities,dc=stumv,dc=de$"
+olcAccess: {9}to dn.regex="^[^,]+,ou=People,ou=[^,]+,ou=Communities,dc=stumv,dc=de$"
   by group/groupOfUniqueNames/uniqueMember="cn=write,ou=Permissions,ou=Services,dc=stumv,dc=de" write
   by group/groupOfUniqueNames/uniqueMember="cn=read,ou=Permissions,ou=Services,dc=stumv,dc=de" read
   by anonymous none
-olcAccess: {9}to dn.sub="ou=Communities,dc=stumv,dc=de"
+olcAccess: {10}to dn.sub="ou=Communities,dc=stumv,dc=de"
   by group/groupOfUniqueNames/uniqueMember="cn=write,ou=Permissions,ou=Services,dc=stumv,dc=de" write
   by group/groupOfUniqueNames/uniqueMember="cn=read,ou=Permissions,ou=Services,dc=stumv,dc=de" read
   by anonymous none
-# {4} only ever granted write to cn=super-admins' own attributes (e.g. its
+# {5} only ever granted write to cn=super-admins' own attributes (e.g. its
 # uniqueMember list), never the ability to create/delete the entry itself -
 # that requires write access to its *parent*'s children pseudo-attribute,
 # which nothing previously granted (the group only ever existed via the
 # initial slapadd bootstrap, which runs as root and bypasses ACLs). The
 # realm-split migration command is the first thing that ever needs to
 # delete cn=super-admins at runtime, once its members have been relocated.
-olcAccess: {10}to dn.exact="dc=stumv,dc=de" attrs=children
+olcAccess: {11}to dn.exact="dc=stumv,dc=de" attrs=children
   by group/groupOfUniqueNames/uniqueMember="cn=write,ou=Permissions,ou=Services,dc=stumv,dc=de" write
   by * none
-olcAccess: {11}to dn.exact="dc=stumv,dc=de"
+olcAccess: {12}to dn.exact="dc=stumv,dc=de"
   by users read
-olcAccess: {12}to *
+olcAccess: {13}to *
   by users read
   by anonymous none
 
@@ -148,3 +154,9 @@ olcOverlay: ppolicy
 olcPPolicyDefault: cn=default,ou=Policies,dc=stumv,dc=de
 olcPPolicyHashCleartext: TRUE
 olcPPolicyForwardUpdates: FALSE
+
+# otp overlay: binds of entries carrying oathTOTPUser must append the current
+# TOTP code to the password (two-factor authentication).
+dn: olcOverlay=otp,olcDatabase={1}mdb,cn=config
+objectClass: olcOverlayConfig
+olcOverlay: otp

@@ -37,6 +37,9 @@
                         <flux:table.column sortable :sorted="$sortField === 'uid'" :direction="$sortDirection" wire:click="sortBy('uid')">{{ __('realms.username') }}</flux:table.column>
                         <flux:table.column sortable :sorted="$sortField === 'pwdLastSuccess'" :direction="$sortDirection" wire:click="sortBy('pwdLastSuccess')">{{ __('realms.last_login') }}</flux:table.column>
                     @endif
+                    @if($showTwoFactor)
+                        <flux:table.column>{{ __('realms.two_factor_column') }}</flux:table.column>
+                    @endif
                     <flux:table.column></flux:table.column>
                 </flux:table.columns>
                 <flux:table.rows>
@@ -74,6 +77,15 @@
                                 <span wire:key="last-login-{{ $realm_member->getFirstAttribute('uid') }}" wire:ignore x-data="localDateTime('{{ $lastLogin->toIso8601String() }}')">{{ $lastLogin->format('Y-m-d H:i') }} UTC</span>
                             @else
                                 {{ __('realms.never_logged_in') }}
+                            @endif
+                        </flux:table.cell>
+                    @endif
+                    @if($showTwoFactor)
+                        <flux:table.cell>
+                            @if($realm_member->hasTotp())
+                                <flux:badge size="sm" color="green" icon="shield-check">{{ __('profile.two_factor.status_enabled') }}</flux:badge>
+                            @else
+                                <flux:text>{{ __('profile.two_factor.status_disabled') }}</flux:text>
                             @endif
                         </flux:table.cell>
                     @endif

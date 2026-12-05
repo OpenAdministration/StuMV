@@ -26,12 +26,20 @@ Melde dich mit deinem **Anmeldenamen oder deiner E-Mail-Adresse** und deinem Pas
 
 ![Login-Seite einer Studierendenschaft](/screenshots/login.png)
 
+Hast du die [Zwei-Faktor-Anmeldung](./profil#zwei-faktor-anmeldung) eingerichtet, fragt StuMV danach nach dem Einmalcode aus deiner Authenticator-App. Ist dabei Passwort oder Code falsch, beginnst du wieder mit dem Passwort.
+
+Hast du die [Zwei-Faktor-Anmeldung](./profil#zwei-faktor-anmeldung) eingerichtet, fragt StuMV danach noch den **Einmalcode** aus deiner Authenticator-App ab. Ist der Code oder das Passwort falsch, beginnst du wieder beim Passwort.
+
 ### Anmelden mit dem Hochschul-Login
 
 Hat deine Studierendenschaft einen externen [Identity Provider](/user/administration/identity-provider) eingerichtet, erscheint unter *„oder anmelden mit“* ein zusätzlicher Button, z. B. für den Login deiner Hochschule.
 
 - Gibt es bereits ein Konto mit deiner E-Mail-Adresse, wirst du direkt angemeldet.
 - Gibt es noch keins, wählst du einen Anmeldenamen und StuMV legt das Konto für dich an.
+
+Bei dieser Anmeldung fragt StuMV nicht nach einem Einmalcode. Eine Zwei-Faktor-Anmeldung übernimmt hier der Identity Provider deiner Hochschule.
+
+Einen Einmalcode fragt StuMV bei dieser Anmeldung nicht ab – für die Absicherung ist dann der Identity Provider zuständig.
 
 ::: tip
 Hast du weitere E-Mail-Adressen in deinem [Profil](./profil#e-mail-adressen) hinterlegt und bestätigt, kannst du dich auch dann über den Identity Provider anmelden, wenn dieser eine dieser weiteren Adressen übermittelt.

@@ -20,7 +20,9 @@ class ConfirmablePasswordController extends Controller
      */
     public function show(): Factory|\Illuminate\Contracts\View\View
     {
-        return view('auth.confirm-password');
+        return view('auth.confirm-password', [
+            'needsCode' => (bool) User::current()->ldapOrNull()?->hasTotp(),
+        ]);
     }
 
     /**
@@ -30,10 +32,15 @@ class ConfirmablePasswordController extends Controller
      */
     public function store(Request $request)
     {
-        if (! Auth::guard('web')->validate([
-            'email' => User::current()->email,
-            'password' => $request->password,
-        ])) {
+        $ldapUser = User::current()->ldapOrNull();
+        $confirmed = $ldapUser?->hasTotp()
+            ? $ldapUser->checkPassword($request->string('password').$request->string('code'))
+            : Auth::guard('web')->validate([
+                'email' => User::current()->email,
+                'password' => $request->password,
+            ]);
+
+        if (! $confirmed) {
             throw ValidationException::withMessages([
                 'password' => __('auth.password'),
             ]);

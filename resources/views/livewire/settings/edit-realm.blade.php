@@ -42,6 +42,18 @@
                     </div>
                 </div>
             </flux:fieldset>
+
+            <flux:fieldset>
+                <legend>{{ __('realms.security.legend') }}</legend>
+                <div class="space-y-6 p-4">
+                    <flux:radio.group wire:model="two_factor_mode" :label="__('realms.security.two_factor_mode')">
+                        @foreach(\App\Enums\TwoFactorMode::cases() as $option)
+                            <flux:radio :value="$option->value" :label="$option->label()" :description="$option->description()" />
+                        @endforeach
+                    </flux:radio.group>
+                    <flux:error name="two_factor_mode" />
+                </div>
+            </flux:fieldset>
         </div>
         <x-slot:abort_route>
             {{ url()->previous() }}

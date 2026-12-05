@@ -41,6 +41,30 @@ Zeigt alle Rollen, die du innehast oder innehattest – siehe [Mitgliedschaften 
 
 Gib dein neues Passwort zweimal ein. Es gelten dieselben [Anforderungen](./registrierung-und-anmeldung#anforderungen-an-das-passwort) wie bei der Registrierung.
 
+## Zwei-Faktor-Anmeldung
+
+Mit der Zwei-Faktor-Anmeldung brauchst du zum Anmelden außer deinem Passwort einen sechsstelligen Einmalcode aus einer Authenticator-App (z. B. Aegis, FreeOTP, Google Authenticator oder einem Passwortmanager). Der Reiter erscheint, wenn deine Studierendenschaft die Zwei-Faktor-Anmeldung [freigegeben oder vorgeschrieben](/user/administration/einstellungen#zwei-faktor-anmeldung) hat.
+
+### Einrichten
+
+1. Klicke auf **Einrichten**.
+2. Scanne den QR-Code mit deiner Authenticator-App. Klappt das nicht, gib den angezeigten Schlüssel von Hand ein.
+3. Gib den Code aus der App und dein aktuelles Passwort ein und klicke auf **Aktivieren**.
+
+Danach werden alle deine anderen Sitzungen beendet, und du bekommst eine Bestätigung per E-Mail. Auch beim Deaktivieren und Zurücksetzen schickt StuMV dir eine E-Mail. Beim nächsten Anmelden fragt StuMV nach dem Passwort zusätzlich nach dem Code.
+
+::: warning Andere Dienste
+Die Zwei-Faktor-Anmeldung gilt auch für Dienste, bei denen du dich direkt mit deinem StuMV-Passwort anmeldest (nicht über *„Mit StuMV anmelden“*). Dort hängst du den Code ohne Leerzeichen an dein Passwort an: aus `geheim` wird z. B. `geheim123456`. Programme, die dein Passwort speichern, etwa Mail- oder Sync-Clients, können sich dann nicht mehr anmelden.
+:::
+
+### Deaktivieren
+
+Ist die Zwei-Faktor-Anmeldung freiwillig, kannst du sie mit **Deaktivieren** wieder abschalten. Zur Bestätigung brauchst du Passwort und Code.
+
+### Gerät verloren?
+
+Wende dich an die Administrator:innen deiner Studierendenschaft. Sie können die Zwei-Faktor-Anmeldung zurücksetzen. Danach meldest du dich wieder nur mit dem Passwort an und richtest sie, wenn nötig, neu ein.
+
 ## Sitzungen
 
 Zeigt alle Geräte und Browser, auf denen du gerade angemeldet bist, mit IP-Adresse und Zeitpunkt der letzten Aktivität. Das aktuelle Gerät ist als *Dieses Gerät* markiert.
@@ -49,6 +73,30 @@ Zeigt alle Geräte und Browser, auf denen du gerade angemeldet bist, mit IP-Adre
 
 - **Beenden** meldet eine einzelne Sitzung ab.
 - **Alle anderen Sitzungen beenden** meldet dich überall außer auf dem aktuellen Gerät ab – sinnvoll, wenn du z. B. vergessen hast, dich an einem öffentlichen Rechner abzumelden.
+
+## Zwei-Faktor-Anmeldung
+
+Mit der Zwei-Faktor-Anmeldung brauchst du zusätzlich zu deinem Passwort einen sechsstelligen Einmalcode aus einer Authenticator-App (z. B. Aegis, FreeOTP, Google Authenticator oder die App deines Passwortmanagers). Der Reiter erscheint, sobald deine Studierendenschaft die Zwei-Faktor-Anmeldung [freigeschaltet](/user/administration/einstellungen#zwei-faktor-anmeldung) hat.
+
+### Einrichten
+
+1. Klicke auf **Einrichten**.
+2. Scanne den QR-Code mit deiner Authenticator-App. Klappt das nicht, gib den angezeigten Schlüssel von Hand ein.
+3. Gib den Code aus der App und dein aktuelles Passwort ein und klicke auf **Aktivieren**.
+
+Danach werden deine anderen Sitzungen beendet. Ab sofort fragt StuMV bei jeder [Anmeldung](./registrierung-und-anmeldung#anmelden) nach dem Code.
+
+::: warning Andere Dienste mit Passwort
+Die Zwei-Faktor-Anmeldung gilt auch für Dienste, bei denen du dich direkt mit deinem StuMV-Passwort anmeldest (nicht über *„Mit StuMV anmelden“*). Dort hängst du den Code ohne Leerzeichen an dein Passwort an: aus `MeinPasswort` und dem Code `123456` wird `MeinPasswort123456`. Programme, die dein Passwort speichern, etwa Mail-Apps, funktionieren dann nicht mehr.
+:::
+
+### Deaktivieren
+
+Mit **Deaktivieren** und der Eingabe von Passwort und aktuellem Code schaltest du die Zwei-Faktor-Anmeldung wieder ab. Verlangt deine Studierendenschaft sie, ist das nicht möglich.
+
+### Gerät verloren?
+
+Wende dich an die Administrator:innen deiner Studierendenschaft. Sie können die Zwei-Faktor-Anmeldung auf deiner Profilseite **zurücksetzen**. Danach meldest du dich nur mit deinem Passwort an und richtest sie, falls verlangt, gleich neu ein.
 
 ## Konto
 

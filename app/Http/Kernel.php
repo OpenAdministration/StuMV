@@ -12,6 +12,7 @@ use App\Http\Middleware\EnforceMaxAge;
 use App\Http\Middleware\EnsureAccountIsNotLocked;
 use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Middleware\EnsureOidcClientMatchesRealm;
+use App\Http\Middleware\EnsureTwoFactorEnrolled;
 use App\Http\Middleware\LogOidcConsentDecision;
 use App\Http\Middleware\PreventRequestsDuringMaintenance;
 use App\Http\Middleware\RedirectIfAuthenticated;
@@ -76,6 +77,7 @@ class Kernel extends HttpKernel
             VerifyCsrfToken::class,
             SubstituteBindings::class,
             EnsureAccountIsNotLocked::class,
+            EnsureTwoFactorEnrolled::class,
         ],
 
         'api' => [

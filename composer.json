@@ -24,8 +24,10 @@
         "livewire/flux": "^2.11",
         "livewire/flux-pro": "^2.11",
         "livewire/livewire": "^4.0",
+        "paragonie/constant_time_encoding": "^3.1",
         "socialiteproviders/openidconnect": "^1.0",
         "symfony/html-sanitizer": "^8.1",
+        "tecnickcom/tc-lib-barcode": "^2.17",
         "tecnickcom/tc-lib-pdf": "^8.84"
     },
     "require-dev": {

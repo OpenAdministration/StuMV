@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Models\User;
+use App\Support\TwoFactorEnforcement;
+use Closure;
+use Illuminate\Http\Request;
+use Livewire\Livewire;
+use Symfony\Component\HttpFoundation\Response;
+
+class EnsureTwoFactorEnrolled
+{
+    /** Routes that stay reachable while the setup is still outstanding. */
+    private const array EXEMPT_ROUTES = [
+        'profile.two-factor',
+        'logout',
+        'logout.confirm',
+        'realm.logout',
+        'realm.logout.confirm',
+    ];
+
+    /** @param  Closure(Request):Response  $next */
+    public function handle(Request $request, Closure $next): Response
+    {
+        $user = $request->user();
+
+        if (! $user instanceof User
+            || $request->routeIs(...self::EXEMPT_ROUTES)
+            || Livewire::isLivewireRequest()
+            || ! TwoFactorEnforcement::requiresEnrollment($user, $request->session())) {
+            return $next($request);
+        }
+
+        if ($request->expectsJson()) {
+            abort(403, 'Two-factor authentication must be set up first.');
+        }
+
+        // Also catches the OIDC authorize endpoint, which resumes afterwards.
+        return redirect()->guest(route('profile.two-factor', ['realm' => $user->realm, 'username' => $user->username]));
+    }
+}

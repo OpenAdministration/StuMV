@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Ldap\Community;
+use App\Ldap\User as LdapUser;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -26,30 +28,48 @@ class LoginRequest extends FormRequest
         ];
     }
 
+    public function login(): string
+    {
+        return (string) $this->input('uid');
+    }
+
+    public function password(): string
+    {
+        return (string) $this->input('password');
+    }
+
+    public function remember(): bool
+    {
+        return $this->boolean('remember');
+    }
+
+    /** Looked up by the service account, so the password is not checked here. */
+    public function findLdapUser(Community $realm): ?LdapUser
+    {
+        [$attribute, $value] = $this->loginAttribute();
+
+        return LdapUser::query()->in($realm->peopleDn())->where($attribute, '=', $value)->first();
+    }
+
     /**
-     * Attempt to authenticate the request's credentials.
-     *
+     * Attempt to authenticate the request's credentials. For an account with
+     * a TOTP token, OpenLDAP's otp overlay expects $code appended to the password.
      *
      * @throws ValidationException
      */
-    public function authenticate(): void
+    public function authenticate(string $code = '', string $failedMessage = 'auth.failed'): void
     {
         $this->ensureIsNotRateLimited();
 
+        [$attribute, $value] = $this->loginAttribute();
+
         $credentials = [
-            'password' => $this->input('password'),
+            $attribute => $value,
+            'password' => $this->password().$code,
         ];
 
-        $validator = Validator::make(['email' => $this->input('uid')], [
-            'email' => ['required', 'email'],
-        ]);
-        if ($validator->passes()) {
-            $credentials['mail'] = $this->input('uid');
-        } else {
-            $credentials['uid'] = $this->input('uid');
-        }
         try {
-            $auth = Auth::attempt($credentials, $this->boolean('remember'));
+            $auth = Auth::attempt($credentials, $this->remember());
         } catch (LdapRecordException) {
             // this should not be needed, but it is for bad credentials right now -> TLS Error :/
             $auth = false;
@@ -58,7 +78,7 @@ class LoginRequest extends FormRequest
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'uid' => trans('auth.failed'),
+                'uid' => trans($failedMessage),
             ]);
         }
 
@@ -94,6 +114,14 @@ class LoginRequest extends FormRequest
      */
     public function throttleKey(): string
     {
-        return Str::lower($this->input('uid')).'|'.$this->ip();
+        return Str::lower($this->login()).'|'.$this->ip();
+    }
+
+    /** @return array{0: 'mail'|'uid', 1: string} */
+    private function loginAttribute(): array
+    {
+        $isEmail = Validator::make(['email' => $this->login()], ['email' => ['required', 'email']])->passes();
+
+        return [$isEmail ? 'mail' : 'uid', $this->login()];
     }
 }

@@ -13,6 +13,7 @@ use App\Livewire\AcceptInvitation;
 use App\Livewire\Auth\CompleteIdentityProviderRegistration;
 use App\Livewire\Profile\ChangePassword;
 use App\Livewire\Profile\Sessions;
+use App\Livewire\Profile\TwoFactor;
 use App\Livewire\RegisterUser;
 use Illuminate\Support\Facades\Route;
 
@@ -25,6 +26,8 @@ Route::middleware('guest')->group(function (): void {
 
     Route::get('{realm}/login', [AuthenticatedSessionController::class, 'create'])->name('realm.login');
     Route::post('{realm}/login', [AuthenticatedSessionController::class, 'store']);
+    Route::get('{realm}/login/code', [AuthenticatedSessionController::class, 'createCode'])->name('realm.login.code');
+    Route::post('{realm}/login/code', [AuthenticatedSessionController::class, 'storeCode']);
 
     // No separate register picker - registration is into one specific realm
     // (resolved by the domain the visitor's email belongs to, see
@@ -87,6 +90,7 @@ Route::middleware('auth')->group(function (): void {
 
     Route::any('{realm}/profile/{username}/password', ChangePassword::class)->name('password.change');
     Route::livewire('{realm}/profile/{username}/sessions', Sessions::class)->name('profile.sessions');
+    Route::livewire('{realm}/profile/{username}/two-factor', TwoFactor::class)->name('profile.two-factor');
 
     // Realm-scoped like login - lets logout redirect back to the same
     // realm's own login page rather than the one on the account's own

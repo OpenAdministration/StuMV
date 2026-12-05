@@ -71,13 +71,14 @@ class CustomAuthCodeGrant extends BaseAuthCodeGrant
         $response = parent::completeAuthorizationRequest($authorizationRequest);
 
         $authTime = session('auth_time');
+        $authMethods = session('auth_methods');
         // Pulled (not just read): consumed at most once per authorize
         // attempt so it can't leak into a later, unrelated flow in the same
         // browser session - a fresh value is stashed on every new
         // .../authorize hit anyway (see StashOidcNonce).
         $nonce = session()->pull('oidc_nonce');
 
-        if ($authTime === null && $nonce === null) {
+        if ($authTime === null && $nonce === null && ! is_array($authMethods)) {
             return $response;
         }
 
@@ -93,6 +94,10 @@ class CustomAuthCodeGrant extends BaseAuthCodeGrant
 
         if ($authTime !== null) {
             $authCodePayload['auth_time'] = $authTime;
+        }
+
+        if (is_array($authMethods)) {
+            $authCodePayload['amr'] = $authMethods;
         }
 
         // Only fill in what the parent didn't already manage to patch from

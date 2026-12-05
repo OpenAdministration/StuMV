@@ -12,6 +12,7 @@ use App\Providers\RouteServiceProvider;
 use App\Support\IdentityProviderGroupRoleSync;
 use App\Support\IdentityProviderGroupSync;
 use App\Support\OidcProviderFactory;
+use App\Support\TwoFactorEnforcement;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -116,6 +117,7 @@ class OidcLoginController extends Controller
                 Auth::login($existing);
                 $request->session()->regenerate();
                 $request->session()->put('auth_time', time());
+                TwoFactorEnforcement::markIdentityProviderLogin($request->session());
             }
 
             resolve(IdentityProviderGroupRoleSync::class)->apply($provider, $existing->username, $claims);

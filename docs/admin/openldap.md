@@ -9,6 +9,7 @@ Die Konfiguration benötigt:
 | Modul `argon2` | Passwörter werden mit Argon2 gehasht |
 | Overlay `dynlist` | erzeugt das Attribut `memberOf` aus Gruppenmitgliedschaften – StuMV ist darauf angewiesen |
 | Overlay `ppolicy` | hasht Klartext-Passwörter und protokolliert die letzte erfolgreiche Anmeldung |
+| Overlay `otp` | prüft bei der Zwei-Faktor-Anmeldung den Einmalcode, der an das Passwort angehängt wird |
 | `olcLastBind` | speichert den Zeitpunkt der letzten Anmeldung (Grundlage für das Löschen inaktiver Konten) |
 | StartTLS | StuMV verbindet sich immer per StartTLS |
 
@@ -33,11 +34,11 @@ Beantworte die Fragen so:
 Prüfe, ob die benötigten Module vorhanden sind:
 
 ```bash
-ls /usr/lib/ldap/ | grep -E '^(argon2|dynlist|ppolicy)\.so$'
+ls /usr/lib/ldap/ | grep -E '^(argon2|dynlist|otp|ppolicy)\.so$'
 ls /etc/ldap/schema/dyngroup.ldif
 ```
 
-Es müssen drei Module und die Schemadatei gefunden werden.
+Es müssen vier Module und die Schemadatei gefunden werden.
 
 ## 2. Nur lokal lauschen
 
@@ -89,6 +90,7 @@ add: olcModuleLoad
 olcModuleLoad: ppolicy
 olcModuleLoad: dynlist
 olcModuleLoad: argon2
+olcModuleLoad: otp
 
 # Neue Passwörter mit Argon2 hashen
 dn: olcDatabase={-1}frontend,cn=config
@@ -106,48 +108,51 @@ replace: olcLastBindPrecision
 olcLastBindPrecision: 60
 -
 replace: olcAccess
-olcAccess: {0}to dn.one="ou=Services,dc=stumv,dc=de"
+olcAccess: {0}to attrs=oathSecret,oathTOTPLastTimeStep,oathTOTPTimeStepDrift
+  by group/groupOfUniqueNames/uniqueMember="cn=write,ou=Permissions,ou=Services,dc=stumv,dc=de" =w
+  by * none
+olcAccess: {1}to dn.one="ou=Services,dc=stumv,dc=de"
   by anonymous auth
-olcAccess: {1}to dn.one="ou=People,dc=stumv,dc=de" attrs=userPassword
+olcAccess: {2}to dn.one="ou=People,dc=stumv,dc=de" attrs=userPassword
   by group/groupOfUniqueNames/uniqueMember="cn=write,ou=Permissions,ou=Services,dc=stumv,dc=de" write
   by self write
   by anonymous auth
   by * none
-olcAccess: {2}to dn.exact="ou=People,dc=stumv,dc=de"
+olcAccess: {3}to dn.exact="ou=People,dc=stumv,dc=de"
   by group/groupOfUniqueNames/uniqueMember="cn=write,ou=Permissions,ou=Services,dc=stumv,dc=de" write
   by users read
-olcAccess: {3}to dn.sub="ou=People,dc=stumv,dc=de"
+olcAccess: {4}to dn.sub="ou=People,dc=stumv,dc=de"
   by group/groupOfUniqueNames/uniqueMember="cn=write,ou=Permissions,ou=Services,dc=stumv,dc=de" write
   by group/groupOfUniqueNames/uniqueMember="cn=read,ou=Permissions,ou=Services,dc=stumv,dc=de" read
   by anonymous none
-olcAccess: {4}to dn.exact="cn=super-admins,dc=stumv,dc=de"
+olcAccess: {5}to dn.exact="cn=super-admins,dc=stumv,dc=de"
   by group/groupOfUniqueNames/uniqueMember="cn=write,ou=Permissions,ou=Services,dc=stumv,dc=de" write
   by group/groupOfUniqueNames/uniqueMember="cn=read,ou=Permissions,ou=Services,dc=stumv,dc=de" read
-olcAccess: {5}to dn.exact="ou=Communities,dc=stumv,dc=de"
+olcAccess: {6}to dn.exact="ou=Communities,dc=stumv,dc=de"
   by group/groupOfUniqueNames/uniqueMember="cn=write,ou=Permissions,ou=Services,dc=stumv,dc=de" write
   by users read
-olcAccess: {6}to dn.regex="^uid=[^,]+,ou=People,ou=[^,]+,ou=Communities,dc=stumv,dc=de$" attrs=userPassword
+olcAccess: {7}to dn.regex="^uid=[^,]+,ou=People,ou=[^,]+,ou=Communities,dc=stumv,dc=de$" attrs=userPassword
   by group/groupOfUniqueNames/uniqueMember="cn=write,ou=Permissions,ou=Services,dc=stumv,dc=de" write
   by self write
   by anonymous auth
   by * none
-olcAccess: {7}to dn.regex="^ou=People,ou=[^,]+,ou=Communities,dc=stumv,dc=de$"
+olcAccess: {8}to dn.regex="^ou=People,ou=[^,]+,ou=Communities,dc=stumv,dc=de$"
   by group/groupOfUniqueNames/uniqueMember="cn=write,ou=Permissions,ou=Services,dc=stumv,dc=de" write
   by users read
-olcAccess: {8}to dn.regex="^[^,]+,ou=People,ou=[^,]+,ou=Communities,dc=stumv,dc=de$"
+olcAccess: {9}to dn.regex="^[^,]+,ou=People,ou=[^,]+,ou=Communities,dc=stumv,dc=de$"
   by group/groupOfUniqueNames/uniqueMember="cn=write,ou=Permissions,ou=Services,dc=stumv,dc=de" write
   by group/groupOfUniqueNames/uniqueMember="cn=read,ou=Permissions,ou=Services,dc=stumv,dc=de" read
   by anonymous none
-olcAccess: {9}to dn.sub="ou=Communities,dc=stumv,dc=de"
+olcAccess: {10}to dn.sub="ou=Communities,dc=stumv,dc=de"
   by group/groupOfUniqueNames/uniqueMember="cn=write,ou=Permissions,ou=Services,dc=stumv,dc=de" write
   by group/groupOfUniqueNames/uniqueMember="cn=read,ou=Permissions,ou=Services,dc=stumv,dc=de" read
   by anonymous none
-olcAccess: {10}to dn.exact="dc=stumv,dc=de" attrs=children
+olcAccess: {11}to dn.exact="dc=stumv,dc=de" attrs=children
   by group/groupOfUniqueNames/uniqueMember="cn=write,ou=Permissions,ou=Services,dc=stumv,dc=de" write
   by * none
-olcAccess: {11}to dn.exact="dc=stumv,dc=de"
+olcAccess: {12}to dn.exact="dc=stumv,dc=de"
   by users read
-olcAccess: {12}to *
+olcAccess: {13}to *
   by users read
   by anonymous none
 ```
@@ -171,6 +176,11 @@ olcOverlay: ppolicy
 olcPPolicyDefault: cn=default,ou=Policies,dc=stumv,dc=de
 olcPPolicyHashCleartext: TRUE
 olcPPolicyForwardUpdates: FALSE
+
+# Zwei-Faktor-Anmeldung: Einmalcode an das Passwort angehängt
+dn: olcOverlay=otp,olcDatabase={1}mdb,cn=config
+objectClass: olcOverlayConfig
+olcOverlay: otp
 ```
 
 Einspielen:
@@ -188,7 +198,8 @@ Die Reihenfolge der `olcAccess`-Regeln ist wichtig: OpenLDAP wendet die erste pa
 - jede Person ihr eigenes Passwort ändern und sich anmelden,
 - das Service-Konto in `cn=write` alles schreiben, was StuMV verwaltet,
 - ein Service-Konto in `cn=read` Personen, Gremien und Gruppen lesen,
-- niemand anonym Daten lesen.
+- niemand anonym Daten lesen,
+- niemand die geheimen Schlüssel der Zwei-Faktor-Anmeldung (`oathSecret`) lesen – auch StuMV selbst darf sie nur schreiben.
 :::
 
 ## 5. Grundstruktur anlegen
@@ -222,6 +233,16 @@ objectClass: device
 cn: default
 pwdAttribute: userPassword
 pwdLockout: FALSE
+
+# Parameter der Einmalcodes (Zwei-Faktor-Anmeldung)
+dn: cn=totp,ou=Policies,dc=stumv,dc=de
+objectClass: device
+objectClass: oathTOTPParams
+cn: totp
+oathOTPLength: 6
+oathHMACAlgorithm: 1.2.840.113549.2.7
+oathTOTPTimeStepPeriod: 30
+oathTOTPTimeStepWindow: 1
 
 dn: ou=Services,dc=stumv,dc=de
 objectClass: organizationalUnit
@@ -298,3 +319,49 @@ uniqueMember: uid=nextcloud,ou=Services,dc=stumv,dc=de
 ```bash
 ldapmodify -a -x -H ldapi:/// -D "cn=admin,dc=stumv,dc=de" -W -f nextcloud.ldif
 ```
+
+## Zwei-Faktor-Anmeldung nachrüsten
+
+Bestehende Installationen brauchen für die [Zwei-Faktor-Anmeldung](../user/administration/einstellungen#zwei-faktor-anmeldung) das Modul `otp`, das Overlay, eine Zugriffsregel und den Eintrag mit den Code-Parametern. Speichere als `stumv-otp.ldif`:
+
+```text
+dn: cn=module{0},cn=config
+changetype: modify
+add: olcModuleLoad
+olcModuleLoad: otp
+
+# Wird als erste Regel eingefügt, die übrigen rücken eine Nummer weiter.
+dn: olcDatabase={1}mdb,cn=config
+changetype: modify
+add: olcAccess
+olcAccess: {0}to attrs=oathSecret,oathTOTPLastTimeStep,oathTOTPTimeStepDrift
+  by group/groupOfUniqueNames/uniqueMember="cn=write,ou=Permissions,ou=Services,dc=stumv,dc=de" =w
+  by * none
+
+dn: olcOverlay=otp,olcDatabase={1}mdb,cn=config
+changetype: add
+objectClass: olcOverlayConfig
+olcOverlay: otp
+```
+
+und als `stumv-totp-params.ldif`:
+
+```text
+dn: cn=totp,ou=Policies,dc=stumv,dc=de
+objectClass: device
+objectClass: oathTOTPParams
+cn: totp
+oathOTPLength: 6
+oathHMACAlgorithm: 1.2.840.113549.2.7
+oathTOTPTimeStepPeriod: 30
+oathTOTPTimeStepWindow: 1
+```
+
+```bash
+ldapmodify -Y EXTERNAL -H ldapi:/// -f stumv-otp.ldif
+ldapadd -x -H ldapi:/// -D "cn=admin,dc=stumv,dc=de" -W -f stumv-totp-params.ldif
+```
+
+::: warning Andere Dienste
+Das Overlay prüft **jede** Anmeldung am LDAP. Wer die Zwei-Faktor-Anmeldung eingerichtet hat, muss auch bei Diensten, die sich direkt am LDAP anmelden, den Code an das Passwort anhängen. Programme, die das Passwort speichern (z. B. Mail- oder Sync-Clients), funktionieren dann nicht mehr. Binde solche Dienste möglichst per OpenID Connect an StuMV an.
+:::

@@ -59,27 +59,35 @@ class IdTokenResponse extends BaseIdTokenResponse
             $builder = $builder->issuedBy(Community::issuerFor($client->community_uid));
         }
 
-        if ($authTime = $this->authTimeFromAuthCode()) {
+        $payload = $this->authCodePayload();
+
+        if ($authTime = $payload['auth_time'] ?? null) {
             $builder = $builder->withClaim('auth_time', $authTime);
+        }
+
+        // RFC 8176 values, e.g. ["pwd", "otp"]; absent for identity provider logins.
+        if (is_array($amr = $payload['amr'] ?? null) && $amr !== []) {
+            $builder = $builder->withClaim('amr', array_values($amr));
         }
 
         return $builder;
     }
 
-    private function authTimeFromAuthCode(): ?int
+    /** @return array<string, mixed> */
+    private function authCodePayload(): array
     {
         $body = resolve(LaravelCurrentRequestService::class)->getRequest()->getParsedBody();
 
         if (! is_array($body) || ! isset($body['code'])) {
-            return null;
+            return [];
         }
 
         try {
             $payload = json_decode($this->decrypt($body['code']), true, 512, JSON_THROW_ON_ERROR);
         } catch (Throwable) {
-            return null;
+            return [];
         }
 
-        return $payload['auth_time'] ?? null;
+        return is_array($payload) ? $payload : [];
     }
 }
