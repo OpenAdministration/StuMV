@@ -95,7 +95,7 @@ class TwoFactor extends Component
         Flux::toast(variant: 'success', text: __('profile.two_factor.enabled'));
 
         // Back to where the enforcement middleware interrupted, if it did.
-        $this->redirectIntended(route('profile.two-factor', ['realm' => $this->realm_uid, 'username' => $this->currentUsername]));
+        $this->redirectIntended(route('profile.otp', ['realm' => $this->realm_uid, 'username' => $this->currentUsername]));
     }
 
     public function disable(): void
@@ -151,7 +151,7 @@ class TwoFactor extends Component
             ? Totp::provisioningUri($secret, $community->description[0] ?? $this->realm_uid, $this->currentUsername)
             : null;
 
-        return view('livewire.profile.two-factor', [
+        return view('livewire.profile.otp', [
             'givenName' => $ldapUser->getFirstAttribute('givenName'),
             'sn' => $ldapUser->getFirstAttribute('sn'),
             'enabled' => $ldapUser->hasTotp(),
@@ -215,7 +215,7 @@ class TwoFactor extends Component
             $change,
             (string) $ldapUser->getFirstAttribute('givenName'),
             Community::findOrFailByUid($this->realm_uid)->getLongName(),
-            route('profile.two-factor', ['realm' => $this->realm_uid, 'username' => $this->currentUsername]),
+            route('profile.otp', ['realm' => $this->realm_uid, 'username' => $this->currentUsername]),
         );
 
         // Deferred - QUEUE_CONNECTION is "sync" with no worker.

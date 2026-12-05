@@ -90,7 +90,7 @@ Route::middleware('auth')->group(function (): void {
 
     Route::any('{realm}/profile/{username}/password', ChangePassword::class)->name('password.change');
     Route::livewire('{realm}/profile/{username}/sessions', Sessions::class)->name('profile.sessions');
-    Route::livewire('{realm}/profile/{username}/two-factor', TwoFactor::class)->name('profile.two-factor');
+    Route::livewire('{realm}/profile/{username}/otp', TwoFactor::class)->name('profile.otp');
 
     // Realm-scoped like login - lets logout redirect back to the same
     // realm's own login page rather than the one on the account's own

@@ -191,7 +191,7 @@ describe('enforcement', function (): void {
         setTwoFactorMode($community, TwoFactorMode::Required);
         $user = actingAsMember($community);
         $realm = $community->getShortCode();
-        $setupUrl = route('profile.two-factor', ['realm' => $realm, 'username' => $user->username]);
+        $setupUrl = route('profile.otp', ['realm' => $realm, 'username' => $user->username]);
 
         $this->get(route('realms.dashboard', ['realm' => $realm]))->assertRedirect($setupUrl);
         $this->get($setupUrl)->assertOk();
