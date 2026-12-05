@@ -9,7 +9,7 @@ Die Konfiguration benötigt:
 | Modul `argon2` | Passwörter werden mit Argon2 gehasht |
 | Overlay `dynlist` | erzeugt das Attribut `memberOf` aus Gruppenmitgliedschaften – StuMV ist darauf angewiesen |
 | Overlay `ppolicy` | hasht Klartext-Passwörter und protokolliert die letzte erfolgreiche Anmeldung |
-| Overlay `otp` | prüft bei der Zwei-Faktor-Anmeldung den Einmalcode, der an das Passwort angehängt wird |
+| Overlay `otp` | prüft bei der Zwei-Faktor-Authentifizierung den Einmalcode, der an das Passwort angehängt wird |
 | `olcLastBind` | speichert den Zeitpunkt der letzten Anmeldung (Grundlage für das Löschen inaktiver Konten) |
 | StartTLS | StuMV verbindet sich immer per StartTLS |
 
@@ -177,7 +177,7 @@ olcPPolicyDefault: cn=default,ou=Policies,dc=stumv,dc=de
 olcPPolicyHashCleartext: TRUE
 olcPPolicyForwardUpdates: FALSE
 
-# Zwei-Faktor-Anmeldung: Einmalcode an das Passwort angehängt
+# Zwei-Faktor-Authentifizierung: Einmalcode an das Passwort angehängt
 dn: olcOverlay=otp,olcDatabase={1}mdb,cn=config
 objectClass: olcOverlayConfig
 olcOverlay: otp
@@ -199,7 +199,7 @@ Die Reihenfolge der `olcAccess`-Regeln ist wichtig: OpenLDAP wendet die erste pa
 - das Service-Konto in `cn=write` alles schreiben, was StuMV verwaltet,
 - ein Service-Konto in `cn=read` Personen, Gremien und Gruppen lesen,
 - niemand anonym Daten lesen,
-- niemand die geheimen Schlüssel der Zwei-Faktor-Anmeldung (`oathSecret`) lesen – auch StuMV selbst darf sie nur schreiben.
+- niemand die geheimen Schlüssel der Zwei-Faktor-Authentifizierung (`oathSecret`) lesen – auch StuMV selbst darf sie nur schreiben.
 :::
 
 ## 5. Grundstruktur anlegen
@@ -234,7 +234,7 @@ cn: default
 pwdAttribute: userPassword
 pwdLockout: FALSE
 
-# Parameter der Einmalcodes (Zwei-Faktor-Anmeldung)
+# Parameter der Einmalcodes (Zwei-Faktor-Authentifizierung)
 dn: cn=totp,ou=Policies,dc=stumv,dc=de
 objectClass: device
 objectClass: oathTOTPParams
@@ -320,9 +320,9 @@ uniqueMember: uid=nextcloud,ou=Services,dc=stumv,dc=de
 ldapmodify -a -x -H ldapi:/// -D "cn=admin,dc=stumv,dc=de" -W -f nextcloud.ldif
 ```
 
-## Zwei-Faktor-Anmeldung nachrüsten
+## Zwei-Faktor-Authentifizierung nachrüsten
 
-Bestehende Installationen brauchen für die [Zwei-Faktor-Anmeldung](../user/administration/einstellungen#zwei-faktor-anmeldung) das Modul `otp`, das Overlay, eine Zugriffsregel und den Eintrag mit den Code-Parametern. Speichere als `stumv-otp.ldif`:
+Bestehende Installationen brauchen für die [Zwei-Faktor-Authentifizierung](../user/administration/einstellungen#zwei-faktor-authentifizierung) das Modul `otp`, das Overlay, eine Zugriffsregel und den Eintrag mit den Code-Parametern. Speichere als `stumv-otp.ldif`:
 
 ```text
 dn: cn=module{0},cn=config
@@ -363,5 +363,5 @@ ldapadd -x -H ldapi:/// -D "cn=admin,dc=stumv,dc=de" -W -f stumv-totp-params.ldi
 ```
 
 ::: warning Andere Dienste
-Das Overlay prüft **jede** Anmeldung am LDAP. Wer die Zwei-Faktor-Anmeldung eingerichtet hat, muss auch bei Diensten, die sich direkt am LDAP anmelden, den Code an das Passwort anhängen. Programme, die das Passwort speichern (z. B. Mail- oder Sync-Clients), funktionieren dann nicht mehr. Binde solche Dienste möglichst per OpenID Connect an StuMV an.
+Das Overlay prüft **jede** Anmeldung am LDAP. Wer die Zwei-Faktor-Authentifizierung eingerichtet hat, muss auch bei Diensten, die sich direkt am LDAP anmelden, den Code an das Passwort anhängen. Programme, die das Passwort speichern (z. B. Mail- oder Sync-Clients), funktionieren dann nicht mehr. Binde solche Dienste möglichst per OpenID Connect an StuMV an.
 :::
