@@ -16,7 +16,6 @@ return [
     'failed' => 'These credentials do not match our records.',
     'password' => 'The provided password is incorrect.',
     'two_factor_code' => 'One-time code',
-    'two_factor_code_help' => 'The six-digit code from your authenticator app.',
     'two_factor_failed' => 'The password or one-time code is incorrect.',
     'two_factor_expired' => 'Signing in took too long. Please sign in again.',
     'logout_confirmation' => 'You are logged in as :user. Do you want to log out?',

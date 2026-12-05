@@ -16,7 +16,6 @@ return [
     'failed' => 'Unbekannte Anmeldedaten.',
     'password' => 'Das angegebene Passwort ist inkorrekt.',
     'two_factor_code' => 'Einmalcode',
-    'two_factor_code_help' => 'Den sechsstelligen Code aus deiner Authenticator-App.',
     'two_factor_failed' => 'Passwort oder Einmalcode ist falsch.',
     'two_factor_expired' => 'Die Anmeldung hat zu lange gedauert. Bitte melde dich erneut an.',
     'logout_confirmation' => 'Du bist angemeldet als :user. Möchtest du dich abmelden?',

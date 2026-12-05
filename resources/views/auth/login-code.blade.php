@@ -10,7 +10,6 @@
                 <div class="p-6 flex flex-col space-y-4">
                     <flux:field>
                         <flux:label>{{ __('auth.two_factor_code') }}</flux:label>
-                        <flux:description>{{ __('auth.two_factor_code_help') }}</flux:description>
                         <flux:input name="code" id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" required autofocus />
                         <flux:error name="code" />
                     </flux:field>
