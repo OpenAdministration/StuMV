@@ -20,8 +20,8 @@ beforeEach(function (): void {
     config(['ldap.connections.uni.base_dn' => 'ou=People,dc=stumv,dc=de']);
 
     Container::addConnection(new Connection([
-        'hosts' => ['127.0.0.1'],
-        'port' => 13389,
+        'hosts' => config('ldap.connections.default.hosts'),
+        'port' => config('ldap.connections.default.port'),
         'base_dn' => 'ou=People,dc=stumv,dc=de',
     ]), 'uni');
 });
