@@ -77,26 +77,26 @@
             @endif
         </div>
     </div>
-    <flux:modal name="confirm-lock-user" class="md:w-96">
+    <flux:modal name="confirm-lock-user">
         <div class="space-y-6">
             <div>
-                <flux:heading size="lg">{{ __('tools.lockUser') }}</flux:heading>
+                <flux:heading size="lg" class="modal-header">{{ __('tools.lockUser') }}</flux:heading>
                 <flux:text class="mt-2">{{ __('tools.lockUserText') }}</flux:text>
             </div>
             <div class="flex justify-end gap-2">
-                <flux:button icon="ban" x-on:click="$flux.modal('confirm-lock-user').close()">{{ __('common.cancel') }}</flux:button>
+                <flux:button x-on:click="$flux.modal('confirm-lock-user').close()">{{ __('common.cancel') }}</flux:button>
                 <flux:button variant="primary" icon="lock" wire:click="lockUser">{{ __('tools.lockUser') }}</flux:button>
             </div>
         </div>
     </flux:modal>
-    <flux:modal name="confirm-delete-user" class="md:w-96">
+    <flux:modal name="confirm-delete-user">
         <div class="space-y-6">
             <div>
-                <flux:heading size="lg">{{ __('tools.deleteUser') }}</flux:heading>
+                <flux:heading size="lg" class="modal-header">{{ __('tools.deleteUser') }}</flux:heading>
                 <flux:text class="mt-2">{{ __('tools.deleteUserText') }}</flux:text>
             </div>
-            <div class="flex justify-end">
-                <flux:button icon="ban" x-on:click="$flux.modal('confirm-delete-user').close()">{{ __('common.cancel') }}</flux:button>
+            <div class="flex justify-end gap-2">
+                <flux:button x-on:click="$flux.modal('confirm-delete-user').close()">{{ __('common.cancel') }}</flux:button>
                 <flux:button variant="primary" wire:click="deleteUser">{{ __('tools.deleteUser') }}</flux:button>
             </div>
         </div>
