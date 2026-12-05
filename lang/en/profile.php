@@ -82,7 +82,7 @@ return [
     'sessions' => 'Sessions',
     'two_factor' => [
         'title' => 'Two-factor authentication',
-        'explanation' => 'With two-factor authentication you need a one-time code from an authenticator app in addition to your password. This also applies to other services where you sign in with your password: there, append the code directly to your password.',
+        'explanation' => 'With two-factor authentication you need a one-time code from an authenticator app in addition to your password.',
         'status_enabled' => 'Set up',
         'status_disabled' => 'Not set up',
         'required_notice' => 'Your student body requires two-factor authentication. Set it up to continue.',

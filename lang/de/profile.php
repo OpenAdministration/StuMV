@@ -82,7 +82,7 @@ return [
     'sessions' => 'Sitzungen',
     'two_factor' => [
         'title' => 'Zwei-Faktor-Authentifizierung',
-        'explanation' => 'Mit der Zwei-Faktor-Authentifizierung brauchst du zusätzlich zu deinem Passwort einen Einmalcode aus einer Authenticator-App. Das gilt auch für andere Dienste, bei denen du dich mit deinem Passwort anmeldest: Dort hängst du den Code direkt an dein Passwort an.',
+        'explanation' => 'Mit der Zwei-Faktor-Authentifizierung brauchst du zusätzlich zu deinem Passwort einen Einmalcode aus einer Authenticator-App.',
         'status_enabled' => 'Eingerichtet',
         'status_disabled' => 'Nicht eingerichtet',
         'required_notice' => 'Deine Studierendenschaft verlangt die Zwei-Faktor-Authentifizierung. Richte sie ein, um weiterzumachen.',
