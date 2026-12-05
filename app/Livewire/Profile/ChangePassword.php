@@ -5,6 +5,7 @@ namespace App\Livewire\Profile;
 use App\Ldap\Community;
 use App\Ldap\User;
 use App\Providers\RouteServiceProvider;
+use App\Support\LdapPassword;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -72,7 +73,7 @@ class ChangePassword extends Component
     {
         $this->validate();
         $ldapUser = $this->findLdapUser();
-        $ldapUser->setAttribute('userPassword', '{ARGON2}'.password_hash($this->password, PASSWORD_ARGON2ID));
+        $ldapUser->setAttribute('userPassword', LdapPassword::hash($this->password));
         $ldapUser->save();
         $ldapUser->recordAction('profile.password_changed', $this->realm_uid);
 

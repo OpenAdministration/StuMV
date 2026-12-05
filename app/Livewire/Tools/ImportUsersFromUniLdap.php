@@ -8,6 +8,7 @@ use App\Ldap\User;
 use App\Livewire\Concerns\LowercasesIdentifiers;
 use App\Rules\UniqueEmail;
 use App\Support\DatabaseUserProvisioner;
+use App\Support\LdapPassword;
 use Flux\Flux;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -100,7 +101,7 @@ class ImportUsersFromUniLdap extends Component
             'sn' => $this->lastname,
             'givenName' => $this->firstname,
             'mail' => $this->email,
-            'userPassword' => '{ARGON2}'.password_hash(Str::uuid(), PASSWORD_ARGON2ID),
+            'userPassword' => LdapPassword::hash((string) Str::uuid()),
             // usually ldap SHOULD hash it itself - did not work
         ]);
         $user->setDn("uid=$this->username,".$community->peopleDn());

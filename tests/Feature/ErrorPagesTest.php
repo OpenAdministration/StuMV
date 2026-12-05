@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\LdapPassword;
 use Diglactic\Breadcrumbs\Breadcrumbs;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
@@ -46,7 +47,7 @@ test('a logged-in user hitting a 404 for a url matching no route at all still se
     $username = 'realsession'.bin2hex(random_bytes(4));
     $password = 'Aa1!'.bin2hex(random_bytes(6));
     $ldapUser = TestLdap::makeUser($username, $community);
-    $ldapUser->userPassword = '{ARGON2}'.password_hash($password, PASSWORD_ARGON2ID);
+    $ldapUser->userPassword = LdapPassword::hash($password);
     $ldapUser->save();
     TestLdap::databaseUser($ldapUser, $community);
 

@@ -11,6 +11,7 @@ use App\Models\RealmSecuritySetting;
 use App\Models\User;
 use App\Notifications\TwoFactorChanged;
 use App\Providers\RouteServiceProvider;
+use App\Support\LdapPassword;
 use App\Support\Totp;
 use App\Support\TwoFactorEnforcement;
 use Illuminate\Support\Facades\Crypt;
@@ -24,7 +25,7 @@ const TWO_FACTOR_PASSWORD = 'Aa1!two-factor-test';
 function memberWithPassword(Community $community): User
 {
     $ldap = TestLdap::makeUser(community: $community);
-    $ldap->setAttribute('userPassword', '{ARGON2}'.password_hash(TWO_FACTOR_PASSWORD, PASSWORD_ARGON2ID));
+    $ldap->setAttribute('userPassword', LdapPassword::hash(TWO_FACTOR_PASSWORD));
     $ldap->save();
 
     return TestLdap::databaseUser($ldap, $community);

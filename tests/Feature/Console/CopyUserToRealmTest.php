@@ -1,6 +1,7 @@
 <?php
 
 use App\Ldap\User as LdapUser;
+use App\Support\LdapPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\TestLdap;
 
@@ -55,7 +56,7 @@ test('a stale entry already at the destination is overwritten', function (): voi
         'sn' => 'Leftover',
         'givenName' => 'Stale',
         'mail' => $uid.'@stale.test',
-        'userPassword' => '{ARGON2}'.password_hash('Aa1!'.bin2hex(random_bytes(6)), PASSWORD_ARGON2ID),
+        'userPassword' => LdapPassword::hash('Aa1!'.bin2hex(random_bytes(6))),
     ]);
     $stale->setDn('uid='.$uid.','.$target->peopleDn());
     $stale->save();

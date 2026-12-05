@@ -7,6 +7,7 @@ use App\Ldap\User;
 use App\Livewire\Concerns\LowercasesIdentifiers;
 use App\Rules\UniqueEmail;
 use App\Support\DatabaseUserProvisioner;
+use App\Support\LdapPassword;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -86,7 +87,7 @@ class NewMember extends Component
             'sn' => $this->last_name,
             'givenName' => $this->first_name,
             'mail' => $this->email,
-            'userPassword' => '{ARGON2}'.password_hash($this->password, PASSWORD_ARGON2ID),
+            'userPassword' => LdapPassword::hash($this->password),
         ]);
         $user->setDn("uid=$this->username,".$realm->peopleDn());
 

@@ -3,6 +3,7 @@
 use App\Ldap\Community;
 use App\Ldap\User as LdapUser;
 use App\Models\User;
+use App\Support\LdapPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Passport\ClientRepository;
 use Tests\Support\TestLdap;
@@ -28,7 +29,7 @@ function makeLdapMemberWithKnownPassword(Community $community, string $password)
         'sn' => 'User',
         'givenName' => 'Test',
         'mail' => $uid.'@example.test',
-        'userPassword' => '{ARGON2}'.password_hash($password, PASSWORD_ARGON2ID),
+        'userPassword' => LdapPassword::hash($password),
     ]);
     $ldap->setDn("uid=$uid,".$community->peopleDn());
     $ldap->save();

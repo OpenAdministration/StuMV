@@ -2,6 +2,7 @@
 
 use App\Livewire\Profile\Sessions;
 use App\Models\User;
+use App\Support\LdapPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -32,7 +33,7 @@ test('the last login time is shown once LDAP has recorded a successful bind', fu
     $community = newCommunity();
     $ldapUser = TestLdap::makeUser(null, $community);
     $knownPassword = 'Aa1!'.bin2hex(random_bytes(6));
-    $ldapUser->setAttribute('userPassword', '{ARGON2}'.password_hash($knownPassword, PASSWORD_ARGON2ID));
+    $ldapUser->setAttribute('userPassword', LdapPassword::hash($knownPassword));
     $ldapUser->save();
     $user = TestLdap::databaseUser($ldapUser, $community);
 

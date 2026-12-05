@@ -19,4 +19,3 @@ Sortiert nach geschätzter Bedeutung.
 | T2 | **Legacy-API** unter `/api-legacy` (`my/committees`, `my/groups`, `user`) mit Benutzer-Tokens, nicht in der OpenAPI-Spezifikation | Zweite, undokumentierte Schnittstelle | Nutzer ermitteln, auf die Verzeichnis-API bzw. OIDC-Claims migrieren, dann entfernen |
 | T3 | **PHPStan auf Level 8** (Level 9 meldet derzeit 517 weitere Fehler, überwiegend `mixed` aus Konfiguration, Requests und LDAP-Attributen) | Typfehler bei `mixed`-Werten bleiben unentdeckt | Level schrittweise anheben, Fehler an der Ursache beheben |
 | T4 | **Studierendenschaft als String ohne Fremdschlüssel** in den meisten Tabellen | Aufräumen beim Löschen muss jede Tabelle kennen (`RealmDataPurger`) | neue Tabellen dort eintragen; Tests für das Löschen einer Studierendenschaft |
-| T5 | **Passwort-Hashing in Tests**: Argon2 mit Produktionswerten kostet ~0,3 s je Hash | Lange Testläufe | Hash-Werte für Tests per Konfiguration senken |

@@ -2,6 +2,7 @@
 
 use App\Models\ActivityLog;
 use App\Models\PassportClient;
+use App\Support\LdapPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Laravel\Passport\AuthCode;
@@ -15,7 +16,7 @@ test('signing in to StuMV is logged with the person as actor', function (): void
     $member = TestLdap::member($community);
     $password = 'Aa1!'.bin2hex(random_bytes(6));
     $ldap = $member->ldap();
-    $ldap->setAttribute('userPassword', '{ARGON2}'.password_hash($password, PASSWORD_ARGON2ID));
+    $ldap->setAttribute('userPassword', LdapPassword::hash($password));
     $ldap->save();
 
     $this->post('/'.$community->getShortCode().'/login', ['uid' => $member->username, 'password' => $password])

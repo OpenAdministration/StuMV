@@ -3,6 +3,7 @@
 use App\Livewire\Realm\ListMembers;
 use App\Models\ActivityLog;
 use App\Models\User;
+use App\Support\LdapPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use LdapRecord\Container;
 use Livewire\Livewire;
@@ -302,7 +303,7 @@ test('a realm admin can sort members by last login', function (): void {
 
     // a real bind is what makes slapd record pwdLastSuccess
     $ldapUser = App\Ldap\User::findByUsername($active);
-    $ldapUser->fill(['userPassword' => '{ARGON2}'.password_hash('Test-password1', PASSWORD_ARGON2ID)])->save();
+    $ldapUser->fill(['userPassword' => LdapPassword::hash('Test-password1')])->save();
     expect($ldapUser->getConnection()->auth()->attempt($ldapUser->getDn(), 'Test-password1'))->toBeTrue();
 
     actingAsAdmin($community);

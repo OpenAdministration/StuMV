@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Ldap\Community;
 use App\Ldap\User as LdapUser;
 use App\Models\User;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
@@ -52,7 +53,7 @@ final class DatabaseUserProvisioner
             'email_verified_at' => User::where('username', $username)->where('email', $email)
                 ->whereNotNull('email_verified_at')->value('email_verified_at'),
             // LDAP stays the source of truth for authentication (sync_passwords is off).
-            'password' => password_hash(Str::random(40), PASSWORD_ARGON2ID),
+            'password' => Hash::make(Str::random(40)),
         ]);
     }
 }

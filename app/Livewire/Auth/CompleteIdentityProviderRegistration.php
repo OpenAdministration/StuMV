@@ -10,6 +10,7 @@ use App\Models\RealmIdentityProvider;
 use App\Providers\RouteServiceProvider;
 use App\Support\IdentityProviderGroupRoleSync;
 use App\Support\IdentityProviderGroupSync;
+use App\Support\LdapPassword;
 use App\Support\RealmContext;
 use App\Support\TwoFactorEnforcement;
 use Illuminate\Contracts\View\View;
@@ -90,7 +91,7 @@ class CompleteIdentityProviderRegistration extends Component
             'sn' => $this->last_name,
             'givenName' => $this->first_name,
             'mail' => $pending['email'],
-            'userPassword' => '{ARGON2}'.password_hash($randomPassword, PASSWORD_ARGON2ID),
+            'userPassword' => LdapPassword::hash($randomPassword),
         ]);
         $user->setDn("uid=$this->username,".$community->peopleDn());
 

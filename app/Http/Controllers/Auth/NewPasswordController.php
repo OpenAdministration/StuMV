@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Ldap\Community;
 use App\Models\RealmBranding;
+use App\Support\LdapPassword;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -59,7 +60,7 @@ class NewPasswordController extends Controller
                     'remember_token' => Str::random(60),
                 ])->save();
                 $ldapUser = $user->ldap();
-                $ldapUser->setAttribute('userPassword', '{ARGON2}'.password_hash($request->password, PASSWORD_ARGON2ID));
+                $ldapUser->setAttribute('userPassword', LdapPassword::hash($request->password));
                 $ldapUser->save();
                 $ldapUser->recordAction('profile.password_reset', $realm->getShortCode(), actor: $user);
 

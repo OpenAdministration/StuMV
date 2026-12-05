@@ -3,6 +3,7 @@
 use App\Ldap\Community;
 use App\Ldap\User as LdapUser;
 use App\Models\User;
+use App\Support\LdapPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use LdapRecord\Models\OpenLDAP\Group;
 use LdapRecord\Models\OpenLDAP\OrganizationalUnit;
@@ -150,7 +151,7 @@ test('a stale entry already sitting at the clone destination is overwritten inst
         'sn' => 'Leftover',
         'givenName' => 'Stale',
         'mail' => $uid.'@stale.test',
-        'userPassword' => '{ARGON2}'.password_hash('Aa1!'.bin2hex(random_bytes(6)), PASSWORD_ARGON2ID),
+        'userPassword' => LdapPassword::hash('Aa1!'.bin2hex(random_bytes(6))),
     ]);
     $stale->setDn('uid='.$uid.','.$communityB->peopleDn());
     $stale->save();

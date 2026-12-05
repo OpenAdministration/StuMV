@@ -8,6 +8,7 @@ use App\Ldap\Group;
 use App\Ldap\Role;
 use App\Ldap\User as LdapUser;
 use App\Models\User;
+use App\Support\LdapPassword;
 use LdapRecord\Models\Model as LdapModel;
 
 /**
@@ -30,7 +31,7 @@ use LdapRecord\Models\Model as LdapModel;
  */
 class TestLdap
 {
-    /** Shared by all fixture users - nobody logs in with it, and argon2id costs ~0.3 s per hash. */
+    /** Shared by all fixture users - nobody logs in with it. */
     private static ?string $passwordHash = null;
 
     /** @var list<LdapUser> LDAP users to delete on teardown. */
@@ -65,7 +66,7 @@ class TestLdap
             'sn' => 'User',
             'givenName' => 'Test',
             'mail' => $uid.'@example.test',
-            'userPassword' => self::$passwordHash ??= '{ARGON2}'.password_hash('Aa1!'.bin2hex(random_bytes(6)), PASSWORD_ARGON2ID),
+            'userPassword' => self::$passwordHash ??= LdapPassword::hash('Aa1!'.bin2hex(random_bytes(6))),
         ]);
         $ldap->setDn($community !== null ? "uid=$uid,".$community->peopleDn() : "uid=$uid,ou=People,{base}");
         $ldap->save();

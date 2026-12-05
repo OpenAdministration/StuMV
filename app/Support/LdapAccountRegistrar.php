@@ -36,7 +36,7 @@ class LdapAccountRegistrar
             'sn' => $lastName,
             'givenName' => $firstName,
             'mail' => $email,
-            'userPassword' => '{ARGON2}'.password_hash($password, PASSWORD_ARGON2ID),
+            'userPassword' => LdapPassword::hash($password),
             // usually ldap SHOULD hash it itself - did not work
         ]);
         $user->setDn("uid=$username,".$realm->peopleDn());
