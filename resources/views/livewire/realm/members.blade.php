@@ -85,7 +85,7 @@
                             @if($realm_member->hasTotp())
                                 <flux:badge size="sm" color="green" icon="shield-check">{{ __('profile.two_factor.status_enabled') }}</flux:badge>
                             @else
-                                <flux:text>{{ __('profile.two_factor.status_disabled') }}</flux:text>
+                                <flux:badge size="sm" color="zinc" icon="shield-off">{{ __('profile.two_factor.status_disabled') }}</flux:badge>
                             @endif
                         </flux:table.cell>
                     @endif
