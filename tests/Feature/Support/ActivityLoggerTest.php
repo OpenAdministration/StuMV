@@ -2,7 +2,7 @@
 
 use App\Ldap\Group;
 use App\Models\ActivityLog;
-use App\Models\Domain;
+use App\Models\Invitation;
 use App\Models\User;
 use App\Support\ActivityLogger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -44,12 +44,12 @@ test('an identity provider acts instead of the logged in account', function (): 
 });
 
 test('a database row is recorded by its key and the given label', function (): void {
-    $domain = new Domain;
-    $domain->forceFill(['id' => 42]);
+    $row = new Invitation;
+    $row->forceFill(['id' => 42]);
 
-    $log = resolve(ActivityLogger::class)->record('domain.deleted', null, $domain, label: 'example.org');
+    $log = resolve(ActivityLogger::class)->record('domain.deleted', null, $row, label: 'example.org');
 
-    expect($log->subject_type)->toBe($domain->getMorphClass())
+    expect($log->subject_type)->toBe($row->getMorphClass())
         ->and($log->subject_id)->toBe('42')
         ->and($log->subject_label)->toBe('example.org');
 });

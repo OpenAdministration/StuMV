@@ -6,7 +6,6 @@ use App\Support\LdapSyncState;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property string $group_dn
@@ -23,11 +22,5 @@ class GroupMembership extends Model
     {
         static::saved(fn (GroupMembership $m) => LdapSyncState::forgetForGroupDn((string) $m->group_dn));
         static::deleted(fn (GroupMembership $m) => LdapSyncState::forgetForGroupDn((string) $m->group_dn));
-    }
-
-    /** @return HasMany<Role, $this> */
-    public function roles(): HasMany
-    {
-        return $this->hasMany(Role::class);
     }
 }

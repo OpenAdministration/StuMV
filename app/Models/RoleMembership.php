@@ -11,7 +11,6 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
 
@@ -45,14 +44,6 @@ class RoleMembership extends Model
     {
         static::saved(fn (RoleMembership $m) => LdapSyncState::forget((string) $m->realm));
         static::deleted(fn (RoleMembership $m) => LdapSyncState::forget((string) $m->realm));
-    }
-
-    /**
-     * @return BelongsTo<Role, $this>
-     */
-    public function role(): Relation
-    {
-        return $this->belongsTo(Role::class);
     }
 
     /** @return BelongsTo<RealmIdentityProvider, $this> */
