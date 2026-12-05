@@ -80,7 +80,7 @@ class AuthenticatedSessionController extends Controller
         if ($request->findLdapUser($realm)?->hasTotp()) {
             TwoFactorLoginRequest::stash($request);
 
-            return to_route('realm.login.code', ['realm' => $realm->getShortCode()]);
+            return to_route('realm.login.code', $realm);
         }
 
         $request->authenticate();
@@ -91,7 +91,7 @@ class AuthenticatedSessionController extends Controller
     public function createCode(Community $realm, Request $request): RedirectResponse|Factory|View
     {
         if (! TwoFactorLoginRequest::hasPending($request)) {
-            return to_route('realm.login', ['realm' => $realm->getShortCode()]);
+            return to_route('realm.login', $realm);
         }
 
         return view('auth.login-code', [
@@ -103,7 +103,7 @@ class AuthenticatedSessionController extends Controller
     public function storeCode(Community $realm, TwoFactorLoginRequest $request): RedirectResponse
     {
         if (! TwoFactorLoginRequest::hasPending($request)) {
-            return to_route('realm.login', ['realm' => $realm->getShortCode()])
+            return to_route('realm.login', $realm)
                 ->withErrors(['uid' => __('auth.two_factor_expired')]);
         }
 
@@ -114,7 +114,7 @@ class AuthenticatedSessionController extends Controller
             $login = $request->login();
             TwoFactorLoginRequest::forget($request);
 
-            return to_route('realm.login', ['realm' => $realm->getShortCode()])
+            return to_route('realm.login', $realm)
                 ->withInput(['uid' => $login])
                 ->withErrors($validationException->errors());
         }

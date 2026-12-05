@@ -7,7 +7,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('password.email', ['realm' => $realm->getShortCode()]) }}">
+        <form method="POST" action="{{ route('password.email', $realm) }}">
             @csrf
             <flux:card class="p-0 w-full bg-zinc-50 dark:bg-zinc-800 max-w-[28rem]! mx-auto border-1 shadow-sm divide-y divide-zinc-200 dark:divide-zinc-700">
                 <div class="p-6">
@@ -29,7 +29,7 @@
                     <flux:button variant="primary" icon="send" type="submit">
                         {{ __('auth.send_reset_link') }}
                     </flux:button>
-                    <flux:button icon="ban" wire:navigate href="{{ route('realm.login', ['realm' => $realm->getShortCode()]) }}">{{  __('common.cancel') }}</flux:button>
+                    <flux:button icon="ban" wire:navigate href="{{ route('realm.login', $realm) }}">{{  __('common.cancel') }}</flux:button>
                 </div>
             </flux:card>
         </form>

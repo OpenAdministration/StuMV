@@ -47,10 +47,7 @@ class Handler extends ExceptionHandler
     #[\Override]
     public function register(): void
     {
-        // LdapRecord's findOrFail()-style lookups (e.g. the global "uid"
-        // route binding resolving a Community) throw this when nothing
-        // matches - render it like Eloquent's ModelNotFoundException
-        // (a 404) instead of leaking as an uncaught 500.
+        // LdapRecord's findOrFail() lookups: render as 404, like Eloquent's ModelNotFoundException.
         $this->renderable(fn (ObjectNotFoundException $e, $request) => $this->render($request, new NotFoundHttpException($e->getMessage(), $e)));
 
         // league/oauth2-server throws a bare LogicException (not caught by

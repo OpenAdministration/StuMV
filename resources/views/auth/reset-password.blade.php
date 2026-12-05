@@ -12,7 +12,7 @@
                 <x-auth-logo :branding="$branding" />
             </div>
 
-            <form method="POST" action="{{ route('password.update', ['realm' => $realm->getShortCode()]) }}" class="divide-y divide-zinc-200 dark:divide-zinc-700">
+            <form method="POST" action="{{ route('password.update', $realm) }}" class="divide-y divide-zinc-200 dark:divide-zinc-700">
                 @csrf
 
                 <!-- Password Reset Token -->

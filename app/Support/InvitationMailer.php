@@ -13,7 +13,7 @@ class InvitationMailer
     public function send(Invitation $invitation, Community $community): void
     {
         $url = URL::temporarySignedRoute('invitation.accept', $invitation->expires_at, [
-            'realm' => $community->getShortCode(),
+            'realm' => $community,
             'invitation' => $invitation->id,
             'hash' => sha1($invitation->email),
         ]);

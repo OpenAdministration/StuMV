@@ -29,7 +29,7 @@ class VerifyEmailController extends Controller
             return redirect()->intended(RouteServiceProvider::home($realm->getShortCode()).'?verified=1');
         }
 
-        return to_route('realm.login', ['realm' => $realm->getShortCode()])
+        return to_route('realm.login', $realm)
             ->with('status', __('user.email_verified_login'));
     }
 }

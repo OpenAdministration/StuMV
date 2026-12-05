@@ -133,8 +133,8 @@ test('a logged-in user hitting a 500 within their own realm sees the app-layout 
     actingAsMember($community);
 
     // Named, with a matching breadcrumb - unlike the guest-500 test's route
-    // above: components/header.blade.php calls Breadcrumbs::render(Route::
-    // current()->getName(), ...), which requires both for whatever route it
+    // above: components/header.blade.php calls Breadcrumbs::generate() for the
+    // current route, which requires both for whatever route it
     // renders for. Every real route in this app already satisfies that
     // (see routes/breadcrumbs.php); this ad-hoc test route needs to fake it.
     //

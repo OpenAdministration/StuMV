@@ -82,7 +82,7 @@
                                             @can('edit', $realm)
                                                 <flux:menu.item
                                                     icon="pencil"
-                                                    :href="route('realms.edit', ['realm' => $realm->getShortCode()])"
+                                                    :href="route('realms.edit', $realm)"
                                                     wire:navigate
                                                 >
                                                     {{ __('common.edit') }}

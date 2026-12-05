@@ -16,7 +16,7 @@
             </div>
 
             <div class="p-6 flex flex-wrap gap-2 items-center justify-end">
-                <form method="POST" action="{{ route('realm.logout', ['realm' => $realm->getShortCode()]) }}">
+                <form method="POST" action="{{ route('realm.logout', $realm) }}">
                     @csrf
                     <flux:button
                         type="submit"
@@ -25,7 +25,7 @@
                         {{ __('auth.log_out') }}
                     </flux:button>
                 </form>
-                <form method="POST" action="{{ route('verification.send', ['realm' => $realm->getShortCode()]) }}">
+                <form method="POST" action="{{ route('verification.send', $realm) }}">
                     @csrf
                     <flux:button
                         variant="primary"

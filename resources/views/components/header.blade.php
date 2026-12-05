@@ -2,39 +2,14 @@
     <flux:sidebar.toggle class="lg:hidden" icon="menu" />
     <div class="md:flex min-w-0 flex-1">
         @php
-            // Resolve route params here so the breadcrumbs work regardless of how
-            // the layout passes data down. LDAP Entry bindings are reduced to their
-            // route key (e.g. a Community -> its "ou"), matching AppLayout.
-            $routeParams = collect(Route::current()?->parameters() ?? [])
-                ->map(fn ($p) => $p instanceof \LdapRecord\Models\OpenLDAP\Entry
-                    ? $p->getFirstAttribute($p->getRouteKeyName())
-                    : $p)
-                ->all();
             $currentRealm = request()->route('realm');
         @endphp
-        {{-- Route::current() is null for a URL that matched no route at all
-             (see App\View\Components\AppLayout's own null-guard), and the
-             catch-all Route::fallback() in routes/web.php is deliberately
-             unnamed (its getName() is null) - neither has a breadcrumb
-             trail to render, so both are skipped rather than crashing on
-             ->getName() or on Breadcrumbs::generate(null, ...). A route that
-             IS named can still have no registered trail at all - e.g.
-             Livewire's own internal ".../update" AJAX endpoint, reached when
-             this layout renders for an error response to one of its calls
-             (config/breadcrumbs.php makes that throw outside production) -
-             so this falls back to an empty trail rather than crashing there
-             too. --}}
+        {{-- Unmatched URLs and the unnamed fallback route have no trail. --}}
         @if(Route::current()?->getName())
             @php
-                // generate() (not render()) so an error page's status code
-                // ($errorCode, set only by resources/views/errors/{404,403,
-                // 500}.blade.php via <x-app-layout :error-code="...">) can be
-                // appended as one extra crumb, on top of whatever trail the
-                // route being rendered for already has - that route's own
-                // breadcrumb closure has no way to know an exception is what
-                // actually produced this response.
+                // generate() (not render()) so error pages can append their status code.
                 try {
-                    $breadcrumbs = Breadcrumbs::generate(Route::current()->getName(), $routeParams);
+                    $breadcrumbs = Breadcrumbs::generate();
                 } catch (\Diglactic\Breadcrumbs\Exceptions\InvalidBreadcrumbException) {
                     $breadcrumbs = collect();
                 }
@@ -146,10 +121,10 @@
                     </flux:navmenu.item>
                 @endif
                 <flux:navmenu.separator />
-                <form method="POST" action="{{ $currentRealm ? route('realm.logout', ['realm' => $currentRealm->getShortCode()]) : route('logout') }}">
+                <form method="POST" action="{{ $currentRealm ? route('realm.logout', $currentRealm) : route('logout') }}">
                     @csrf
                     <flux:navmenu.item
-                        :href="$currentRealm ? route('realm.logout', ['realm' => $currentRealm->getShortCode()]) : route('logout')"
+                        :href="$currentRealm ? route('realm.logout', $currentRealm) : route('logout')"
                         x-on:click.prevent="$el.closest('form').submit()"
                         icon="log-out"
                     >

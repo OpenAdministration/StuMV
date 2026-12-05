@@ -17,7 +17,7 @@ class AdditionalEmailMailer
     public function sendVerification(UserAdditionalEmail $additionalEmail, Community $community): void
     {
         $url = URL::temporarySignedRoute('profile.emails.verify', now()->addHours(self::LINK_LIFETIME_HOURS), [
-            'realm' => $community->getShortCode(),
+            'realm' => $community,
             'additionalEmail' => $additionalEmail->id,
             'hash' => sha1($additionalEmail->address),
         ]);

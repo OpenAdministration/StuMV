@@ -183,7 +183,7 @@ class AppServiceProvider extends ServiceProvider
             // passing the model itself to route() falls back to its
             // __toString(), which returns the full DN, not the short code
             // the {realm} segment actually expects.
-            return $realm ? route('realm.login', ['realm' => $realm->getShortCode()]) : route('login');
+            return $realm ? route('realm.login', $realm) : route('login');
         });
 
         // verification.verify is realm-scoped ({realm}/verify-email/{id}/{hash})

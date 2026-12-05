@@ -68,7 +68,7 @@ class OidcLoginController extends Controller
         // Declining the consent screen is a deliberate user action, not a
         // fault - send them back to the login page instead of an error page.
         if ($request->query('error') === 'access_denied') {
-            return to_route('realm.login', ['realm' => $realm->getShortCode()])
+            return to_route('realm.login', $realm)
                 ->with('status', __('identity_providers.login_cancelled'));
         }
 
@@ -144,7 +144,7 @@ class OidcLoginController extends Controller
             'claims' => $claims,
         ]]);
 
-        return to_route('identity-provider.register', ['realm' => $realm->getShortCode()]);
+        return to_route('identity-provider.register', $realm);
     }
 
     /**
@@ -293,7 +293,7 @@ class OidcLoginController extends Controller
         return $this->providerFactory->make($request, [
             'client_id' => $provider->client_id,
             'client_secret' => $provider->client_secret,
-            'redirect' => route('identity-provider.callback', ['realm' => $realm->getShortCode(), 'provider' => $provider->id]),
+            'redirect' => route('identity-provider.callback', ['realm' => $realm, 'provider' => $provider->id]),
             'base_url' => rtrim($provider->issuer, '/'),
             'scopes' => $provider->scopes,
             'require_email' => true,

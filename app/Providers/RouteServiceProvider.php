@@ -9,7 +9,6 @@ use Illuminate\Foundation\Support\Providers\RouteServiceProvider as ServiceProvi
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
-use LdapRecord\Models\Model;
 
 class RouteServiceProvider extends ServiceProvider
 {
@@ -21,8 +20,7 @@ class RouteServiceProvider extends ServiceProvider
     {
         $this->configureRateLimiting();
 
-        Route::bind('realm', fn (string $value): Model => Community::findByOrFail('ou', $value));
-        // $this->model('uid', Community::class);
+        Route::model('realm', Community::class);
 
         $this->routes(function (): void {
             Route::middleware('api')

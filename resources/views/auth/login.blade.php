@@ -7,7 +7,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('realm.login', ['realm' => $realm->getShortCode()]) }}" class="w-full flex">
+        <form method="POST" action="{{ route('realm.login', $realm) }}" class="w-full flex">
             @csrf
                 <flux:card class="p-0 w-full bg-zinc-50 dark:bg-zinc-800 max-w-[28rem]! mx-auto border-1 shadow-sm divide-y divide-zinc-200 dark:divide-zinc-700">
                 <div class="p-6">
@@ -47,7 +47,7 @@
 
                         <div class="flex flex-col gap-2">
                             @foreach($identityProviders as $identityProvider)
-                                <flux:button href="{{ route('identity-provider.redirect', ['realm' => $realm->getShortCode(), 'provider' => $identityProvider->id]) }}">
+                                <flux:button href="{{ route('identity-provider.redirect', ['realm' => $realm, 'provider' => $identityProvider->id]) }}">
                                     {{ $identityProvider->name }}
                                 </flux:button>
                             @endforeach
@@ -56,9 +56,9 @@
                 </div>
 
                 <div class="p-6 grid {{ $realm->isAdminRealm() ? '' : 'sm:grid-cols-2 gap-2' }}">
-                    <flux:button wire:navigate href="{{ route('password.request', ['realm' => $realm->getShortCode()]) }}">{{ __('auth.forgot_password') }}</flux:button>
+                    <flux:button wire:navigate href="{{ route('password.request', $realm) }}">{{ __('auth.forgot_password') }}</flux:button>
                     @unless($realm->isAdminRealm())
-                        <flux:button wire:navigate href="{{ route('realm.register', ['realm' => $realm->getShortCode()]) }}">{{ __('auth.sign_up_prompt') }}</flux:button>
+                        <flux:button wire:navigate href="{{ route('realm.register', $realm) }}">{{ __('auth.sign_up_prompt') }}</flux:button>
                     @endunless
                 </div>
             </flux:card>

@@ -3,7 +3,9 @@
 namespace App\Ldap;
 
 use App\Ldap\Traits\HasRelationships;
+use App\Ldap\Traits\RoutableEntry;
 use App\Ldap\Traits\SearchScopeTrait;
+use Illuminate\Contracts\Routing\UrlRoutable;
 use Illuminate\Support\Facades\URL;
 use LdapRecord\Laravel\ImportableFromLdap;
 use LdapRecord\Laravel\LdapImportable;
@@ -15,10 +17,11 @@ use LdapRecord\Query\Model\Builder;
  * @property ?array<int, string> $ou
  * @property ?array<int, string> $description
  */
-class Community extends OrganizationalUnit implements LdapImportable
+class Community extends OrganizationalUnit implements LdapImportable, UrlRoutable
 {
     use HasRelationships;
     use ImportableFromLdap;
+    use RoutableEntry;
     use SearchScopeTrait;
 
     public static string $rootDn = 'ou=Communities,{base}';

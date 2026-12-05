@@ -58,8 +58,8 @@ class VerifyAdditionalEmailController extends Controller
             && User::current()->realm === $additionalEmail->realm;
 
         $target = $isOwner
-            ? to_route('profile', ['realm' => $realm->getShortCode(), 'username' => $additionalEmail->username])
-            : to_route('realm.login', ['realm' => $realm->getShortCode()]);
+            ? to_route('profile', ['realm' => $realm, 'username' => $additionalEmail->username])
+            : to_route('realm.login', $realm);
 
         return $target->with('status', __($message, ['address' => $additionalEmail->address]));
     }
