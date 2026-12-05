@@ -43,12 +43,16 @@ Gib dein neues Passwort zweimal ein. Es gelten dieselben [Anforderungen](./regis
 
 ## Zwei-Faktor-Anmeldung
 
-Mit der Zwei-Faktor-Anmeldung brauchst du zum Anmelden außer deinem Passwort einen sechsstelligen Einmalcode aus einer Authenticator-App (z. B. Aegis, FreeOTP, Google Authenticator oder einem Passwortmanager). Der Reiter erscheint, wenn deine Studierendenschaft die Zwei-Faktor-Anmeldung [freigegeben oder vorgeschrieben](/user/administration/einstellungen#zwei-faktor-anmeldung) hat.
+Mit der Zwei-Faktor-Anmeldung brauchst du zum Anmelden außer deinem Passwort einen sechsstelligen Einmalcode aus einer Authenticator-App. Die App muss das Verfahren SHA256 unterstützen, z. B. Aegis, FreeOTP, 2FAS oder ein Passwortmanager wie Bitwarden. Der Reiter erscheint, wenn deine Studierendenschaft die Zwei-Faktor-Anmeldung [freigegeben oder vorgeschrieben](/user/administration/einstellungen#zwei-faktor-anmeldung) hat.
 
 ### Einrichten
 
 1. Klicke auf **Einrichten**.
 2. Scanne den QR-Code mit deiner Authenticator-App. Klappt das nicht, gib den angezeigten Schlüssel von Hand ein.
+
+   ::: tip Code wird nicht akzeptiert?
+   Manche Apps lesen aus dem QR-Code nicht, dass SHA256 verwendet wird, und erzeugen deshalb falsche Codes. Nimm dann eine der oben genannten Apps oder stelle beim Eintragen von Hand *SHA256* als Algorithmus ein.
+   :::
 3. Gib den Code aus der App und dein aktuelles Passwort ein und klicke auf **Aktivieren**.
 
 Danach werden alle deine anderen Sitzungen beendet, und du bekommst eine Bestätigung per E-Mail. Auch beim Deaktivieren und Zurücksetzen schickt StuMV dir eine E-Mail. Beim nächsten Anmelden fragt StuMV nach dem Passwort zusätzlich nach dem Code.
@@ -82,6 +86,10 @@ Mit der Zwei-Faktor-Anmeldung brauchst du zusätzlich zu deinem Passwort einen s
 
 1. Klicke auf **Einrichten**.
 2. Scanne den QR-Code mit deiner Authenticator-App. Klappt das nicht, gib den angezeigten Schlüssel von Hand ein.
+
+   ::: tip Code wird nicht akzeptiert?
+   Manche Apps lesen aus dem QR-Code nicht, dass SHA256 verwendet wird, und erzeugen deshalb falsche Codes. Nimm dann eine der oben genannten Apps oder stelle beim Eintragen von Hand *SHA256* als Algorithmus ein.
+   :::
 3. Gib den Code aus der App und dein aktuelles Passwort ein und klicke auf **Aktivieren**.
 
 Danach werden deine anderen Sitzungen beendet. Ab sofort fragt StuMV bei jeder [Anmeldung](./registrierung-und-anmeldung#anmelden) nach dem Code.

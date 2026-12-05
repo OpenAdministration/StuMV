@@ -240,7 +240,7 @@ objectClass: device
 objectClass: oathTOTPParams
 cn: totp
 oathOTPLength: 6
-oathHMACAlgorithm: 1.2.840.113549.2.7
+oathHMACAlgorithm: 1.2.840.113549.2.9
 oathTOTPTimeStepPeriod: 30
 oathTOTPTimeStepWindow: 1
 
@@ -352,7 +352,7 @@ objectClass: device
 objectClass: oathTOTPParams
 cn: totp
 oathOTPLength: 6
-oathHMACAlgorithm: 1.2.840.113549.2.7
+oathHMACAlgorithm: 1.2.840.113549.2.9
 oathTOTPTimeStepPeriod: 30
 oathTOTPTimeStepWindow: 1
 ```

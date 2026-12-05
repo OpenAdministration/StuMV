@@ -2,14 +2,14 @@
 
 use App\Support\Totp;
 
-// RFC 6238 appendix B, SHA1, truncated to six digits
+// RFC 6238 appendix B, SHA256, truncated to six digits
 test('codes match the RFC 6238 test vectors', function (int $timestamp, string $code): void {
-    expect(Totp::code('12345678901234567890', $timestamp))->toBe($code);
+    expect(Totp::code('12345678901234567890123456789012', $timestamp))->toBe($code);
 })->with([
-    [59, '287082'],
-    [1111111109, '081804'],
-    [1234567890, '005924'],
-    [2000000000, '279037'],
+    [59, '119246'],
+    [1111111109, '084774'],
+    [1234567890, '819424'],
+    [2000000000, '698825'],
 ]);
 
 test('a code from the neighbouring time step is accepted, one further away is not', function (): void {
@@ -30,6 +30,7 @@ test('the provisioning uri carries the base32 secret and the parameters', functi
 
     expect($uri)->toStartWith('otpauth://totp/StuMV%20Demo%3Ajdoe?')
         ->toContain('secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ')
+        ->toContain('algorithm=SHA256')
         ->toContain('digits=6')
         ->toContain('period=30');
 });

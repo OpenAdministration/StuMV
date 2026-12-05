@@ -33,14 +33,14 @@ pwdAttribute: userPassword
 pwdLockout: FALSE
 
 # TOTP parameters every enrolled person's token references (oathTOTPParams).
-# SHA1/6 digits/30s is what every common authenticator app supports; the
-# window accepts one step of clock drift either way.
+# HMAC-SHA256, 6 digits, 30s; the window accepts one step of clock drift
+# either way.
 dn: cn=totp,ou=Policies,dc=stumv,dc=de
 objectClass: device
 objectClass: oathTOTPParams
 cn: totp
 oathOTPLength: 6
-oathHMACAlgorithm: 1.2.840.113549.2.7
+oathHMACAlgorithm: 1.2.840.113549.2.9
 oathTOTPTimeStepPeriod: 30
 oathTOTPTimeStepWindow: 1
 

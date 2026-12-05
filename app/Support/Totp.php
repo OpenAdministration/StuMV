@@ -18,9 +18,11 @@ class Totp
 
     public const int WINDOW = 1;
 
+    public const string ALGORITHM = 'sha256';
+
     public static function generateSecret(): string
     {
-        return random_bytes(20);
+        return random_bytes(32);
     }
 
     public static function base32(string $secret): string
@@ -33,7 +35,7 @@ class Totp
         return 'otpauth://totp/'.rawurlencode($issuer.':'.$account).'?'.http_build_query([
             'secret' => self::base32($secret),
             'issuer' => $issuer,
-            'algorithm' => 'SHA1',
+            'algorithm' => strtoupper(self::ALGORITHM),
             'digits' => self::DIGITS,
             'period' => self::PERIOD,
         ], encoding_type: PHP_QUERY_RFC3986);
@@ -70,8 +72,8 @@ class Totp
 
     private static function codeForStep(string $secret, int $step): string
     {
-        $hash = hash_hmac('sha1', pack('J', $step), $secret, true);
-        $offset = ord($hash[19]) & 0x0F;
+        $hash = hash_hmac(self::ALGORITHM, pack('J', $step), $secret, true);
+        $offset = ord($hash[strlen($hash) - 1]) & 0x0F;
         $value = ((ord($hash[$offset]) & 0x7F) << 24)
             | (ord($hash[$offset + 1]) << 16)
             | (ord($hash[$offset + 2]) << 8)
