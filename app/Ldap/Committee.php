@@ -17,18 +17,9 @@ class Committee extends OrganizationalUnit
 {
     use SearchScopeTrait;
 
-    /** @param ?array<int, string> $parent_ous */
-    public static function dnFrom(string $uid, string $ou, ?array $parent_ous = null, string $parentDn = ''): string
+    public static function dnFrom(string $uid, string $ou, string $parentDn = ''): string
     {
-        // if dn is given short circuit the method
-        if (! empty($parentDn)) {
-            return "ou=$ou,".$parentDn;
-        }
-        // standardize input
-        $parent_ous ??= [];
-        $parents = implode(',ou=', $parent_ous);
-
-        return "ou=$ou,".$parents.self::dnRoot($uid);
+        return "ou=$ou,".($parentDn !== '' ? $parentDn : self::dnRoot($uid));
     }
 
     /**

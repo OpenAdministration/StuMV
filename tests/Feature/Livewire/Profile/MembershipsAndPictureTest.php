@@ -7,6 +7,7 @@ use App\Models\ProfilePicture;
 use App\Models\RoleMembership;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\Support\TestLdap;
 
@@ -206,4 +207,37 @@ test('an invalid file type is rejected and never reaches storage', function (): 
         ->assertHasErrors(['upload']);
 
     expect(ProfilePicture::where('user', $user->username)->where('realm', $community->getShortCode())->exists())->toBeFalse();
+});
+
+test('the current picture is shown and can be deleted from LDAP, storage and the database', function (): void {
+    Storage::fake('public');
+    $community = newCommunity();
+    $user = actingAsMember($community);
+
+    Livewire::test(Picture::class, ['realm' => $community, 'username' => $user->username])
+        ->set('upload', UploadedFile::fake()->image('face.jpg', 200, 200))
+        ->set('cropWidth', 100)
+        ->set('cropHeight', 100)
+        ->call('savePicture');
+    $fileId = ProfilePicture::where('user', $user->username)->value('file_id');
+
+    Livewire::test(Picture::class, ['realm' => $community, 'username' => $user->username])
+        ->assertViewHas('avatarID', $fileId)
+        ->call('deletePicture')
+        ->assertRedirect(route('profile.picture', [$community, $user->username]));
+
+    expect(ProfilePicture::where('user', $user->username)->exists())->toBeFalse()
+        ->and(Storage::disk('public')->exists("avatars/$fileId.webp"))->toBeFalse()
+        ->and($user->ldap()->fresh()->hasAttribute('jpegPhoto'))->toBeFalse()
+        ->and(ActivityLog::latest('id')->value('action'))->toBe('profile.picture_removed');
+});
+
+test('cancelling discards the pending upload', function (): void {
+    $community = newCommunity();
+    $user = actingAsMember($community);
+
+    Livewire::test(Picture::class, ['realm' => $community, 'username' => $user->username])
+        ->set('upload', UploadedFile::fake()->image('face.jpg', 200, 200))
+        ->call('cancelUpload')
+        ->assertSet('upload', null);
 });

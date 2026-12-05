@@ -16,3 +16,45 @@ test('the old delegated-user API now lives under /api-legacy, not /api', functio
     $this->getJson('/api-legacy/user')->assertOk();
     $this->getJson('/api-legacy/my/committees')->assertOk();
 });
+
+describe('my/groups', function (): void {
+    beforeEach(function (): void {
+        $this->community = newCommunity();
+        $this->other = newCommunity();
+        $this->user = TestLdap::member($this->community);
+        $ldapUser = $this->user->ldap();
+
+        $this->direct = TestLdap::makeGroup($this->community, 'direct');
+        TestLdap::attach($this->direct, $ldapUser);
+
+        $role = TestLdap::makeRole(TestLdap::makeCommittee($this->community, 'stura'), 'mitglied');
+        $role->addAttribute('uniqueMember', $ldapUser->getDn());
+        $this->viaRole = TestLdap::makeGroup($this->community, 'viarole');
+        $this->viaRole->addAttribute('uniqueMember', $role->getDn());
+
+        $this->elsewhere = TestLdap::makeGroup($this->other, 'elsewhere');
+        TestLdap::attach($this->elsewhere, $ldapUser);
+
+        TestLdap::makeGroup($this->community, 'unrelated');
+
+        Passport::actingAs($this->user, ['groups']);
+    });
+
+    test('lists the groups the user belongs to directly or through a role', function (): void {
+        $groups = array_values($this->getJson('/api-legacy/my/groups')->assertOk()->json());
+
+        expect($groups)->toEqualCanonicalizing([$this->direct->getDn(), $this->viaRole->getDn(), $this->elsewhere->getDn()]);
+    });
+
+    test('can be limited to one community', function (): void {
+        $groups = array_values($this->getJson('/api-legacy/my/groups/'.$this->community->getShortCode())->assertOk()->json());
+
+        expect($groups)->toEqualCanonicalizing([$this->direct->getDn(), $this->viaRole->getDn()]);
+    });
+
+    test('requires the groups scope', function (): void {
+        Passport::actingAs($this->user, ['committees']);
+
+        $this->getJson('/api-legacy/my/groups')->assertForbidden();
+    });
+});

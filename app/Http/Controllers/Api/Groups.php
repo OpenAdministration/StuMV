@@ -22,7 +22,7 @@ class Groups extends Controller
     public function fromCommunity(Request $request, string $community_uid): JsonResponse
     {
         // only one specific community as filter
-        $groups = $this->prepareData(fn (string $dn): bool => str_contains($dn, "ou=Committees,ou=$community_uid"));
+        $groups = $this->prepareData(fn (string $dn): bool => str_contains($dn, ",ou=$community_uid,ou=Communities,"));
 
         return response()->json($groups);
     }

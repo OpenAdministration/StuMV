@@ -92,3 +92,50 @@ test('the admin realm has no OIDC clients feature', function (): void {
 
     $this->get(route('realms.oidc-clients', ['realm' => 'admin']))->assertNotFound();
 });
+
+test('clicking the sorted column reverses the order, another column sorts ascending', function (): void {
+    $community = newCommunity();
+    makeOidcClient('Alpha', $community->getShortCode());
+    makeOidcClient('Beta', $community->getShortCode());
+    actingAsAdmin($community);
+
+    Livewire::test(ListOidcClients::class, ['realm' => $community])
+        ->assertSeeInOrder(['Alpha', 'Beta'])
+        ->call('sortBy', 'name')
+        ->assertSet('sortDirection', 'desc')
+        ->assertSeeInOrder(['Beta', 'Alpha'])
+        ->call('sortBy', 'revoked')
+        ->assertSet('sortField', 'revoked')
+        ->assertSet('sortDirection', 'asc');
+});
+
+test('a client can be deleted together with its tokens', function (): void {
+    $community = newCommunity();
+    $client = makeOidcClient('My SSO App', $community->getShortCode());
+    $user = actingAsAdmin($community);
+    $client->tokens()->create([
+        'id' => 'test-token', 'user_id' => $user->id, 'scopes' => [], 'revoked' => false, 'expires_at' => now()->addHour(),
+    ]);
+
+    Livewire::test(ListOidcClients::class, ['realm' => $community])
+        ->call('deletePrepare', $client->id)
+        ->assertSet('deleteClientName', 'My SSO App')
+        ->call('deleteCommit')
+        ->assertSet('deleteClientId', '');
+
+    expect(PassportClient::find($client->id))->toBeNull()
+        ->and($client->tokens()->count())->toBe(0);
+});
+
+test('closing the revoke dialog forgets the selected client', function (): void {
+    $community = newCommunity();
+    $client = makeOidcClient('My SSO App', $community->getShortCode());
+    actingAsAdmin($community);
+
+    Livewire::test(ListOidcClients::class, ['realm' => $community])
+        ->call('revokePrepare', $client->id)
+        ->call('close')
+        ->assertSet('revokeClientId', '');
+
+    expect($client->fresh()->revoked)->toBeFalse();
+});

@@ -82,3 +82,53 @@ test('toggling the login notice switch saves immediately', function (): void {
 
     expect(RealmBranding::forRealm('demo')->login_notice_enabled)->toBeFalse();
 });
+
+test('an SVG logo is stored unchanged and replaces the previous logo', function (): void {
+    Storage::fake('public');
+    actingAsAdmin('demo');
+    $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>';
+
+    $component = Livewire::test(EditRealmBranding::class, ['realm' => Community::findByUid('demo')])
+        ->set('logo', UploadedFile::fake()->image('logo.png', 100, 100));
+    $previous = RealmBranding::forRealm('demo')->logo_id;
+
+    $component->set('logo', UploadedFile::fake()->createWithContent('logo.svg', $svg))
+        ->assertHasNoErrors();
+
+    $logo = RealmBranding::forRealm('demo')->logo_id;
+    expect($logo)->toEndWith('.svg')
+        ->and(Storage::disk('public')->get("realm-branding/$logo"))->toBe($svg)
+        ->and(Storage::disk('public')->exists("realm-branding/$previous"))->toBeFalse();
+});
+
+test('a background image is scaled to 1920 pixels wide and can be removed again', function (): void {
+    Storage::fake('public');
+    actingAsAdmin('demo');
+
+    $component = Livewire::test(EditRealmBranding::class, ['realm' => Community::findByUid('demo')])
+        ->set('background', UploadedFile::fake()->image('bg.jpg', 3840, 2160))
+        ->assertHasNoErrors();
+
+    $background = RealmBranding::forRealm('demo')->background_id;
+    expect(getimagesizefromstring(Storage::disk('public')->get("realm-branding/$background")))->toMatchArray([0 => 1920, 1 => 1080]);
+
+    $component->call('deleteBackground');
+
+    expect(RealmBranding::forRealm('demo')->background_id)->toBeNull()
+        ->and(Storage::disk('public')->exists("realm-branding/$background"))->toBeFalse();
+});
+
+test('removing the logo deletes the file, and removing a missing logo does nothing', function (): void {
+    Storage::fake('public');
+    actingAsAdmin('demo');
+
+    $component = Livewire::test(EditRealmBranding::class, ['realm' => Community::findByUid('demo')])
+        ->call('deleteLogo')
+        ->set('logo', UploadedFile::fake()->image('logo.png', 100, 100));
+    $logo = RealmBranding::forRealm('demo')->logo_id;
+
+    $component->call('deleteLogo');
+
+    expect(RealmBranding::forRealm('demo')->logo_id)->toBeNull()
+        ->and(Storage::disk('public')->exists("realm-branding/$logo"))->toBeFalse();
+});
