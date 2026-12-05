@@ -14,6 +14,7 @@
                         submit="auto"
                         autocomplete="one-time-code"
                         :label="__('auth.two_factor_code')"
+                        class="w-full! [&>*]:flex-1! [&>*]:w-auto!"
                         x-init="$nextTick(() => $el.querySelector('input')?.focus())"
                     />
 
