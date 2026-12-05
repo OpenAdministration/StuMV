@@ -88,7 +88,7 @@ return [
         'required_notice' => 'Deine Studierendenschaft verlangt die Zwei-Faktor-Authentifizierung. Richte sie ein, um weiterzumachen.',
         'set_up' => 'Einrichten',
         'activate' => 'Aktivieren',
-        'scan_instructions' => 'Scanne den QR-Code mit deiner Authenticator-App und gib zur Bestätigung den angezeigten Code und dein Passwort ein.',
+        'scan_instructions' => 'Scanne den QR-Code mit deiner Authenticator-App und gib zur Bestätigung dein Passwort und den angezeigten Code ein.',
         'manual_entry' => 'Falls du den Code nicht scannen kannst, gib diesen Schlüssel von Hand ein:',
         'current_password' => 'Aktuelles Passwort',
         'invalid_code' => 'Der Code stimmt nicht. Prüfe, ob die Uhrzeit auf deinem Gerät stimmt.',

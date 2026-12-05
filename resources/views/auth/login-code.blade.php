@@ -8,11 +8,14 @@
                 </div>
 
                 <div class="p-6 flex flex-col space-y-4">
-                    <flux:field>
-                        <flux:label>{{ __('auth.two_factor_code') }}</flux:label>
-                        <flux:input name="code" id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" required autofocus />
-                        <flux:error name="code" />
-                    </flux:field>
+                    <flux:otp
+                        name="code"
+                        length="6"
+                        submit="auto"
+                        autocomplete="one-time-code"
+                        :label="__('auth.two_factor_code')"
+                        x-init="$nextTick(() => $el.querySelector('input')?.focus())"
+                    />
 
                     <flux:button variant="primary" icon="log-in" type="submit">{{ __('auth.log_in') }}</flux:button>
                 </div>

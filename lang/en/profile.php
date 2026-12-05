@@ -88,7 +88,7 @@ return [
         'required_notice' => 'Your student body requires two-factor authentication. Set it up to continue.',
         'set_up' => 'Set up',
         'activate' => 'Activate',
-        'scan_instructions' => 'Scan the QR code with your authenticator app, then confirm with the code it shows and your password.',
+        'scan_instructions' => 'Scan the QR code with your authenticator app, then confirm with your password and the code it shows.',
         'manual_entry' => 'If you cannot scan the code, enter this key manually:',
         'current_password' => 'Current password',
         'invalid_code' => 'The code is incorrect. Check that the time on your device is correct.',

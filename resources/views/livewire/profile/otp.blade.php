@@ -46,16 +46,12 @@
 
                 <form wire:submit="confirmEnrollment" class="space-y-6">
                     <flux:field>
-                        <flux:label>{{ __('auth.two_factor_code') }}</flux:label>
-                        <flux:input wire:model="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" />
-                        <flux:error name="code" />
-                    </flux:field>
-
-                    <flux:field>
                         <flux:label>{{ __('profile.two_factor.current_password') }}</flux:label>
                         <flux:input type="password" wire:model="password" autocomplete="current-password" />
                         <flux:error name="password" />
                     </flux:field>
+
+                    <flux:otp wire:model="code" length="6" autocomplete="one-time-code" :label="__('auth.two_factor_code')" />
 
                     <div class="flex items-center justify-end gap-x-3">
                         <flux:button wire:click="cancelEnrollment">{{ __('common.cancel') }}</flux:button>
@@ -79,11 +75,7 @@
                         <flux:input type="password" wire:model="password" autocomplete="current-password" />
                         <flux:error name="password" />
                     </flux:field>
-                    <flux:field>
-                        <flux:label>{{ __('auth.two_factor_code') }}</flux:label>
-                        <flux:input wire:model="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" />
-                        <flux:error name="code" />
-                    </flux:field>
+                    <flux:otp wire:model="code" length="6" submit="auto" autocomplete="one-time-code" :label="__('auth.two_factor_code')" />
                     <div class="flex justify-end gap-4">
                         <flux:modal.close>
                             <flux:button>{{ __('common.cancel') }}</flux:button>
