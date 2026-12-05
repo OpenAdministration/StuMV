@@ -1,4 +1,4 @@
-# 3. Kontextabgrenzung
+# Kontextabgrenzung
 
 ## Fachlicher Kontext
 
@@ -63,7 +63,7 @@ flowchart LR
 | Weboberfläche | HTTPS | eingehend | Blade/Livewire, Login je Studierendenschaft unter `/{realm}/login` |
 | OpenID Connect Provider | HTTPS | eingehend | Authorization Code (mit PKCE), Token, UserInfo, JWKS, Discovery, Introspection, Revocation, End Session – alles unter `/{realm}/…` |
 | Verzeichnis-API | HTTPS, JSON | eingehend | nur lesend, siehe [Verzeichnis-API](../api/) |
-| Legacy-API | HTTPS, JSON | eingehend | `/api-legacy/…` mit Benutzer-Token, siehe [Risiken](./11-risiken-und-technische-schulden) |
+| Legacy-API | HTTPS, JSON | eingehend | `/api-legacy/…` mit Benutzer-Token, siehe [Risiken](./risiken-und-technische-schulden) |
 | LDAP | LDAP + StartTLS | beide | StuMV schreibt; andere Dienste lesen mit eigenen Service-Konten |
 | Back-Channel Logout | HTTPS | ausgehend | signiertes `logout_token` an Clients mit hinterlegter URL |
 | Externe Identity Provider | OIDC | ausgehend, eingehend für Logout | Login über Hochschulkonten |

@@ -58,7 +58,7 @@ podman compose --env-file .env.docker -f docker-compose.dev.yaml up -d --build l
 ```
 
 ::: warning Tests verändern das LDAP
-Die Testsuite verwendet dasselbe LDAP (Port 13389). Tests, die global abgleichen, leeren dabei z. B. die Mitglieder der Demo-Rollen. Setze das LDAP nach Testläufen zurück, wenn du mit den Demo-Daten arbeiten willst. Siehe [Risiken](./architektur/11-risiken-und-technische-schulden).
+Die Testsuite verwendet dasselbe LDAP (Port 13389). Tests, die global abgleichen, leeren dabei z. B. die Mitglieder der Demo-Rollen. Setze das LDAP nach Testläufen zurück, wenn du mit den Demo-Daten arbeiten willst. Siehe [Risiken](./architektur/risiken-und-technische-schulden).
 :::
 
 ## Demo-Zugänge

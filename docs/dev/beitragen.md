@@ -51,7 +51,7 @@ Für `composer install` braucht die CI das Repository-Secret `COMPOSER_AUTH` mit
 - **Livewire-Aktionen laufen über eigene Requests.** Livewire wiederholt dort nur Middlewares, die als persistent registriert sind. Eine neue Berechtigungs-Middleware gehört deshalb in die Liste in `AppServiceProvider::boot()` und muss Route-Parameter über `$request->route(…)` lesen, nicht über `Route::current()`.
 - Funktionen ohne Sinn in der Studierendenschaft `admin` schützt zusätzlich die Middleware `denyAdminRealm`.
 
-Näheres unter [Querschnittliche Konzepte](./architektur/08-querschnittliche-konzepte#berechtigungen).
+Näheres unter [Querschnittliche Konzepte](./architektur/querschnittliche-konzepte#berechtigungen).
 
 ### Änderungen protokollieren
 
@@ -59,7 +59,7 @@ Jede fachliche Änderung wird im Aktivitätsprotokoll festgehalten, über `App\S
 
 ### Mitgliedschaften und LDAP
 
-Rollen- und Gruppenmitgliedschaften werden **in der Datenbank** geändert und danach ins LDAP übertragen (`RoleMembershipLdapSync`). Schreibe Mitglieder von Rollen oder Rechtegruppen nie direkt ins LDAP, der nächste Abgleich würde sie überschreiben. Siehe [Lösungsstrategie](./architektur/04-loesungsstrategie).
+Rollen- und Gruppenmitgliedschaften werden **in der Datenbank** geändert und danach ins LDAP übertragen (`RoleMembershipLdapSync`). Schreibe Mitglieder von Rollen oder Rechtegruppen nie direkt ins LDAP, der nächste Abgleich würde sie überschreiben. Siehe [Lösungsstrategie](./architektur/loesungsstrategie).
 
 ### Oberflächentexte
 

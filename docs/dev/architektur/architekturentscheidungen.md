@@ -1,4 +1,4 @@
-# 9. Architekturentscheidungen
+# Architekturentscheidungen
 
 Die Entscheidungen sind im Nachhinein aus Code, Kommentaren und Versionsgeschichte rekonstruiert. Neue Entscheidungen sollten hier in derselben Form ergänzt werden.
 

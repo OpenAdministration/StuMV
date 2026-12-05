@@ -14,23 +14,23 @@ Dieses Handbuch richtet sich an alle, die an StuMV mitentwickeln oder eine Anwen
 
 Die Architekturdokumentation folgt der Gliederung von [arc42](https://arc42.org/overview):
 
-1. [Einführung und Ziele](./architektur/01-einfuehrung-und-ziele)
-2. [Randbedingungen](./architektur/02-randbedingungen)
-3. [Kontextabgrenzung](./architektur/03-kontextabgrenzung)
-4. [Lösungsstrategie](./architektur/04-loesungsstrategie)
-5. [Bausteinsicht](./architektur/05-bausteinsicht)
-6. [Laufzeitsicht](./architektur/06-laufzeitsicht)
-7. [Verteilungssicht](./architektur/07-verteilungssicht)
-8. [Querschnittliche Konzepte](./architektur/08-querschnittliche-konzepte)
-9. [Architekturentscheidungen](./architektur/09-architekturentscheidungen)
-10. [Qualitätsanforderungen](./architektur/10-qualitaetsanforderungen)
-11. [Risiken und technische Schulden](./architektur/11-risiken-und-technische-schulden)
-12. [Glossar](./architektur/12-glossar)
+- [Einführung und Ziele](./architektur/einfuehrung-und-ziele)
+- [Randbedingungen](./architektur/randbedingungen)
+- [Kontextabgrenzung](./architektur/kontextabgrenzung)
+- [Lösungsstrategie](./architektur/loesungsstrategie)
+- [Bausteinsicht](./architektur/bausteinsicht)
+- [Laufzeitsicht](./architektur/laufzeitsicht)
+- [Verteilungssicht](./architektur/verteilungssicht)
+- [Querschnittliche Konzepte](./architektur/querschnittliche-konzepte)
+- [Architekturentscheidungen](./architektur/architekturentscheidungen)
+- [Qualitätsanforderungen](./architektur/qualitaetsanforderungen)
+- [Risiken und technische Schulden](./architektur/risiken-und-technische-schulden)
+- [Glossar](./architektur/glossar)
 
 ## Schnittstellen
 
 - [Verzeichnis-API](./api/) – lesender Zugriff für angebundene Anwendungen (OAuth 2.0 Client Credentials)
-- OpenID Connect – siehe [OIDC-Clients](/user/administration/oidc-clients) und [Querschnittliche Konzepte](./architektur/08-querschnittliche-konzepte#openid-connect-provider)
+- OpenID Connect – siehe [OIDC-Clients](/user/administration/oidc-clients) und [Querschnittliche Konzepte](./architektur/querschnittliche-konzepte#openid-connect-provider)
 
 ## Das Repository auf einen Blick
 

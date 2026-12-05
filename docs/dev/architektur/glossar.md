@@ -1,4 +1,4 @@
-# 12. Glossar
+# Glossar
 
 | Begriff | Im Code | Bedeutung |
 | --- | --- | --- |

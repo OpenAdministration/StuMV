@@ -1,4 +1,4 @@
-# 2. Randbedingungen
+# Randbedingungen
 
 ## Technische Randbedingungen
 

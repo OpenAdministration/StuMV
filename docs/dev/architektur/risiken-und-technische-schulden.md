@@ -1,4 +1,4 @@
-# 11. Risiken und technische Schulden
+# Risiken und technische Schulden
 
 Sortiert nach geschätzter Bedeutung.
 

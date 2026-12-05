@@ -1,4 +1,4 @@
-# 7. Verteilungssicht
+# Verteilungssicht
 
 ## Produktion
 

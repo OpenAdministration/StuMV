@@ -1,4 +1,4 @@
-# 10. Qualitätsanforderungen
+# Qualitätsanforderungen
 
 ## Qualitätsbaum
 

@@ -1,4 +1,4 @@
-# 8. Querschnittliche Konzepte
+# Querschnittliche Konzepte
 
 ## Mandantentrennung
 

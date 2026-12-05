@@ -1,4 +1,4 @@
-# 1. Einführung und Ziele
+# Einführung und Ziele
 
 ## Aufgabenstellung
 
@@ -9,7 +9,7 @@ StuMV verwaltet die Mitglieder von Studierendenschaften und ähnlichen Organisat
 - **Rechte ableiten:** Rollen werden Rechtegruppen zugeordnet; diese werden an andere Anwendungen weitergegeben, per LDAP, OpenID Connect, Verzeichnis-API und Mailman-Mailinglisten
 - **Identity Provider sein:** andere Anwendungen nutzen StuMV für den Login (OpenID Connect)
 
-Die fachlichen Begriffe erklärt das [Glossar](./12-glossar), die Bedienung das [Benutzerhandbuch](/user/einfuehrung/was-ist-stumv).
+Die fachlichen Begriffe erklärt das [Glossar](./glossar), die Bedienung das [Benutzerhandbuch](/user/einfuehrung/was-ist-stumv).
 
 ## Qualitätsziele
 
@@ -21,7 +21,7 @@ Die fachlichen Begriffe erklärt das [Glossar](./12-glossar), die Bedienung das 
 | 4 | **Datenschutz** | Es werden nur nötige Daten weitergegeben (Zustimmung je Client, Scopes) und personenbezogene Daten nach festgelegten Fristen gelöscht. |
 | 5 | **Bedienbarkeit** | Ehrenamtliche ohne IT-Hintergrund müssen Gremien und Rollen selbst pflegen können. |
 
-Die Qualitätsanforderungen im Detail stehen in [Abschnitt 10](./10-qualitaetsanforderungen).
+Die Qualitätsanforderungen im Detail stehen unter [Qualitätsanforderungen](./qualitaetsanforderungen).
 
 ## Stakeholder
 

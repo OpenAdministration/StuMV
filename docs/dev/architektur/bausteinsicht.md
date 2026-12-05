@@ -1,4 +1,4 @@
-# 5. Bausteinsicht
+# Bausteinsicht
 
 ## Ebene 1: StuMV als Ganzes
 
@@ -43,7 +43,7 @@ flowchart TB
 | Baustein | Verantwortung |
 | --- | --- |
 | **Weboberfläche** | Eine Livewire-Komponente pro Seite, eingebunden über `Route::livewire()` in `routes/web.php`. UI-Bibliothek Flux. |
-| **OIDC-Provider** | Autorisierung, Tokens, UserInfo, Discovery, Logout – je Studierendenschaft. Details in [8](./08-querschnittliche-konzepte#openid-connect-provider). |
+| **OIDC-Provider** | Autorisierung, Tokens, UserInfo, Discovery, Logout – je Studierendenschaft. Details in [Querschnittliche Konzepte](./querschnittliche-konzepte#openid-connect-provider). |
 | **Verzeichnis-API** | lesender Zugriff für Clients mit Client Credentials (`routes/api.php`), dazu die ältere `api-legacy` mit Benutzer-Tokens |
 | **Konsole & Scheduler** | nächtlicher Abgleich, Aufräumen, Migrations- und Wartungsbefehle |
 | **Berechtigungen** | Middleware für Zuständigkeiten (`CommunityMember`, `CommunityModerator`, `CommunityAdmin`, `SuperAdminMiddleware`, `DenyAdminRealm`) und Policies je Fachobjekt |
