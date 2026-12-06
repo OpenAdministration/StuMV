@@ -46,7 +46,7 @@
             <flux:fieldset>
                 <legend>{{ __('realms.security.legend') }}</legend>
                 <div class="space-y-6 p-4">
-                    <flux:radio.group wire:model="two_factor_mode" :label="__('realms.security.two_factor_mode')">
+                    <flux:radio.group wire:model="two_factor_mode" :label="__('realms.security.two_factor_mode')" variant="cards" class="grid! sm:grid-cols-2">
                         @foreach(\App\Enums\TwoFactorMode::cases() as $option)
                             <flux:radio :value="$option->value" :label="$option->label()" :description="$option->description()" />
                         @endforeach

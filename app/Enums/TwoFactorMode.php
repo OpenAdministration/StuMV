@@ -7,6 +7,7 @@ enum TwoFactorMode: string
 {
     case Off = 'off';
     case Optional = 'optional';
+    case RequiredForStaff = 'required_for_staff';
     case Required = 'required';
 
     public function label(): string

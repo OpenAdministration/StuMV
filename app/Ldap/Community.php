@@ -162,12 +162,13 @@ class Community extends OrganizationalUnit implements LdapImportable, UrlRoutabl
 
     public function moderatorsGroup(): Group
     {
-        return Group::query()->in($this->getDn())->where('cn', 'moderators')->firstOrFail();
+        // one level only: committees below have "cn=moderators" groups of their own
+        return Group::query()->in($this->getDn())->list()->where('cn', 'moderators')->firstOrFail();
     }
 
     public function adminsGroup(): Group
     {
-        return Group::query()->in($this->getDn())->where('cn', 'admins')->firstOrFail();
+        return Group::query()->in($this->getDn())->list()->where('cn', 'admins')->firstOrFail();
     }
 
     /**

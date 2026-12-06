@@ -41,7 +41,8 @@ class TwoFactorEnforcement
             return false;
         }
 
-        if (RealmSecuritySetting::twoFactorModeFor($user->realm) !== TwoFactorMode::Required) {
+        $mode = RealmSecuritySetting::twoFactorModeFor($user->realm);
+        if ($mode === TwoFactorMode::Off || $mode === TwoFactorMode::Optional) {
             return false;
         }
 
@@ -57,7 +58,34 @@ class TwoFactorEnforcement
             return false;
         }
 
-        return true;
+        return self::isMandatoryFor((string) $user->realm, $ldapUser);
+    }
+
+    /** Whether the realm leaves this person no choice but to have a token. */
+    public static function isMandatoryFor(string $realmUid, LdapUser $ldapUser): bool
+    {
+        return match (RealmSecuritySetting::twoFactorModeFor($realmUid)) {
+            TwoFactorMode::Required => true,
+            TwoFactorMode::RequiredForStaff => self::isStaff($realmUid, $ldapUser),
+            default => false,
+        };
+    }
+
+    private static function isStaff(string $realmUid, LdapUser $ldapUser): bool
+    {
+        $community = Community::findByUid($realmUid);
+
+        if (! $community instanceof Community) {
+            return false;
+        }
+
+        // everyone in the superadmin realm is staff everywhere
+        if ($community->isAdminRealm()) {
+            return true;
+        }
+
+        return $community->adminsGroup()->members()->exists($ldapUser)
+            || $community->moderatorsGroup()->members()->exists($ldapUser);
     }
 
     /** Also when the realm turned it off, so an existing token can still be removed. */

@@ -19,7 +19,7 @@
                 @if($isSelf)
                     @if(! $enabled && $secret === null)
                         <flux:button variant="primary" icon="shield-plus" wire:click="startEnrollment">{{ __('profile.two_factor.set_up') }}</flux:button>
-                    @elseif($enabled && $mode !== \App\Enums\TwoFactorMode::Required)
+                    @elseif($enabled && ! $mandatory)
                         <flux:modal.trigger name="disable-two-factor">
                             <flux:button variant="danger" icon="shield-off">{{ __('profile.two_factor.disable') }}</flux:button>
                         </flux:modal.trigger>

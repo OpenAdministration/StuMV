@@ -133,6 +133,8 @@ return [
         'two_factor_mode_off_description' => 'Personen können keine Zwei-Faktor-Authentifizierung einrichten. Bereits eingerichtete bleiben aktiv.',
         'two_factor_mode_optional' => 'Freiwillig',
         'two_factor_mode_optional_description' => 'Jede Person entscheidet selbst, ob sie die Zwei-Faktor-Authentifizierung nutzt.',
+        'two_factor_mode_required_for_staff' => 'Pflicht für Admins und Moderator:innen',
+        'two_factor_mode_required_for_staff_description' => 'Admins und Moderator:innen der Studierendenschaft müssen die Zwei-Faktor-Authentifizierung einrichten, bevor es weitergeht; für alle anderen ist sie freiwillig. Anmeldungen über externe Identity Provider sind ausgenommen.',
         'two_factor_mode_required' => 'Pflicht',
         'two_factor_mode_required_description' => 'Wer sich mit Passwort anmeldet, muss die Zwei-Faktor-Authentifizierung einrichten, bevor es weitergeht. Anmeldungen über externe Identity Provider sind ausgenommen.',
     ],

@@ -221,6 +221,64 @@ describe('enforcement', function (): void {
     ]);
 });
 
+describe('required for staff', function (): void {
+    test('admins and moderators are sent to the setup page, plain members are not', function (string $role, bool $sent): void {
+        $community = newCommunity();
+        setTwoFactorMode($community, TwoFactorMode::RequiredForStaff);
+        $user = match ($role) {
+            'admin' => TestLdap::admin($community),
+            'moderator' => TestLdap::moderator($community),
+            default => TestLdap::member($community),
+        };
+        $this->actingAs($user);
+
+        $response = $this->get(route('realms.dashboard', ['realm' => $community->getShortCode()]));
+
+        $sent
+            ? $response->assertRedirect(route('profile.otp', ['realm' => $community->getShortCode(), 'username' => $user->username]))
+            : $response->assertOk();
+    })->with([
+        'admin' => ['admin', true],
+        'moderator' => ['moderator', true],
+        'member' => ['member', false],
+    ]);
+
+    test('a committee moderator is no realm moderator', function (): void {
+        $community = newCommunity();
+        setTwoFactorMode($community, TwoFactorMode::RequiredForStaff);
+        $committee = TestLdap::makeCommittee($community, 'fsr');
+        $this->actingAs(TestLdap::committeeModerator($committee, $community));
+
+        $this->get(route('realms.dashboard', ['realm' => $community->getShortCode()]))->assertOk();
+    });
+
+    test('an admin cannot remove their token, a plain member can', function (): void {
+        $community = newCommunity();
+        setTwoFactorMode($community, TwoFactorMode::RequiredForStaff);
+        [$member, $memberSecret] = enrolledMember($community);
+        [$admin, $adminSecret] = enrolledMember($community);
+        TestLdap::attach($community->adminsGroup(), $admin->ldap());
+
+        $this->actingAs($admin);
+        Livewire::test(TwoFactor::class, ['realm' => $community, 'username' => $admin->username])
+            ->assertViewHas('mandatory', true)
+            ->set('password', TWO_FACTOR_PASSWORD)
+            ->set('code', Totp::code($adminSecret))
+            ->call('disable')
+            ->assertForbidden();
+
+        $this->actingAs($member);
+        Livewire::test(TwoFactor::class, ['realm' => $community, 'username' => $member->username])
+            ->set('password', TWO_FACTOR_PASSWORD)
+            ->set('code', Totp::code($memberSecret))
+            ->call('disable')
+            ->assertHasNoErrors();
+
+        expect($member->ldap()->hasTotp())->toBeFalse()
+            ->and($admin->ldap()->hasTotp())->toBeTrue();
+    });
+});
+
 describe('profile page', function (): void {
     test('a person sets up a token with code and password', function (): void {
         Notification::fake();

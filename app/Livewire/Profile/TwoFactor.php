@@ -101,7 +101,7 @@ class TwoFactor extends Component
     public function disable(): void
     {
         $this->ensureIsSelf();
-        abort_if($this->mode() === TwoFactorMode::Required, 403);
+        abort_if(TwoFactorEnforcement::isMandatoryFor($this->realm_uid, $this->findLdapUser()), 403);
 
         $this->validate([
             'password' => ['required', 'string'],
@@ -145,6 +145,7 @@ class TwoFactor extends Component
     public function render(): View
     {
         $ldapUser = $this->findLdapUser();
+        $mandatory = TwoFactorEnforcement::isMandatoryFor($this->realm_uid, $ldapUser);
         $secret = $this->isSelf() ? $this->pendingSecret() : null;
         $community = Community::findOrFailByUid($this->realm_uid);
         $uri = $secret !== null
@@ -156,8 +157,8 @@ class TwoFactor extends Component
             'sn' => $ldapUser->getFirstAttribute('sn'),
             'enabled' => $ldapUser->hasTotp(),
             'isSelf' => $this->isSelf(),
-            'mode' => $this->mode(),
-            'mustEnroll' => $this->isSelf() && ! $ldapUser->hasTotp() && $this->mode() === TwoFactorMode::Required,
+            'mandatory' => $mandatory,
+            'mustEnroll' => $this->isSelf() && ! $ldapUser->hasTotp() && $mandatory,
             'secret' => $secret !== null ? trim(chunk_split(Totp::base32($secret), 4, ' ')) : null,
             'qrCode' => $uri !== null ? Totp::qrCodeSvg($uri) : null,
         ])->title(__('profile.two_factor.title'));
