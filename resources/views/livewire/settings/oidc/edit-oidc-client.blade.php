@@ -172,8 +172,8 @@
                             <flux:text class="mt-2">{{ __('oidc_clients.regenerate_secret_confirm_warning') }}</flux:text>
                         </div>
                         <div class="flex justify-end gap-4">
-                            <flux:button wire:click="closeRegenerateSecretModal">{{ __('common.cancel') }}</flux:button>
-                            <flux:button variant="danger" type="submit">{{ __('oidc_clients.regenerate_secret_button') }}</flux:button>
+                            <flux:button wire:click="closeRegenerateSecretModal" icon="ban">{{ __('common.cancel') }}</flux:button>
+                            <flux:button variant="danger" type="submit" icon="arrow-path">{{ __('oidc_clients.regenerate_secret_button') }}</flux:button>
                         </div>
                     </div>
                 </flux:modal>

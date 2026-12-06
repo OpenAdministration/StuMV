@@ -84,7 +84,7 @@
                 <flux:text class="mt-2">{{ __('tools.lockUserText') }}</flux:text>
             </div>
             <div class="flex justify-end gap-2">
-                <flux:button x-on:click="$flux.modal('confirm-lock-user').close()">{{ __('common.cancel') }}</flux:button>
+                <flux:button x-on:click="$flux.modal('confirm-lock-user').close()" icon="ban">{{ __('common.cancel') }}</flux:button>
                 <flux:button variant="primary" icon="lock" wire:click="lockUser">{{ __('tools.lockUser') }}</flux:button>
             </div>
         </div>
@@ -96,8 +96,8 @@
                 <flux:text class="mt-2">{{ __('tools.deleteUserText') }}</flux:text>
             </div>
             <div class="flex justify-end gap-2">
-                <flux:button x-on:click="$flux.modal('confirm-delete-user').close()">{{ __('common.cancel') }}</flux:button>
-                <flux:button variant="primary" wire:click="deleteUser">{{ __('tools.deleteUser') }}</flux:button>
+                <flux:button x-on:click="$flux.modal('confirm-delete-user').close()" icon="ban">{{ __('common.cancel') }}</flux:button>
+                <flux:button variant="primary" wire:click="deleteUser" icon="trash-2">{{ __('tools.deleteUser') }}</flux:button>
             </div>
         </div>
     </flux:modal>

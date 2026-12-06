@@ -1,14 +1,18 @@
 <x-profile-layout :realm="$realm_uid" :username="$currentUsername" :name="$givenName.' '.$sn">
     <div class="max-w-7xl mx-auto space-y-6">
         @if($canToggleActive)
-            <flux:card>
-                <flux:switch wire:model.live="userIsActive" label="{{ __('profile.user_is_active') }}" description="{{ __('profile.user_is_active_description') }}" />
+            <flux:card class="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
+                <div class="flex-1">
+                    <flux:heading size="lg">{{ __('profile.user_is_active') }}</flux:heading>
+                    <flux:text class="mt-2">{{ __('profile.user_is_active_description') }}</flux:text>
+                </div>
+                <flux:switch wire:model.live="userIsActive" :aria-label="__('profile.user_is_active')" />
             </flux:card>
         @endif
 
         @if($canDelete)
-            <flux:card class="space-y-4">
-                <div>
+            <flux:card class="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
+                <div class="flex-1">
                     <flux:heading size="lg">{{ __('profile.delete_account') }}</flux:heading>
                     <flux:text class="mt-2">{{ __('profile.delete_account_description') }}</flux:text>
                 </div>
@@ -34,9 +38,9 @@
                     />
                     <div class="flex justify-end gap-4">
                         <flux:modal.close>
-                            <flux:button>{{ __('common.cancel') }}</flux:button>
+                            <flux:button icon="ban">{{ __('common.cancel') }}</flux:button>
                         </flux:modal.close>
-                        <flux:button variant="danger" type="submit">{{ __('profile.delete_account') }}</flux:button>
+                        <flux:button variant="danger" type="submit" icon="trash-2">{{ __('profile.delete_account') }}</flux:button>
                     </div>
                 </div>
             </flux:modal>

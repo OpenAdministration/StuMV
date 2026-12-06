@@ -85,8 +85,8 @@
                     <flux:text class="mt-2">{{ __('profile.log_out_other_sessions_confirm_warning') }}</flux:text>
                 </div>
                 <div class="flex justify-end gap-4">
-                    <flux:button wire:click="closeLogoutOtherSessionsModal">{{ __('common.cancel') }}</flux:button>
-                    <flux:button variant="danger" type="submit">{{ __('profile.log_out_other_sessions') }}</flux:button>
+                    <flux:button wire:click="closeLogoutOtherSessionsModal" icon="ban">{{ __('common.cancel') }}</flux:button>
+                    <flux:button variant="danger" type="submit" icon="log-out">{{ __('profile.log_out_other_sessions') }}</flux:button>
                 </div>
             </div>
         </flux:modal>

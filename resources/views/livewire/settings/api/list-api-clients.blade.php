@@ -105,8 +105,8 @@
                     <flux:text class="mt-2">{{ __('api_clients.revoke_warning', ['name' => $revokeClientName]) }}</flux:text>
                 </div>
                 <div class="flex justify-end gap-2">
-                    <flux:button wire:click="close()">{{ __('common.cancel') }}</flux:button>
-                    <flux:button variant="danger" type="submit">{{ __('api_clients.revoke') }}</flux:button>
+                    <flux:button wire:click="close()" icon="ban">{{ __('common.cancel') }}</flux:button>
+                    <flux:button variant="danger" type="submit" icon="shield-x">{{ __('api_clients.revoke') }}</flux:button>
                 </div>
             </div>
         </flux:modal>
@@ -120,8 +120,8 @@
                     <flux:text class="mt-2">{{ __('api_clients.delete_warning', ['name' => $deleteClientName]) }}</flux:text>
                 </div>
                 <div class="flex justify-end gap-2">
-                    <flux:button wire:click="closeDelete()">{{ __('common.cancel') }}</flux:button>
-                    <flux:button variant="danger" type="submit">{{ __('api_clients.delete') }}</flux:button>
+                    <flux:button wire:click="closeDelete()" icon="ban">{{ __('common.cancel') }}</flux:button>
+                    <flux:button variant="danger" type="submit" icon="trash-2">{{ __('api_clients.delete') }}</flux:button>
                 </div>
             </div>
         </flux:modal>

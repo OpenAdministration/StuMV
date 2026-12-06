@@ -54,7 +54,7 @@
                     <flux:otp wire:model="code" length="6" autocomplete="one-time-code" :label="__('auth.two_factor_code')" />
 
                     <div class="flex items-center justify-end gap-x-3">
-                        <flux:button wire:click="cancelEnrollment">{{ __('common.cancel') }}</flux:button>
+                        <flux:button wire:click="cancelEnrollment" icon="ban">{{ __('common.cancel') }}</flux:button>
                         <flux:button variant="primary" icon="shield-check" type="submit">{{ __('profile.two_factor.activate') }}</flux:button>
                     </div>
                 </form>
@@ -78,9 +78,9 @@
                     <flux:otp wire:model="code" length="6" submit="auto" autocomplete="one-time-code" :label="__('auth.two_factor_code')" />
                     <div class="flex justify-end gap-4">
                         <flux:modal.close>
-                            <flux:button>{{ __('common.cancel') }}</flux:button>
+                            <flux:button icon="ban">{{ __('common.cancel') }}</flux:button>
                         </flux:modal.close>
-                        <flux:button variant="danger" type="submit">{{ __('profile.two_factor.disable') }}</flux:button>
+                        <flux:button variant="danger" type="submit" icon="shield-off">{{ __('profile.two_factor.disable') }}</flux:button>
                     </div>
                 </div>
             </flux:modal>
@@ -97,9 +97,9 @@
                     </div>
                     <div class="flex justify-end gap-4">
                         <flux:modal.close>
-                            <flux:button>{{ __('common.cancel') }}</flux:button>
+                            <flux:button icon="ban">{{ __('common.cancel') }}</flux:button>
                         </flux:modal.close>
-                        <flux:button variant="danger" type="submit">{{ __('profile.two_factor.reset') }}</flux:button>
+                        <flux:button variant="danger" type="submit" icon="shield-off">{{ __('profile.two_factor.reset') }}</flux:button>
                     </div>
                 </div>
             </flux:modal>

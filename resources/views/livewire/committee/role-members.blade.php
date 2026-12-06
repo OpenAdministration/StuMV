@@ -187,8 +187,8 @@
                     <flux:text class="mt-2">{{ __('roles.members.delete_text', ['name' => $deleteDisplayName]) }}</flux:text>
                 </div>
                 <div class="flex justify-end gap-2">
-                    <flux:button wire:click="close()">{{ __('common.cancel') }}</flux:button>
-                    <flux:button variant="primary" type="submit">{{ __('common.delete') }}</flux:button>
+                    <flux:button wire:click="close()" icon="ban">{{ __('common.cancel') }}</flux:button>
+                    <flux:button variant="primary" type="submit" icon="trash-2">{{ __('common.delete') }}</flux:button>
                 </div>
             </div>
         </flux:modal>

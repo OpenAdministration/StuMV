@@ -89,8 +89,8 @@
                     <flux:text class="mt-2">{{ __('identity_providers.delete_warning', ['name' => $deleteProviderName]) }}</flux:text>
                 </div>
                 <div class="flex justify-end gap-4">
-                    <flux:button wire:click="closeDelete()">{{ __('common.cancel') }}</flux:button>
-                    <flux:button variant="danger" type="submit">{{ __('identity_providers.delete') }}</flux:button>
+                    <flux:button wire:click="closeDelete()" icon="ban">{{ __('common.cancel') }}</flux:button>
+                    <flux:button variant="danger" type="submit" icon="trash-2">{{ __('identity_providers.delete') }}</flux:button>
                 </div>
             </div>
         </flux:modal>

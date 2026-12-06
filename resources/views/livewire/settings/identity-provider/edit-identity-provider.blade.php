@@ -274,8 +274,8 @@
                     <flux:text class="mt-2">{{ __('identity_providers.mapping_delete_warning', ['name' => $deleteMappingLabel]) }}</flux:text>
                 </div>
                 <div class="flex justify-end gap-4">
-                    <flux:button wire:click="closeDeleteMapping()">{{ __('common.cancel') }}</flux:button>
-                    <flux:button variant="danger" type="submit">{{ __('common.delete') }}</flux:button>
+                    <flux:button wire:click="closeDeleteMapping()" icon="ban">{{ __('common.cancel') }}</flux:button>
+                    <flux:button variant="danger" type="submit" icon="trash-2">{{ __('common.delete') }}</flux:button>
                 </div>
             </div>
         </flux:modal>
@@ -289,8 +289,8 @@
                     <flux:text class="mt-2">{{ __('identity_providers.mapping_delete_warning', ['name' => $deleteGroupMappingLabel]) }}</flux:text>
                 </div>
                 <div class="flex justify-end gap-4">
-                    <flux:button wire:click="closeDeleteGroupMapping()">{{ __('common.cancel') }}</flux:button>
-                    <flux:button variant="danger" type="submit">{{ __('common.delete') }}</flux:button>
+                    <flux:button wire:click="closeDeleteGroupMapping()" icon="ban">{{ __('common.cancel') }}</flux:button>
+                    <flux:button variant="danger" type="submit" icon="trash-2">{{ __('common.delete') }}</flux:button>
                 </div>
             </div>
         </flux:modal>

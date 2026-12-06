@@ -146,8 +146,8 @@
                     <flux:text class="mt-2">{{ __('oidc_clients.revoke_warning', ['name' => $revokeClientName]) }}</flux:text>
                 </div>
                 <div class="flex justify-end gap-4">
-                    <flux:button wire:click="close()">{{ __('common.cancel') }}</flux:button>
-                    <flux:button variant="danger" type="submit">{{ __('oidc_clients.revoke') }}</flux:button>
+                    <flux:button wire:click="close()" icon="ban">{{ __('common.cancel') }}</flux:button>
+                    <flux:button variant="danger" type="submit" icon="shield-x">{{ __('oidc_clients.revoke') }}</flux:button>
                 </div>
             </div>
         </flux:modal>
@@ -161,8 +161,8 @@
                     <flux:text class="mt-2">{{ __('oidc_clients.delete_warning', ['name' => $deleteClientName]) }}</flux:text>
                 </div>
                 <div class="flex justify-end gap-4">
-                    <flux:button wire:click="closeDelete()">{{ __('common.cancel') }}</flux:button>
-                    <flux:button variant="danger" type="submit">{{ __('oidc_clients.delete') }}</flux:button>
+                    <flux:button wire:click="closeDelete()" icon="ban">{{ __('common.cancel') }}</flux:button>
+                    <flux:button variant="danger" type="submit" icon="trash-2">{{ __('oidc_clients.delete') }}</flux:button>
                 </div>
             </div>
         </flux:modal>

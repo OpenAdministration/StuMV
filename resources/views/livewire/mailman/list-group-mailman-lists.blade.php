@@ -144,8 +144,8 @@
                     <flux:text class="mt-2">{{ __('group_mailman_lists.delete_warning', ['name' => $deleteMappingLabel]) }}</flux:text>
                 </div>
                 <div class="flex justify-end gap-4">
-                    <flux:button wire:click="closeDelete()">{{ __('common.cancel') }}</flux:button>
-                    <flux:button variant="danger" type="submit">{{ __('group_mailman_lists.delete') }}</flux:button>
+                    <flux:button wire:click="closeDelete()" icon="ban">{{ __('common.cancel') }}</flux:button>
+                    <flux:button variant="danger" type="submit" icon="trash-2">{{ __('group_mailman_lists.delete') }}</flux:button>
                 </div>
             </div>
         </flux:modal>
