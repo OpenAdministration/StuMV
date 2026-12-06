@@ -318,11 +318,18 @@ describe('profile page', function (): void {
             && $notifiable->routes['mail'] === $user->ldap()->getFirstAttribute('mail'));
     });
 
-    test('setup is not offered while the realm has it turned off', function (): void {
+    test('a realm without a setting offers setup, but not a second token', function (): void {
         $community = newCommunity();
         $user = actingAsMember($community);
 
+        expect(RealmSecuritySetting::twoFactorModeFor($community->getShortCode()))->toBe(TwoFactorMode::Optional);
         Livewire::test(TwoFactor::class, ['realm' => $community, 'username' => $user->username])
+            ->call('startEnrollment')
+            ->assertOk();
+
+        [$enrolled] = enrolledMember($community);
+        $this->actingAs($enrolled);
+        Livewire::test(TwoFactor::class, ['realm' => $community, 'username' => $enrolled->username])
             ->call('startEnrollment')
             ->assertStatus(409);
     });
@@ -426,10 +433,10 @@ describe('profile page edge cases', function (): void {
     });
 });
 
-test('admins see in the member list who has set it up', function (): void {
+test('only admins see in the member list who has set it up', function (): void {
     $community = newCommunity();
     setTwoFactorMode($community, TwoFactorMode::Optional);
-    [$enrolled] = enrolledMember($community);
+    enrolledMember($community);
     actingAsAdmin($community);
 
     Livewire::test(ListMembers::class, ['realm' => $community])
@@ -437,8 +444,7 @@ test('admins see in the member list who has set it up', function (): void {
         ->assertSee(__('realms.two_factor_column'))
         ->assertSee(__('profile.two_factor.status_enabled'));
 
-    setTwoFactorMode($community, TwoFactorMode::Off);
-    $enrolled->ldap()->disableTotp();
+    actingAsModerator($community);
 
     Livewire::test(ListMembers::class, ['realm' => $community])
         ->call('loadMembers')
@@ -477,4 +483,12 @@ test('setting up a token ends the person\'s other sessions', function (): void {
     $component->set('password', TWO_FACTOR_PASSWORD)->set('code', Totp::code($secret))->call('confirmEnrollment')->assertHasNoErrors();
 
     expect(DB::table('sessions')->where('id', 'other-device-session')->exists())->toBeFalse();
+});
+
+test('the migration turns a realm that had it off into optional', function (): void {
+    DB::table('realm_security_settings')->insert(['realm' => 'legacy-off', 'two_factor_mode' => 'off']);
+
+    (require database_path('migrations/2026_12_06_000001_drop_two_factor_mode_off.php'))->up();
+
+    expect(RealmSecuritySetting::twoFactorModeFor('legacy-off'))->toBe(TwoFactorMode::Optional);
 });

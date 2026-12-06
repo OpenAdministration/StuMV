@@ -64,7 +64,7 @@ class EditRealm extends Component
     public string $bic = '';
 
     #[Rule(['required', new Enum(TwoFactorMode::class)])]
-    public string $two_factor_mode = 'off';
+    public string $two_factor_mode = 'optional';
 
     private const array CONTACT_FIELDS = ['street', 'house_number', 'postal_code', 'city', 'office_building', 'office_room', 'email', 'phone', 'website', 'bank_name', 'iban', 'bic'];
 

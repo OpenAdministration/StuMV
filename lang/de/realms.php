@@ -129,8 +129,6 @@ return [
     'security' => [
         'legend' => 'Sicherheit',
         'two_factor_mode' => 'Zwei-Faktor-Authentifizierung',
-        'two_factor_mode_off' => 'Aus',
-        'two_factor_mode_off_description' => 'Personen können keine Zwei-Faktor-Authentifizierung einrichten. Bereits eingerichtete bleiben aktiv.',
         'two_factor_mode_optional' => 'Freiwillig',
         'two_factor_mode_optional_description' => 'Jede Person entscheidet selbst, ob sie die Zwei-Faktor-Authentifizierung nutzt.',
         'two_factor_mode_required_for_staff' => 'Pflicht für Admins und Moderator:innen',

@@ -2,10 +2,8 @@
 
 namespace App\Livewire\Profile;
 
-use App\Enums\TwoFactorMode;
 use App\Ldap\Community;
 use App\Ldap\User;
-use App\Models\RealmSecuritySetting;
 use App\Models\User as EloquentUser;
 use App\Notifications\TwoFactorChanged;
 use App\Support\Totp;
@@ -45,7 +43,7 @@ class TwoFactor extends Component
     public function startEnrollment(): void
     {
         $this->ensureIsSelf();
-        abort_if($this->mode() === TwoFactorMode::Off || $this->findLdapUser()->hasTotp(), 409);
+        abort_if($this->findLdapUser()->hasTotp(), 409);
 
         session()->put($this->pendingSecretKey(), Crypt::encryptString(Totp::generateSecret()));
         $this->reset('password', 'code');
@@ -162,11 +160,6 @@ class TwoFactor extends Component
             'secret' => $secret !== null ? trim(chunk_split(Totp::base32($secret), 4, ' ')) : null,
             'qrCode' => $uri !== null ? Totp::qrCodeSvg($uri) : null,
         ])->title(__('profile.two_factor.title'));
-    }
-
-    private function mode(): TwoFactorMode
-    {
-        return RealmSecuritySetting::twoFactorModeFor($this->realm_uid);
     }
 
     private function isSelf(): bool

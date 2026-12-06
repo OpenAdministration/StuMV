@@ -129,8 +129,6 @@ return [
     'security' => [
         'legend' => 'Security',
         'two_factor_mode' => 'Two-factor authentication',
-        'two_factor_mode_off' => 'Off',
-        'two_factor_mode_off_description' => 'People cannot set up two-factor authentication. Existing setups stay active.',
         'two_factor_mode_optional' => 'Optional',
         'two_factor_mode_optional_description' => 'Everyone decides for themselves whether to use two-factor authentication.',
         'two_factor_mode_required_for_staff' => 'Required for admins and moderators',

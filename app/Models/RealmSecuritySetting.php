@@ -23,10 +23,10 @@ class RealmSecuritySetting extends Model
     public static function twoFactorModeFor(?string $realmUid): TwoFactorMode
     {
         if ($realmUid === null) {
-            return TwoFactorMode::Off;
+            return TwoFactorMode::Optional;
         }
 
-        return self::forRealm($realmUid)->two_factor_mode ?? TwoFactorMode::Off;
+        return self::forRealm($realmUid)->two_factor_mode ?? TwoFactorMode::Optional;
     }
 
     #[\Override]

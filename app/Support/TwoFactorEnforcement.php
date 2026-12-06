@@ -42,7 +42,7 @@ class TwoFactorEnforcement
         }
 
         $mode = RealmSecuritySetting::twoFactorModeFor($user->realm);
-        if ($mode === TwoFactorMode::Off || $mode === TwoFactorMode::Optional) {
+        if ($mode === TwoFactorMode::Optional) {
             return false;
         }
 
@@ -86,18 +86,5 @@ class TwoFactorEnforcement
 
         return $community->adminsGroup()->members()->exists($ldapUser)
             || $community->moderatorsGroup()->members()->exists($ldapUser);
-    }
-
-    /** Also when the realm turned it off, so an existing token can still be removed. */
-    public static function showsProfilePage(string $realmUid, string $username): bool
-    {
-        if (RealmSecuritySetting::twoFactorModeFor($realmUid) !== TwoFactorMode::Off) {
-            return true;
-        }
-
-        $community = Community::findByUid($realmUid);
-
-        return $community instanceof Community
-            && (bool) LdapUser::query()->in($community->peopleDn())->where('uid', '=', $username)->first()?->hasTotp();
     }
 }

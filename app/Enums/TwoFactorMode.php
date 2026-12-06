@@ -5,7 +5,6 @@ namespace App\Enums;
 /** Whether a realm's accounts may or must sign in with a one-time code. */
 enum TwoFactorMode: string
 {
-    case Off = 'off';
     case Optional = 'optional';
     case RequiredForStaff = 'required_for_staff';
     case Required = 'required';

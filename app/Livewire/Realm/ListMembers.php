@@ -2,10 +2,8 @@
 
 namespace App\Livewire\Realm;
 
-use App\Enums\TwoFactorMode;
 use App\Ldap\Community;
 use App\Ldap\User;
-use App\Models\RealmSecuritySetting;
 use App\Support\AccountPurger;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
@@ -104,11 +102,6 @@ class ListMembers extends Component
             ->sortBy(fn ($user): string => mb_strtolower((string) $user->getFirstAttribute($sortField)), SORT_NATURAL, $this->sortDirection === 'desc')
             ->values();
 
-        $showTwoFactor = $isAdmin && (
-            RealmSecuritySetting::twoFactorModeFor($community->getShortCode()) !== TwoFactorMode::Off
-            || $sorted->contains(fn (User $user): bool => $user->hasTotp())
-        );
-
         $perPage = 10;
         $page = $this->getPage();
         $members = new LengthAwarePaginator(
@@ -125,7 +118,7 @@ class ListMembers extends Component
                 'isAdmin' => $isAdmin,
                 'isModerator' => $isModerator,
                 'canRemoveMember' => $canRemoveMember,
-                'showTwoFactor' => $showTwoFactor,
+                'showTwoFactor' => $isAdmin,
             ]
         )->title(__('realms.members_title', ['name' => $community->getLongName(), 'uid' => $community->getShortCode()]));
     }
