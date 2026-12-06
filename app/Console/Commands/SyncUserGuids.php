@@ -9,6 +9,7 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 
 #[Description("Fixes App\Models\User.uid (the cached LDAP entryUUID) when it no longer matches the user's real LDAP entry")]
 #[Signature('app:sync-user-guids
@@ -71,8 +72,8 @@ class SyncUserGuids extends Command
             }
 
             try {
-                // uid isn't mass-assignable (see App\Models\User::$fillable).
-                $user->forceFill(['uid' => $currentGuid])->save();
+                // savepoint: a failed update must not abort an enclosing Postgres transaction
+                DB::transaction(fn () => $user->forceFill(['uid' => $currentGuid])->save());
             } catch (QueryException $exception) {
                 $this->warn("  ! {$user->realm}/{$user->username}: could not update uid - {$exception->getMessage()}");
             }
