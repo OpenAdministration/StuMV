@@ -165,7 +165,7 @@
             </x-livewire-form>
 
             <form wire:submit="regenerateSecret">
-                <flux:modal name="regenerate-secret">
+                <flux:modal name="regenerate-secret" class="md:w-lg">
                     <div class="space-y-6">
                         <div>
                             <flux:heading size="lg" class="modal-header">{{ __('oidc_clients.regenerate_secret_confirm_title') }}</flux:heading>

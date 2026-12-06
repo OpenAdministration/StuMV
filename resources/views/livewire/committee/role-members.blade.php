@@ -180,7 +180,7 @@
     @endif
 
     <form wire:submit="commitDeletion">
-        <flux:modal name="delete">
+        <flux:modal name="delete" class="md:w-lg">
             <div class="space-y-6">
                 <div>
                     <flux:heading size="lg" class="modal-header">{{ __('roles.members.delete_title', ['name' => $deleteDisplayName]) }}</flux:heading>

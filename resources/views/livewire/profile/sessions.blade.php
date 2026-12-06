@@ -78,7 +78,7 @@
     </div>
 
     <form wire:submit="logoutOtherSessions">
-        <flux:modal name="logout-other-sessions">
+        <flux:modal name="logout-other-sessions" class="md:w-lg">
             <div class="space-y-6">
                 <div>
                     <flux:heading size="lg" class="modal-header">{{ __('profile.log_out_other_sessions_confirm_title') }}</flux:heading>

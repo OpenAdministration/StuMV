@@ -98,7 +98,7 @@
     </div>
 
     <form wire:submit="revokeCommit">
-        <flux:modal name="revoke">
+        <flux:modal name="revoke" class="md:w-lg">
             <div class="space-y-6">
                 <div>
                     <flux:heading size="lg" class="modal-header">{{ __('api_clients.revoke_title', ['name' => $revokeClientName]) }}</flux:heading>
@@ -113,7 +113,7 @@
     </form>
 
     <form wire:submit="deleteCommit">
-        <flux:modal name="delete">
+        <flux:modal name="delete" class="md:w-lg">
             <div class="space-y-6">
                 <div>
                     <flux:heading size="lg" class="modal-header">{{ __('api_clients.delete_title', ['name' => $deleteClientName]) }}</flux:heading>

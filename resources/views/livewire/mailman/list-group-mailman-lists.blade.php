@@ -137,7 +137,7 @@
     </div>
 
     <form wire:submit="deleteCommit">
-        <flux:modal name="delete">
+        <flux:modal name="delete" class="md:w-lg">
             <div class="space-y-6">
                 <div>
                     <flux:heading size="lg" class="modal-header">{{ __('group_mailman_lists.delete_title', ['name' => $deleteMappingLabel]) }}</flux:heading>

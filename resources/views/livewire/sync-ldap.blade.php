@@ -2,7 +2,7 @@
 <div x-on:open-ldap-sync-preview.window="$flux.modal('sync-ldap-preview').show()">
     <div class="hidden" x-on:open-ldap-sync-preview.window="$wire.loadSyncPreview()"></div>
 
-    <flux:modal name="sync-ldap-preview" class="md:w-[32rem]">
+    <flux:modal name="sync-ldap-preview" class="md:w-lg">
         <div class="flex max-h-[calc(100dvh-8rem)] flex-col gap-6">
             <div class="shrink-0">
                 <flux:heading size="lg" class="modal-header mb-0!">{{ __('sync.ldap_preview_heading') }}</flux:heading>

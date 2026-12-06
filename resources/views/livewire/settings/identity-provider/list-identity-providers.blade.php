@@ -82,7 +82,7 @@
     </div>
 
     <form wire:submit="deleteCommit">
-        <flux:modal name="delete">
+        <flux:modal name="delete" class="md:w-lg">
             <div class="space-y-6">
                 <div>
                     <flux:heading size="lg" class="modal-header">{{ __('identity_providers.delete_title', ['name' => $deleteProviderName]) }}</flux:heading>

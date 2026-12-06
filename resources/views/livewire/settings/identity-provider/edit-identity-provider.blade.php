@@ -267,7 +267,7 @@
     </div>
 
     <form wire:submit="deleteMappingCommit">
-        <flux:modal name="delete-mapping">
+        <flux:modal name="delete-mapping" class="md:w-lg">
             <div class="space-y-6">
                 <div>
                     <flux:heading size="lg" class="modal-header">{{ __('identity_providers.mapping_delete_title', ['name' => $deleteMappingLabel]) }}</flux:heading>
@@ -282,7 +282,7 @@
     </form>
 
     <form wire:submit="deleteGroupMappingCommit">
-        <flux:modal name="delete-group-mapping">
+        <flux:modal name="delete-group-mapping" class="md:w-lg">
             <div class="space-y-6">
                 <div>
                     <flux:heading size="lg" class="modal-header">{{ __('identity_providers.mapping_delete_title', ['name' => $deleteGroupMappingLabel]) }}</flux:heading>

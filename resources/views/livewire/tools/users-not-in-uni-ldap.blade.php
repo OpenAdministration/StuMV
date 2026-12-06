@@ -77,7 +77,7 @@
             @endif
         </div>
     </div>
-    <flux:modal name="confirm-lock-user">
+    <flux:modal name="confirm-lock-user" class="md:w-lg">
         <div class="space-y-6">
             <div>
                 <flux:heading size="lg" class="modal-header">{{ __('tools.lockUser') }}</flux:heading>
@@ -89,7 +89,7 @@
             </div>
         </div>
     </flux:modal>
-    <flux:modal name="confirm-delete-user">
+    <flux:modal name="confirm-delete-user" class="md:w-lg">
         <div class="space-y-6">
             <div>
                 <flux:heading size="lg" class="modal-header">{{ __('tools.deleteUser') }}</flux:heading>

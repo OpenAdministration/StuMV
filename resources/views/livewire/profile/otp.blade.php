@@ -64,7 +64,7 @@
 
     @if($isSelf && $enabled)
         <form wire:submit="disable">
-            <flux:modal name="disable-two-factor">
+            <flux:modal name="disable-two-factor" class="md:w-lg">
                 <div class="space-y-6">
                     <div>
                         <flux:heading size="lg" class="modal-header">{{ __('profile.two_factor.disable') }}</flux:heading>
@@ -89,7 +89,7 @@
 
     @if(! $isSelf && $enabled)
         <form wire:submit="resetForPerson">
-            <flux:modal name="reset-two-factor">
+            <flux:modal name="reset-two-factor" class="md:w-lg">
                 <div class="space-y-6">
                     <div>
                         <flux:heading size="lg" class="modal-header">{{ __('profile.two_factor.reset') }}</flux:heading>
