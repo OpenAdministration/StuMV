@@ -72,7 +72,7 @@ class ListMembers extends Component
         $canRemoveMember = \App\Models\User::current()->can('remove_member', $community);
 
         // Username and last login are admin-only columns, so are their sort orders.
-        $sortField = in_array($this->sortField, $isAdmin ? ['cn', 'uid', 'pwdLastSuccess'] : ['cn'], true) ? $this->sortField : 'cn';
+        $sortField = in_array($this->sortField, $isAdmin ? ['cn', 'uid', 'last_login'] : ['cn'], true) ? $this->sortField : 'cn';
 
         if (! $this->ready) {
             return view(
@@ -83,6 +83,7 @@ class ListMembers extends Component
                     'isModerator' => $isModerator,
                     'canRemoveMember' => $canRemoveMember,
                     'showTwoFactor' => false,
+                    'lastLogins' => [],
                 ]
             )->title(__('realms.members_title', ['name' => $community->getLongName(), 'uid' => $community->getShortCode()]));
         }
@@ -98,9 +99,19 @@ class ListMembers extends Component
                 || str_contains(mb_strtolower((string) $user->getFirstAttribute('uid')), $search));
         }
 
-        $sorted = $members
-            ->sortBy(fn ($user): string => mb_strtolower((string) $user->getFirstAttribute($sortField)), SORT_NATURAL, $this->sortDirection === 'desc')
-            ->values();
+        // keyed by username
+        $lastLogins = [];
+        if ($isAdmin) {
+            $appLogins = \App\Models\User::where('realm', $community->getShortCode())->whereNotNull('last_login_at')->pluck('last_login_at', 'uid');
+            foreach ($members as $member) {
+                $lastLogins[(string) $member->getFirstAttribute('uid')] = $member->lastLogin($appLogins[(string) $member->getConvertedGuid()] ?? null);
+            }
+        }
+
+        $sorted = ($sortField === 'last_login'
+            ? $members->sortBy(fn ($user): int => $lastLogins[(string) $user->getFirstAttribute('uid')]?->getTimestamp() ?? 0, SORT_NUMERIC, $this->sortDirection === 'desc')
+            : $members->sortBy(fn ($user): string => mb_strtolower((string) $user->getFirstAttribute($sortField)), SORT_NATURAL, $this->sortDirection === 'desc')
+        )->values();
 
         $perPage = 10;
         $page = $this->getPage();
@@ -119,6 +130,7 @@ class ListMembers extends Component
                 'isModerator' => $isModerator,
                 'canRemoveMember' => $canRemoveMember,
                 'showTwoFactor' => $isAdmin,
+                'lastLogins' => $lastLogins,
             ]
         )->title(__('realms.members_title', ['name' => $community->getLongName(), 'uid' => $community->getShortCode()]));
     }

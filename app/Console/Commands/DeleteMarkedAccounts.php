@@ -46,10 +46,7 @@ class DeleteMarkedAccounts extends Command
             }
 
             $username = (string) $entry->getFirstAttribute('uid');
-            $lastLogin = collect([
-                $entry->lastSuccessfulLogin(),
-                User::where('uid', $mark->ldap_uid)->value('last_login_at'),
-            ])->filter()->map(fn ($date) => Date::parse($date))->max();
+            $lastLogin = $entry->lastLogin(User::where('uid', $mark->ldap_uid)->value('last_login_at'));
 
             if ($lastLogin !== null && $lastLogin->greaterThan($mark->notified_at)) {
                 $this->line("  - {$username} ({$mark->realm}): logged in since, removing the mark");

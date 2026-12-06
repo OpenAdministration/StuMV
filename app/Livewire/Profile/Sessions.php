@@ -56,10 +56,13 @@ class Sessions extends Component
 
         $ldapUser = User::query()
             ->in($peopleDn)
+            ->select(['*', 'pwdLastSuccess'])
             ->where('uid', '=', $this->currentUsername)
             ->first() ?? abort(404);
 
-        $lastLogin = User::lastSuccessfulLoginByUsername($this->currentUsername, $peopleDn);
+        $lastLogin = $ldapUser->lastLogin(
+            EloquentUser::where('realm', $this->realm_uid)->where('username', $this->currentUsername)->value('last_login_at')
+        );
 
         // The "device" column is displayed as a parsed description
         // (UserAgentParser), but sorted by the raw user_agent column it's

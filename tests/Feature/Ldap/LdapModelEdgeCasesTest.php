@@ -49,3 +49,17 @@ test('a domain without its community fails loudly', function (): void {
 
     $domain->community();
 })->throws(ModelNotFoundException::class);
+
+test('the last login is the later of the LDAP bind and the StuMV login', function (): void {
+    $user = new LdapUser;
+    $app = now()->subDay();
+
+    expect($user->lastLogin(null))->toBeNull()
+        ->and($user->lastLogin($app)?->timestamp)->toBe($app->timestamp);
+
+    $user->setRawAttributes(['pwdlastsuccess' => [now()->subWeek()->utc()->format('YmdHis\\Z')]]);
+    expect($user->lastLogin($app)?->timestamp)->toBe($app->timestamp);
+
+    $user->setRawAttributes(['pwdlastsuccess' => [now()->utc()->format('YmdHis\\Z')]]);
+    expect($user->lastLogin($app)?->greaterThan($app))->toBeTrue();
+});

@@ -6,6 +6,7 @@ use App\Ldap\Scopes\AddMemberOfAttributeScope;
 use App\Ldap\Traits\SearchScopeTrait;
 use App\Models\User as DbUser;
 use App\Support\ActivityLogger;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Date;
 use LdapRecord\Models\ModelDoesNotExistException;
@@ -99,28 +100,32 @@ class User extends \LdapRecord\Models\OpenLDAP\User
     }
 
     /**
-     * pwdLastSuccess is maintained by slapd's core last-bind tracking
+     * The last LDAP bind, from slapd's core last-bind tracking
      * (olcLastBind/olcLastBindPrecision, OpenLDAP 2.6+ - not the ppolicy
-     * overlay), and like pwdAccountLockedTime above is an operational
-     * attribute only ever returned via an explicit select().
+     * overlay). pwdLastSuccess is operational, so it must have been selected
+     * explicitly.
      */
-    public static function lastSuccessfulLoginByUsername(string $username, string $peopleDn): ?Carbon
-    {
-        $fresh = self::query()
-            ->in($peopleDn)
-            ->select(['*', 'pwdLastSuccess'])
-            ->where('uid', '=', $username)
-            ->first();
-
-        return $fresh?->lastSuccessfulLogin();
-    }
-
-    /** Requires pwdLastSuccess to have been selected explicitly (see above). */
     public function lastSuccessfulLogin(): ?Carbon
     {
         $value = $this->getFirstAttribute('pwdLastSuccess');
 
         return $value ? Date::createFromFormat('YmdHis\Z', $value, 'UTC') : null;
+    }
+
+    /**
+     * The later of the last LDAP bind and the last StuMV login ($appLogin,
+     * user.last_login_at): logins via an identity provider never bind.
+     */
+    public function lastLogin(?CarbonInterface $appLogin): ?Carbon
+    {
+        $bind = $this->lastSuccessfulLogin();
+        $app = $appLogin === null ? null : Date::instance($appLogin);
+
+        if ($bind === null || ($app !== null && $app->greaterThan($bind))) {
+            return $app;
+        }
+
+        return $bind;
     }
 
     /**

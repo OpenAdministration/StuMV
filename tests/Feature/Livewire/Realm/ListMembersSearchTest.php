@@ -310,13 +310,31 @@ test('a realm admin can sort members by last login', function (): void {
 
     $component = Livewire::test(ListMembers::class, ['realm' => $community])
         ->call('loadMembers')
-        ->call('sortBy', 'pwdLastSuccess');
+        ->call('sortBy', 'last_login');
 
     $html = $component->html();
     expect(strpos($html, 'Never Loggedin'))->toBeLessThan(strpos($html, 'Recently Active'));
 
-    $html = $component->call('sortBy', 'pwdLastSuccess')->html();
+    $html = $component->call('sortBy', 'last_login')->html();
     expect(strpos($html, 'Recently Active'))->toBeLessThan(strpos($html, 'Never Loggedin'));
+});
+
+test('a login without an LDAP bind, e.g. via an identity provider, counts as last login', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    realmMember($uid, 'Never Loggedin');
+    $viaProvider = realmMember($uid, 'Via Provider');
+    User::where('username', $viaProvider)->update(['last_login_at' => now()->subDay()]);
+    actingAsAdmin($community);
+
+    $html = Livewire::test(ListMembers::class, ['realm' => $community])
+        ->call('loadMembers')
+        ->set('sortField', 'last_login')
+        ->set('sortDirection', 'desc')
+        ->html();
+
+    expect(strpos($html, 'Via Provider'))->toBeLessThan(strpos($html, 'Never Loggedin'))
+        ->and(substr_count($html, __('realms.never_logged_in')))->toBe(2);
 });
 
 test('admin-only sort orders fall back to the name for everyone else', function (): void {
@@ -327,7 +345,7 @@ test('admin-only sort orders fall back to the name for everyone else', function 
     actingAsModerator($community);
 
     $html = Livewire::test(ListMembers::class, ['realm' => $community])
-        ->set('sortField', 'pwdLastSuccess')
+        ->set('sortField', 'last_login')
         ->call('loadMembers')
         ->html();
 

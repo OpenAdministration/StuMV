@@ -202,3 +202,14 @@ test('a realm admin cannot manage sessions in a different realm', function (): v
     Livewire::test(Sessions::class, ['realm' => $otherRealm, 'username' => $target->username])
         ->assertForbidden();
 });
+
+test('a login without an LDAP bind, e.g. via an identity provider, is shown as last login', function (): void {
+    $community = newCommunity();
+    $user = actingAsMember($community);
+    $user->forceFill(['last_login_at' => now()->subHour()])->save();
+
+    $lastLogin = Livewire::test(Sessions::class, ['realm' => $community, 'username' => $user->username])
+        ->viewData('lastLogin');
+
+    expect($lastLogin?->timestamp)->toBe($user->last_login_at->timestamp);
+});

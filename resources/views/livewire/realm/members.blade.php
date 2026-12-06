@@ -35,7 +35,7 @@
                     <flux:table.column sortable :sorted="$sortField === 'cn'" :direction="$sortDirection" wire:click="sortBy('cn')">{{ __('common.name') }}</flux:table.column>
                     @if($isAdmin)
                         <flux:table.column sortable :sorted="$sortField === 'uid'" :direction="$sortDirection" wire:click="sortBy('uid')">{{ __('realms.username') }}</flux:table.column>
-                        <flux:table.column sortable :sorted="$sortField === 'pwdLastSuccess'" :direction="$sortDirection" wire:click="sortBy('pwdLastSuccess')">{{ __('realms.last_login') }}</flux:table.column>
+                        <flux:table.column sortable :sorted="$sortField === 'last_login'" :direction="$sortDirection" wire:click="sortBy('last_login')">{{ __('realms.last_login') }}</flux:table.column>
                     @endif
                     @if($showTwoFactor)
                         <flux:table.column>{{ __('realms.two_factor_column') }}</flux:table.column>
@@ -72,7 +72,7 @@
                     @if($isAdmin)
                         <flux:table.cell>{{ $realm_member->getFirstAttribute('uid') }}</flux:table.cell>
                         <flux:table.cell class="tabular-nums">
-                            @php($lastLogin = $realm_member->lastSuccessfulLogin())
+                            @php($lastLogin = $lastLogins[$realm_member->getFirstAttribute('uid')] ?? null)
                             @if($lastLogin)
                                 <span wire:key="last-login-{{ $realm_member->getFirstAttribute('uid') }}" wire:ignore x-data="localDateTime('{{ $lastLogin->toIso8601String() }}')">{{ $lastLogin->format('Y-m-d H:i') }} UTC</span>
                             @else

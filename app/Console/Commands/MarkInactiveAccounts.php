@@ -84,7 +84,7 @@ class MarkInactiveAccounts extends Command
             $seen[] = $guid;
             $username = (string) $entry->getFirstAttribute('uid');
 
-            $lastLogin = collect([$entry->lastSuccessfulLogin(), $lastLogins[$guid] ?? null])->filter()->max();
+            $lastLogin = $entry->lastLogin($lastLogins[$guid] ?? null);
             // LdapRecord casts createTimestamp to a date already
             $created = $entry->getFirstAttribute('createTimestamp');
             $lastActivity = $lastLogin ?? ($created instanceof CarbonInterface ? $created : null);
