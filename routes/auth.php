@@ -10,7 +10,6 @@ use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\IdentityProvider\OidcLoginController;
 use App\Livewire\AcceptInvitation;
 use App\Livewire\Auth\CompleteIdentityProviderRegistration;
-use App\Livewire\Profile\ChangePassword;
 use App\Livewire\Profile\Sessions;
 use App\Livewire\Profile\TwoFactor;
 use App\Livewire\RegisterUser;
@@ -82,7 +81,6 @@ Route::middleware('auth')->group(function (): void {
         ->middleware('throttle:6,1')
         ->name('verification.send');
 
-    Route::any('{realm}/profile/{username}/password', ChangePassword::class)->name('password.change');
     Route::livewire('{realm}/profile/{username}/sessions', Sessions::class)->name('profile.sessions');
     Route::livewire('{realm}/profile/{username}/otp', TwoFactor::class)->name('profile.otp');
 

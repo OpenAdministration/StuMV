@@ -6,8 +6,10 @@ use App\Ldap\Community;
 use App\Ldap\User;
 use App\Support\AccountPurger;
 use App\Support\EndsAuthenticatedSession;
+use App\Support\LdapPassword;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
+use Illuminate\Validation\Rules\Password;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
@@ -22,6 +24,10 @@ class Account extends Component
     public bool $userIsActive = true;
 
     public string $deleteConfirmation = '';
+
+    public string $password = '';
+
+    public string $password_confirmation = '';
 
     public function mount(Community $realm, string $username): void
     {
@@ -61,6 +67,21 @@ class Account extends Component
 
         $user->recordAction($this->userIsActive ? 'member.unlocked' : 'member.locked', $this->realm_uid);
         Flux::toast(variant: 'success', text: __('common.saved'));
+    }
+
+    public function changePassword(): void
+    {
+        $this->authorize('manageProfile', [User::class, $this->community(), $this->currentUsername]);
+        $this->validate(['password' => ['required', Password::default(), 'confirmed']]);
+
+        $user = $this->findUserWithLockStatus();
+        $user->setAttribute('userPassword', LdapPassword::hash($this->password));
+        $user->save();
+        $user->recordAction('profile.password_changed', $this->realm_uid);
+
+        $this->reset('password', 'password_confirmation');
+        Flux::modal('change-password')->close();
+        Flux::toast(variant: 'success', text: __('profile.password_changed'));
     }
 
     public function deleteAccount(EndsAuthenticatedSession $session): void

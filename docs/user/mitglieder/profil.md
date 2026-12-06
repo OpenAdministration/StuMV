@@ -13,7 +13,7 @@ Hier pflegst du deine persönlichen Daten:
 
 Der **Anmeldename** kann nicht geändert werden.
 
-![Profil mit den Reitern Stammdaten, Bild, Mitgliedschaften, Passwort ändern, Sitzungen und Konto](/screenshots/profile.png)
+![Profil mit den Reitern Stammdaten, Bild, Mitgliedschaften, Zwei-Faktor-Authentifizierung, Sitzungen und Konto](/screenshots/profile.png)
 
 ::: tip Wofür wird die Anschrift gebraucht?
 Deine Anschrift wird u. a. für das Anschreiben einer [Tätigkeits-Bescheinigung](./mitgliedschaften#tatigkeits-bescheinigung-erstellen) verwendet. Angeschlossene Anwendungen erhalten sie nur, wenn du bei der [Anmeldung](./andere-dienste) zustimmst.
@@ -36,10 +36,6 @@ Profilbilder sind öffentlich zugänglich. Mit dem Hochladen stimmst du der Ver�
 ## Mitgliedschaften
 
 Zeigt alle Rollen, die du innehast oder innehattest – siehe [Mitgliedschaften & Bescheinigungen](./mitgliedschaften).
-
-## Passwort ändern
-
-Gib dein neues Passwort zweimal ein. Es gelten dieselben [Anforderungen](./registrierung-und-anmeldung#anforderungen-an-das-passwort) wie bei der Registrierung.
 
 ## Zwei-Faktor-Authentifizierung
 
@@ -81,6 +77,10 @@ Zeigt alle Geräte und Browser, auf denen du gerade angemeldet bist, mit IP-Adre
 - **Alle anderen Sitzungen beenden** meldet dich überall außer auf dem aktuellen Gerät ab – sinnvoll, wenn du z. B. vergessen hast, dich an einem öffentlichen Rechner abzumelden.
 
 ## Konto
+
+### Passwort ändern
+
+Über **Passwort ändern** gibst du dein neues Passwort zweimal ein. Es gelten dieselben [Anforderungen](./registrierung-und-anmeldung#anforderungen-an-das-passwort) wie bei der Registrierung.
 
 ### Konto löschen
 

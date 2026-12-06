@@ -1,5 +1,12 @@
 <x-profile-layout :realm="$realm_uid" :username="$currentUsername" :name="$givenName.' '.$sn">
     <div class="max-w-7xl mx-auto space-y-6">
+        <flux:card class="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
+            <flux:heading size="lg" class="flex-1">{{ __('profile.change_password_title') }}</flux:heading>
+            <flux:modal.trigger name="change-password">
+                <flux:button icon="rotate-ccw-key">{{ __('profile.change_password_title') }}</flux:button>
+            </flux:modal.trigger>
+        </flux:card>
+
         @if($canToggleActive)
             <flux:card class="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
                 <div class="flex-1">
@@ -22,6 +29,31 @@
             </flux:card>
         @endif
     </div>
+
+    <form wire:submit="changePassword">
+        <flux:modal name="change-password" class="md:w-lg">
+            <div class="space-y-6">
+                <flux:heading size="lg" class="modal-header">{{ __('profile.change_password_title') }}</flux:heading>
+                <flux:field>
+                    <flux:label>{{ __('common.password') }}</flux:label>
+                    <flux:description>{{ __('user.help.password') }}</flux:description>
+                    <flux:input type="password" wire:model="password" autocomplete="new-password" />
+                    <flux:error name="password" />
+                </flux:field>
+                <flux:field>
+                    <flux:label>{{ __('profile.password_confirm_label') }}</flux:label>
+                    <flux:input type="password" wire:model="password_confirmation" autocomplete="new-password" />
+                    <flux:error name="password_confirmation" />
+                </flux:field>
+                <div class="flex justify-end gap-4">
+                    <flux:modal.close>
+                        <flux:button icon="ban">{{ __('common.cancel') }}</flux:button>
+                    </flux:modal.close>
+                    <flux:button variant="primary" type="submit" icon="save">{{ __('common.save') }}</flux:button>
+                </div>
+            </div>
+        </flux:modal>
+    </form>
 
     @if($canDelete)
         <form wire:submit="deleteAccount">
