@@ -196,6 +196,9 @@
                 <div>
                     <flux:heading size="lg" class="modal-header">{{ __('roles.delete_title', ['name' => $deleteRoleName]) }}</flux:heading>
                     <flux:text class="mt-2">{{ __('roles.delete_warning', ['name' => $deleteRoleName]) }}</flux:text>
+                    @if ($deleteRoleHasGroups)
+                        <flux:callout variant="warning" icon="triangle-alert" class="mt-4" :heading="__('roles.delete_has_groups_warning')" />
+                    @endif
                     <flux:text class="mt-2">{{ __('roles.delete.confirm') }}<strong>{{ $deleteRoleCn }}</strong></flux:text>
                     <flux:field class="mt-4">
                         <flux:input

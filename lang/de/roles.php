@@ -10,6 +10,7 @@ return [
     'members.delete_title' => 'Mitgliedschaft von :name löschen',
     'members.delete_text' => 'Soll die Mitgliedschaft von :name wirklich gelöscht werden?',
     'delete_warning' => 'Soll die Rolle :name wirklich gelöscht werden?',
+    'delete_has_groups_warning' => 'Diese Rolle ist Rechtegruppen zugeordnet. Wenn du sie löschst, verlieren die Rollenmitglieder möglicherweise Berechtigungen in an den StuMV-Login angebundenen Anwendungen.',
     'delete.confirm' => 'Wenn du dir sicher bist tippe in das nachfolgende Textfeld: ',
     'message_delete_member_success' => 'Das Mitglied wurde erfolgreich aus der Rolle entfernt.',
     'added_user' => 'Mitglied wurde erfolgreich hinzugefügt.',

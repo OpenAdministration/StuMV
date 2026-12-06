@@ -45,6 +45,8 @@ class ListRoles extends Component
 
     public string $deleteConfirmText = '';
 
+    public bool $deleteRoleHasGroups = false;
+
     public bool $showOnlyActive = false;
 
     public bool $ready = false;
@@ -195,6 +197,7 @@ class ListRoles extends Component
         $this->deleteRoleCn = $cn;
         $this->deleteRoleName = $r->getFirstAttribute('description');
         $this->deleteConfirmText = '';
+        $this->deleteRoleHasGroups = GroupMembership::where('role_dn', $r->getDn())->exists();
         Flux::modal('delete')->show();
     }
 
@@ -235,6 +238,6 @@ class ListRoles extends Component
     public function close(): void
     {
         Flux::modal('delete')->close();
-        $this->reset('deleteRoleCn', 'deleteRoleName');
+        $this->reset('deleteRoleCn', 'deleteRoleName', 'deleteRoleHasGroups');
     }
 }

@@ -10,6 +10,7 @@ return [
     'members.delete_title' => 'Delete membership of :name',
     'members.delete_text' => 'Should the membership of :name really be deleted?',
     'delete_warning' => 'Should the role :name really be deleted?',
+    'delete_has_groups_warning' => 'This role is assigned to permission groups. If you delete it, its members may lose permissions in applications connected to the StuMV login.',
     'delete.confirm' => 'If you are sure, type the following into the text field below: ',
     'message_delete_member_success' => 'The member was successfully removed from the role.',
     'added_user' => 'Member was successfully added.',
