@@ -1,6 +1,7 @@
 <x-guest-layout :branding="$branding">
     <x-auth-card>
-        <form method="POST" action="{{ route('realm.login.code', $realm) }}" class="w-full flex">
+        {{-- submit="auto" plus Enter would send the one-time code twice --}}
+        <form method="POST" action="{{ route('realm.login.code', $realm) }}" class="w-full flex" x-data="{ sent: false }" x-on:submit="sent ? $event.preventDefault() : sent = true">
             @csrf
             <flux:card class="p-0 w-full bg-zinc-50 dark:bg-zinc-800 max-w-[28rem]! mx-auto border-1 shadow-sm divide-y divide-zinc-200 dark:divide-zinc-700">
                 <div class="p-6">
