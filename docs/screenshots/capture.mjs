@@ -12,6 +12,8 @@ const USERS = {
   member: { realm: 'demo', uid: 'demo-studi', password: 'Demo-password1' },
   moderator: { realm: 'demo', uid: 'demo-hhv', password: 'Demo-password1' },
   admin: { realm: 'demo', uid: 'demo-stura', password: 'Demo-password1' },
+  // has two-factor authentication set up, see DemoDocsSeeder
+  twoFactor: { realm: 'demo', uid: 'demo-kv', password: 'Demo-password1' },
   superadmin: {
     realm: 'admin',
     uid: process.env.SUPERADMIN_UID ?? 'admin',
@@ -24,6 +26,8 @@ const SHOTS = [
   ['login', null, '/demo/login'],
   ['dashboard', 'member', '/demo/dashboard'],
   ['profile', 'member', '/demo/profile/demo-studi'],
+  ['two-factor-setup', 'member', '/demo/profile/demo-studi/otp', { press: 'button:has-text("Einrichten")' }],
+  ['login-code', null, '/demo/login', { signIn: 'twoFactor' }],
   ['memberships', 'moderator', '/demo/profile/demo-hhv/memberships'],
   ['membership-export', 'moderator', '/demo/profile/demo-hhv/memberships/export'],
   ['sessions', 'member', '/demo/profile/demo-studi/sessions'],
@@ -35,6 +39,7 @@ const SHOTS = [
   ['tools', 'moderator', '/demo/tools'],
   ['invite-user', 'moderator', '/demo/tools/invite-user'],
   ['settings', 'admin', '/demo/settings'],
+  ['two-factor-settings', 'admin', '/demo/settings/edit', { element: 'fieldset:has(legend:text-is("Sicherheit"))' }],
   ['groups', 'admin', '/demo/groups'],
   ['group-roles', 'admin', '/demo/group/ref-finanzen/roles'],
   ['domains', 'admin', '/demo/settings/domains'],
@@ -78,6 +83,20 @@ for (const [file, user, path, options = {}] of SHOTS) {
   try {
     const response = await page.goto(BASE + encodeURI(path), { waitUntil: 'networkidle' })
     if (!response.ok()) throw new Error(`HTTP ${response.status()}`)
+    if (options.signIn) {
+      // stops at the one-time code step, so the context stays logged out
+      const { uid, password } = USERS[options.signIn]
+      await page.fill('#uid', uid)
+      await page.fill('#password', password)
+      await Promise.all([page.waitForURL((url) => url.pathname.endsWith('/login/code')), page.click('button[type=submit]')])
+      await page.waitForLoadState('networkidle')
+    }
+    if (options.press) {
+      // a Livewire action: the page re-renders without navigating
+      await page.click(options.press)
+      await page.waitForLoadState('networkidle')
+      await page.waitForTimeout(500)
+    }
     if (options.click) {
       // links use wire:navigate, so wait for the URL rather than a page load
       const before = page.url()
@@ -85,7 +104,8 @@ for (const [file, user, path, options = {}] of SHOTS) {
       await page.waitForLoadState('networkidle')
       await page.waitForTimeout(800) // let the navigation progress bar fade out
     }
-    await page.screenshot({ path: `${OUT}${file}.png` })
+    const target = options.element ? page.locator(options.element) : page
+    await target.screenshot({ path: `${OUT}${file}.png` })
     console.log(`✓ ${file}`)
   } catch (error) {
     failed++

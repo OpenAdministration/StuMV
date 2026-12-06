@@ -43,12 +43,14 @@ Gib dein neues Passwort zweimal ein. Es gelten dieselben [Anforderungen](./regis
 
 ## Zwei-Faktor-Authentifizierung
 
-Mit der Zwei-Faktor-Authentifizierung brauchst du zum Anmelden außer deinem Passwort einen sechsstelligen Einmalcode aus einer Authenticator-App. Die App muss das Verfahren SHA256 unterstützen, z. B. Aegis, FreeOTP, 2FAS oder ein Passwortmanager wie Bitwarden. Der Reiter erscheint, wenn deine Studierendenschaft die Zwei-Faktor-Authentifizierung [freigegeben oder vorgeschrieben](/user/administration/einstellungen#zwei-faktor-authentifizierung) hat.
+Mit der Zwei-Faktor-Authentifizierung brauchst du zum Anmelden außer deinem Passwort einen sechsstelligen Einmalcode aus einer Authenticator-App. Die App muss das Verfahren SHA256 unterstützen, z. B. Aegis, FreeOTP, 2FAS oder ein Passwortmanager wie Bitwarden. Ob du sie nutzen musst, legt deine Studierendenschaft [fest](/user/administration/einstellungen#zwei-faktor-authentifizierung).
 
 ### Einrichten
 
 1. Klicke auf **Einrichten**.
 2. Scanne den QR-Code mit deiner Authenticator-App. Klappt das nicht, gib den angezeigten Schlüssel von Hand ein.
+
+   ![Einrichtung mit QR-Code und Schlüssel](/screenshots/two-factor-setup.png)
 
    ::: tip Code wird nicht akzeptiert?
    Manche Apps lesen aus dem QR-Code nicht, dass SHA256 verwendet wird, und erzeugen deshalb falsche Codes. Nimm dann eine der oben genannten Apps oder stelle beim Eintragen von Hand *SHA256* als Algorithmus ein.
@@ -63,7 +65,7 @@ Die Zwei-Faktor-Authentifizierung gilt auch für Dienste, bei denen du dich dire
 
 ### Deaktivieren
 
-Mit **Deaktivieren** und der Eingabe von Passwort und aktuellem Code schaltest du die Zwei-Faktor-Authentifizierung wieder ab. Schreibt deine Studierendenschaft sie vor, ist das nicht möglich. Auch darüber informiert dich StuMV per E-Mail.
+Mit **Deaktivieren** und der Eingabe von Passwort und aktuellem Code schaltest du die Zwei-Faktor-Authentifizierung wieder ab. Schreibt deine Studierendenschaft sie vor – für alle oder für deine Rolle als Admin oder Moderator:in –, ist das nicht möglich. Auch darüber informiert dich StuMV per E-Mail.
 
 ### Gerät verloren?
 

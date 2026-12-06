@@ -26,7 +26,9 @@ Melde dich mit deinem **Anmeldenamen oder deiner E-Mail-Adresse** und deinem Pas
 
 ![Login-Seite einer Studierendenschaft](/screenshots/login.png)
 
-Hast du die [Zwei-Faktor-Authentifizierung](./profil#zwei-faktor-authentifizierung) eingerichtet, fragt StuMV danach noch den **Einmalcode** aus deiner Authenticator-App ab. Ist der Code oder das Passwort falsch, beginnst du wieder beim Passwort.
+Hast du die [Zwei-Faktor-Authentifizierung](./profil#zwei-faktor-authentifizierung) eingerichtet, fragt StuMV danach noch den **Einmalcode** aus deiner Authenticator-App ab. Sobald alle sechs Ziffern eingegeben sind, geht es automatisch weiter. Ist der Code oder das Passwort falsch, beginnst du wieder beim Passwort.
+
+![Eingabe des Einmalcodes](/screenshots/login-code.png)
 
 ### Anmelden mit dem Hochschul-Login
 

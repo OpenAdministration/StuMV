@@ -23,12 +23,14 @@ Anschrift, Kontakt und Kontoverbindung erscheinen im Briefkopf und in der Fußze
 
 ### Zwei-Faktor-Authentifizierung
 
-Legt fest, ob sich Mitglieder zusätzlich zum Passwort mit einem [Einmalcode](/user/mitglieder/profil#zwei-faktor-authentifizierung) aus einer Authenticator-App anmelden:
+Legt fest, ob sich Mitglieder zusätzlich zum Passwort mit einem [Einmalcode](/user/mitglieder/profil#zwei-faktor-authentifizierung) aus einer Authenticator-App anmelden müssen:
+
+![Auswahl der Zwei-Faktor-Authentifizierung](/screenshots/two-factor-settings.png)
 
 | Einstellung | Wirkung |
 | --- | --- |
-| **Aus** | Niemand kann die Zwei-Faktor-Authentifizierung neu einrichten. Bereits eingerichtete bleiben aktiv und können im [Profil](/user/mitglieder/profil#zwei-faktor-authentifizierung) abgeschaltet werden. |
-| **Freiwillig** | Jede Person entscheidet selbst. |
+| **Freiwillig** | Jede Person entscheidet selbst. Das ist die Voreinstellung. |
+| **Pflicht für Admins und Moderator:innen** | Wie *Pflicht*, aber nur für Admins und Moderator:innen der Studierendenschaft und ihrer Gremien. Sie erfahren bei der Einrichtung, dass sie wegen ihrer Rolle dazu verpflichtet sind. Für alle anderen ist sie freiwillig. |
 | **Pflicht** | Wer sich mit Passwort anmeldet und noch keinen Code eingerichtet hat, wird direkt zur Einrichtung geschickt und kann StuMV und angebundene Anwendungen erst danach nutzen. Abschalten ist nicht möglich. |
 
 Anmeldungen über einen externen [Identity Provider](./identity-provider) sind immer ausgenommen – dort ist der Identity Provider für die Absicherung zuständig.

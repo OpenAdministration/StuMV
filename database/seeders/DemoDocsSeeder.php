@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\ExportDateFormat;
 use App\Enums\LetterRecipient;
 use App\Enums\LetterSender;
+use App\Ldap\User as LdapUser;
 use App\Models\GroupMembership;
 use App\Models\Invitation;
 use App\Models\InvitationRoleSelection;
@@ -110,5 +111,11 @@ class DemoDocsSeeder extends Seeder
             ['invited_by_username' => 'demo-hhv', 'expires_at' => now()->addDays(7)]
         );
         InvitationRoleSelection::firstOrCreate(['invitation_id' => $invitation->id, 'committee_dn' => $fsr, 'role_cn' => 'mitglied']);
+
+        // for the screenshot of the one-time code step at login
+        $twoFactor = LdapUser::findByUsername('demo-kv');
+        if ($twoFactor && ! $twoFactor->hasTotp()) {
+            $twoFactor->enableTotp('stumv-docs-demo-totp-secret-0001');
+        }
     }
 }
