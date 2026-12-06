@@ -20,10 +20,6 @@
 
                     <flux:button variant="primary" icon="log-in" type="submit">{{ __('auth.log_in') }}</flux:button>
                 </div>
-
-                <div class="p-6 grid">
-                    <flux:button href="{{ route('realm.login', $realm) }}">{{ __('common.cancel') }}</flux:button>
-                </div>
             </flux:card>
         </form>
     </x-auth-card>
