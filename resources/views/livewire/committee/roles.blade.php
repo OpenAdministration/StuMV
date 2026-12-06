@@ -191,7 +191,7 @@
     <div class="block h-[1px]"></div>
 
     <form wire:submit="deleteCommit">
-        <flux:modal name="delete" class="md:w-96">
+        <flux:modal name="delete" class="md:w-lg">
             <div class="space-y-6">
                 <div>
                     <flux:heading size="lg" class="modal-header">{{ __('roles.delete_title', ['name' => $deleteRoleName]) }}</flux:heading>

@@ -94,7 +94,7 @@
         @endif
     </div>
 
-    <flux:modal name="delete" class="md:w-96">
+    <flux:modal name="delete" class="md:w-lg">
         <div class="space-y-6">
             <div>
                 <flux:heading size="lg" class="modal-header">{{ __('groups.delete_title', ['name' => $deleteGroupName]) }}</flux:heading>

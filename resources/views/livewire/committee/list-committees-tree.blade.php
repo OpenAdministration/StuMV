@@ -28,7 +28,7 @@
         </div>
     </div>
 
-    <flux:modal name="delete-committee" class="md:w-96">
+    <flux:modal name="delete-committee" class="md:w-lg">
         <div class="space-y-6">
             <div>
                 <flux:heading size="lg" class="modal-header">{{ __('committees.delete_title', ['name' => $committeeToDeleteDescription]) }}</flux:heading>

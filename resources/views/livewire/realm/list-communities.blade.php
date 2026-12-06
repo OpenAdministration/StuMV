@@ -114,7 +114,7 @@
     </div>
 
     <form wire:submit="deleteCommit">
-        <flux:modal name="delete" class="md:w-96">
+        <flux:modal name="delete" class="md:w-lg">
             <div class="space-y-6">
                 <div>
                     <flux:heading size="lg" class="modal-header">{{ __('realms.delete_title', ['name' => $deleteRealmName]) }}</flux:heading>
