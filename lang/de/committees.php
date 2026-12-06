@@ -7,6 +7,7 @@ return [
     'new' => 'Neues Gremium anlegen',
     'delete_title' => 'Gremium :name löschen',
     'delete_warning' => 'Soll das Gremium :name wirklich gelöscht werden? Dies löscht auch sämtliche untergeordneten Gremien UND Rollen dieses Gremiums.',
+    'delete_has_groups_warning' => 'Rollen in diesem Gremium oder seinen Untergremien sind Rechtegruppen zugeordnet. Wenn du es löschst, verlieren die Rollenmitglieder möglicherweise Berechtigungen in an den StuMV-Login angebundenen Anwendungen.',
     'delete.confirm' => 'Wenn du dir sicher bist tippe in das nachfolgende Textfeld: ',
     'edit' => 'Gremium :name bearbeiten',
     'parent_committee' => 'Übergeordnetes Gremium',

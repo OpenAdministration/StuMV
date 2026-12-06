@@ -41,6 +41,8 @@ class ListCommitteesTree extends Component
 
     public string $deleteConfirmText = '';
 
+    public bool $committeeToDeleteHasGroups = false;
+
     public function mount(Community $realm): void
     {
         $this->realm_uid = $realm->getFirstAttribute('ou');
@@ -76,6 +78,8 @@ class ListCommitteesTree extends Component
         $this->committeeToDeleteOu = $committee->getFirstAttribute('ou');
         $this->committeeToDeleteDescription = $committee->getFirstAttribute('description');
         $this->deleteConfirmText = '';
+        $roleDns = Role::query()->in($dn)->whereNotEquals('cn', 'moderators')->get()->map->getDn()->all();
+        $this->committeeToDeleteHasGroups = GroupMembership::whereIn('role_dn', $roleDns)->exists();
         Flux::modal('delete-committee')->show();
     }
 

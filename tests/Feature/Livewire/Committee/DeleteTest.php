@@ -5,6 +5,7 @@ use App\Livewire\Committee\ListCommitteesTree;
 use App\Livewire\Committee\ListRoles;
 use App\Livewire\Committee\TerminateRoleMemberships;
 use App\Models\ActivityLog;
+use App\Models\GroupMembership;
 use App\Models\RoleMembership;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -114,4 +115,23 @@ test('a moderator can terminate an active role membership', function (): void {
         ->assertHasNoErrors();
 
     expect($membership->fresh()->until->format('Y-m-d'))->toBe(today()->format('Y-m-d'));
+});
+
+test('the committee delete dialog warns when a role below it is assigned to a group', function (): void {
+    $community = newCommunity();
+    $committee = TestLdap::makeCommittee($community, 'fsr');
+    $child = TestLdap::makeCommittee($community, 'ag', parentDn: $committee->getDn());
+    $other = TestLdap::makeCommittee($community, 'asta');
+    TestLdap::makeRole($other, 'vorsitz');
+    $role = TestLdap::makeRole($child, 'leitung');
+    GroupMembership::create(['group_dn' => TestLdap::makeGroup($community)->getDn(), 'role_dn' => $role->getDn()]);
+    actingAsModerator($community);
+
+    Livewire::test(ListCommitteesTree::class, ['realm' => $community])
+        ->call('confirmDeleteCommittee', $committee->getDn())
+        ->assertSet('committeeToDeleteHasGroups', true)
+        ->assertSee(__('committees.delete_has_groups_warning'))
+        ->call('confirmDeleteCommittee', $other->getDn())
+        ->assertSet('committeeToDeleteHasGroups', false)
+        ->assertDontSee(__('committees.delete_has_groups_warning'));
 });

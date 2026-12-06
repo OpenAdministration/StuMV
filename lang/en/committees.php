@@ -7,6 +7,7 @@ return [
     'new' => 'Create new committee',
     'delete_title' => 'Delete committee :name',
     'delete_warning' => 'Do you really want to delete the committee :name? This will also delete all subordinate committees of this body.',
+    'delete_has_groups_warning' => 'Roles in this committee or its sub-committees are assigned to permission groups. If you delete it, their members may lose permissions in applications connected to the StuMV login.',
     'delete.confirm' => 'If you are sure, type the following into the text field below: ',
     'edit' => 'Edit committee :name',
     'parent_committee' => 'Parent committee',
