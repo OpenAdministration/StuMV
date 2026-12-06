@@ -93,7 +93,7 @@ return [
         'invalid_code' => 'Der Code stimmt nicht. Prüfe, ob die Uhrzeit auf deinem Gerät stimmt.',
         'enabled' => 'Zwei-Faktor-Authentifizierung eingerichtet. Deine anderen Sitzungen wurden beendet.',
         'disable' => 'Deaktivieren',
-        'disable_warning' => 'Danach reicht wieder dein Passwort allein zur Anmeldung.',
+        'disable_warning' => 'Bist du dir sicher, dass du die Zwei-Faktor-Authentifizierung deaktivieren möchtest? Falls ja, bestätige dies mit deinem Passwort und einem Einmalcode aus der Authenticator-App.',
         'disabled' => 'Zwei-Faktor-Authentifizierung deaktiviert.',
         'reset' => 'Zurücksetzen',
         'reset_warning' => 'Die Person wird abgemeldet und kann sich danach wieder nur mit ihrem Passwort anmelden. Verlangt die Studierendenschaft die Zwei-Faktor-Authentifizierung, muss sie diese direkt neu einrichten.',

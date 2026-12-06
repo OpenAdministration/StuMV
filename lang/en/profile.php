@@ -93,7 +93,7 @@ return [
         'invalid_code' => 'The code is incorrect. Check that the time on your device is correct.',
         'enabled' => 'Two-factor authentication set up. Your other sessions have been ended.',
         'disable' => 'Disable',
-        'disable_warning' => 'Afterwards your password alone is enough to sign in again.',
+        'disable_warning' => 'Are you sure you want to disable two-factor authentication? If so, confirm with your password and a one-time code from your authenticator app.',
         'disabled' => 'Two-factor authentication disabled.',
         'reset' => 'Reset',
         'reset_warning' => 'The person is signed out and can then sign in with their password alone. If the student body requires two-factor authentication, they have to set it up again right away.',
