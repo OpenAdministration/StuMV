@@ -3,7 +3,7 @@
         <flux:card class="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
             <flux:heading size="lg" class="flex-1">{{ __('profile.change_password_title') }}</flux:heading>
             <flux:modal.trigger name="change-password">
-                <flux:button icon="rotate-ccw-key">{{ __('profile.change_password_title') }}</flux:button>
+                <flux:button variant="primary" icon="rotate-ccw-key">{{ __('profile.change_password_title') }}</flux:button>
             </flux:modal.trigger>
         </flux:card>
 
