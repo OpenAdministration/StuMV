@@ -3,11 +3,13 @@
 namespace App\Support;
 
 use App\Enums\TwoFactorMode;
+use App\Ldap\Committee;
 use App\Ldap\Community;
 use App\Ldap\User as LdapUser;
 use App\Models\RealmSecuritySetting;
 use App\Models\User;
 use Illuminate\Contracts\Session\Session;
+use LdapRecord\Models\OpenLDAP\Group;
 
 /**
  * Decides whether a signed-in account still has to set up a TOTP token before
@@ -85,6 +87,11 @@ class TwoFactorEnforcement
         }
 
         return $community->adminsGroup()->members()->exists($ldapUser)
-            || $community->moderatorsGroup()->members()->exists($ldapUser);
+            || $community->moderatorsGroup()->members()->exists($ldapUser)
+            // any committee at any depth
+            || Group::query()->in(Committee::dnRoot($realmUid))
+                ->where('cn', '=', 'moderators')
+                ->where('uniqueMember', '=', $ldapUser->getDn())
+                ->exists();
     }
 }

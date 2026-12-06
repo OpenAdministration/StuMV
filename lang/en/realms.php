@@ -132,7 +132,7 @@ return [
         'two_factor_mode_optional' => 'Optional',
         'two_factor_mode_optional_description' => 'Everyone decides for themselves whether to use two-factor authentication.',
         'two_factor_mode_required_for_staff' => 'Required for admins and moderators',
-        'two_factor_mode_required_for_staff_description' => 'Admins and moderators of the student body must set up two-factor authentication before continuing; it is optional for everyone else. Sign-ins through external identity providers are exempt.',
+        'two_factor_mode_required_for_staff_description' => 'Admins and moderators of the student body and its committees must set up two-factor authentication before continuing; it is optional for everyone else. Sign-ins through external identity providers are exempt.',
         'two_factor_mode_required' => 'Required',
         'two_factor_mode_required_description' => 'Anyone signing in with a password must set up two-factor authentication before continuing. Sign-ins through external identity providers are exempt.',
     ],

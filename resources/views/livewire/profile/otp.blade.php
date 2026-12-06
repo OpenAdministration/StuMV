@@ -1,7 +1,7 @@
 <x-profile-layout :realm="$realm_uid" :username="$currentUsername" :name="$givenName.' '.$sn">
     <div class="max-w-7xl mx-auto space-y-6">
         @if($mustEnroll && $secret === null)
-            <flux:callout variant="warning" icon="triangle-alert" heading="{{ __('profile.two_factor.required_notice') }}" />
+            <flux:callout variant="warning" icon="triangle-alert" heading="{{ $requiredNotice }}" />
         @endif
 
         <div class="flex flex-col sm:flex-row gap-6">

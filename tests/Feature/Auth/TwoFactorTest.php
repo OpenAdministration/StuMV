@@ -243,13 +243,29 @@ describe('required for staff', function (): void {
         'member' => ['member', false],
     ]);
 
-    test('a committee moderator is no realm moderator', function (): void {
+    test('the setup page tells staff why they have to set it up', function (TwoFactorMode $mode, string $notice): void {
+        $community = newCommunity();
+        setTwoFactorMode($community, $mode);
+        $admin = TestLdap::admin($community);
+        $this->actingAs($admin);
+
+        Livewire::test(TwoFactor::class, ['realm' => $community, 'username' => $admin->username])
+            ->assertSee(__($notice));
+    })->with([
+        'staff' => [TwoFactorMode::RequiredForStaff, 'profile.two_factor.required_notice_staff'],
+        'everyone' => [TwoFactorMode::Required, 'profile.two_factor.required_notice'],
+    ]);
+
+    test('moderators of a committee, nested ones too, are sent to the setup page', function (): void {
         $community = newCommunity();
         setTwoFactorMode($community, TwoFactorMode::RequiredForStaff);
-        $committee = TestLdap::makeCommittee($community, 'fsr');
-        $this->actingAs(TestLdap::committeeModerator($committee, $community));
+        $parent = TestLdap::makeCommittee($community, 'fsr');
+        $child = TestLdap::makeCommittee($community, 'ag', parentDn: $parent->getDn());
+        $user = TestLdap::committeeModerator($child, $community);
+        $this->actingAs($user);
 
-        $this->get(route('realms.dashboard', ['realm' => $community->getShortCode()]))->assertOk();
+        $this->get(route('realms.dashboard', ['realm' => $community->getShortCode()]))
+            ->assertRedirect(route('profile.otp', ['realm' => $community->getShortCode(), 'username' => $user->username]));
     });
 
     test('an admin cannot remove their token, a plain member can', function (): void {

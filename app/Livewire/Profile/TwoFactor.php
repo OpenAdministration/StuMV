@@ -2,8 +2,10 @@
 
 namespace App\Livewire\Profile;
 
+use App\Enums\TwoFactorMode;
 use App\Ldap\Community;
 use App\Ldap\User;
+use App\Models\RealmSecuritySetting;
 use App\Models\User as EloquentUser;
 use App\Notifications\TwoFactorChanged;
 use App\Support\Totp;
@@ -157,6 +159,9 @@ class TwoFactor extends Component
             'isSelf' => $this->isSelf(),
             'mandatory' => $mandatory,
             'mustEnroll' => $this->isSelf() && ! $ldapUser->hasTotp() && $mandatory,
+            'requiredNotice' => __(RealmSecuritySetting::twoFactorModeFor($this->realm_uid) === TwoFactorMode::RequiredForStaff
+                ? 'profile.two_factor.required_notice_staff'
+                : 'profile.two_factor.required_notice'),
             'secret' => $secret !== null ? trim(chunk_split(Totp::base32($secret), 4, ' ')) : null,
             'qrCode' => $uri !== null ? Totp::qrCodeSvg($uri) : null,
         ])->title(__('profile.two_factor.title'));

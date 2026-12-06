@@ -84,6 +84,7 @@ return [
         'status_enabled' => 'Eingerichtet',
         'status_disabled' => 'Nicht eingerichtet',
         'required_notice' => 'Deine Studierendenschaft verlangt die Zwei-Faktor-Authentifizierung. Richte sie ein, um weiterzumachen.',
+        'required_notice_staff' => 'Weil du in deiner Studierendenschaft oder einem ihrer Gremien Admin oder Moderator:in bist, musst du die Zwei-Faktor-Authentifizierung einrichten, um weiterzumachen.',
         'set_up' => 'Einrichten',
         'activate' => 'Aktivieren',
         'scan_instructions' => 'Scanne den QR-Code mit deiner Authenticator-App und gib zur Bestätigung dein Passwort und den angezeigten Code ein.',

@@ -84,6 +84,7 @@ return [
         'status_enabled' => 'Set up',
         'status_disabled' => 'Not set up',
         'required_notice' => 'Your student body requires two-factor authentication. Set it up to continue.',
+        'required_notice_staff' => 'Because you are an admin or moderator of your student body or one of its committees, you need to set up two-factor authentication to continue.',
         'set_up' => 'Set up',
         'activate' => 'Activate',
         'scan_instructions' => 'Scan the QR code with your authenticator app, then confirm with your password and the code it shows.',
