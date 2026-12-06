@@ -31,11 +31,11 @@ Legt fest, ob sich Mitglieder zusätzlich zum Passwort mit einem [Einmalcode](/u
 | --- | --- |
 | **Freiwillig** | Jede Person entscheidet selbst. Das ist die Voreinstellung. |
 | **Pflicht für Admins und Moderator:innen** | Wie *Pflicht*, aber nur für Admins und Moderator:innen der Studierendenschaft und ihrer Gremien. Sie erfahren bei der Einrichtung, dass sie wegen ihrer Rolle dazu verpflichtet sind. Für alle anderen ist sie freiwillig. |
-| **Pflicht** | Wer sich mit Passwort anmeldet und noch keinen Code eingerichtet hat, wird direkt zur Einrichtung geschickt und kann StuMV und angebundene Anwendungen erst danach nutzen. Abschalten ist nicht möglich. |
+| **Pflicht** | Wer sich mit Passwort anmeldet und noch keinen Code eingerichtet hat, wird nach der Anmeldung auf eine eigene Einrichtungsseite geschickt und kann StuMV und angebundene Anwendungen erst danach nutzen. Abschalten ist nicht möglich. |
 
 Anmeldungen über einen externen [Identity Provider](./identity-provider) sind immer ausgenommen – dort ist der Identity Provider für die Absicherung zuständig.
 
-Hat eine Person ihr Gerät verloren, öffnest du ihr Profil, wechselst zum Reiter **Zwei-Faktor-Authentifizierung** und klickst auf **Zurücksetzen**. Die Person wird dabei überall abgemeldet und per E-Mail informiert. Das Zurücksetzen steht im [Aktivitätsprotokoll](./aktivitaetsprotokoll).
+Hat eine Person ihr Gerät verloren, öffnest du ihr Profil, wechselst zum Reiter **Konto** und klickst bei der Zwei-Faktor-Authentifizierung auf **Zurücksetzen**. Die Person wird dabei überall abgemeldet und per E-Mail informiert. Das Zurücksetzen steht im [Aktivitätsprotokoll](./aktivitaetsprotokoll).
 
 Wer die Zwei-Faktor-Authentifizierung eingerichtet hat, siehst du in der Mitgliederliste in der Spalte **2FA**.
 

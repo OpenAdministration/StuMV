@@ -86,6 +86,7 @@ return [
         'required_notice' => 'Deine Studierendenschaft verlangt die Zwei-Faktor-Authentifizierung. Richte sie ein, um weiterzumachen.',
         'required_notice_staff' => 'Weil du in deiner Studierendenschaft oder einem ihrer Gremien Admin oder Moderator:in bist, musst du die Zwei-Faktor-Authentifizierung einrichten, um weiterzumachen.',
         'set_up' => 'Einrichten',
+        'set_up_title' => 'Zwei-Faktor-Authentifizierung einrichten',
         'activate' => 'Aktivieren',
         'scan_instructions' => 'Scanne den QR-Code mit deiner Authenticator-App und gib zur Bestätigung dein Passwort und den angezeigten Code ein.',
         'manual_entry' => 'Falls du den Code nicht scannen kannst, gib diesen Schlüssel von Hand ein:',

@@ -55,11 +55,6 @@ Breadcrumbs::for('profile.picture', function (BreadcrumbTrail $trail, Community 
     $trail->push(__('profile.picture'), route('profile.picture', [$realm, $username]), ['truncate' => true]);
 });
 
-Breadcrumbs::for('profile.otp', function (BreadcrumbTrail $trail, Community $realm, string $username): void {
-    $trail->parent('profile', $realm, $username);
-    $trail->push(__('profile.two_factor.title'), route('profile.otp', [$realm, $username]), ['truncate' => true]);
-});
-
 Breadcrumbs::for('profile.sessions', function (BreadcrumbTrail $trail, Community $realm, string $username): void {
     $trail->parent('profile', $realm, $username);
     $trail->push(__('profile.sessions'), route('profile.sessions', [$realm, $username]), ['truncate' => true]);

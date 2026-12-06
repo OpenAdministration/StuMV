@@ -46,6 +46,7 @@ class Account extends Component
             'sn' => $user->getFirstAttribute('sn'),
             'canToggleActive' => \App\Models\User::current()->can('admin', $this->community()),
             'canDelete' => $this->canDelete(),
+            'community' => $this->community(),
         ])->title(__('profile.account'));
     }
 

@@ -3,6 +3,7 @@
 use App\Enums\TwoFactorMode;
 use App\Ldap\Community;
 use App\Ldap\User as LdapUser;
+use App\Livewire\Auth\SetUpTwoFactor;
 use App\Livewire\Profile\TwoFactor;
 use App\Livewire\Realm\ListMembers;
 use App\Livewire\Settings\EditRealm;
@@ -193,7 +194,7 @@ describe('enforcement', function (): void {
         setTwoFactorMode($community, TwoFactorMode::Required);
         $user = actingAsMember($community);
         $realm = $community->getShortCode();
-        $setupUrl = route('profile.otp', ['realm' => $realm, 'username' => $user->username]);
+        $setupUrl = route('two-factor.setup', ['realm' => $realm]);
 
         $this->get(route('realms.dashboard', ['realm' => $realm]))->assertRedirect($setupUrl);
         $this->get($setupUrl)->assertOk();
@@ -235,7 +236,7 @@ describe('required for staff', function (): void {
         $response = $this->get(route('realms.dashboard', ['realm' => $community->getShortCode()]));
 
         $sent
-            ? $response->assertRedirect(route('profile.otp', ['realm' => $community->getShortCode(), 'username' => $user->username]))
+            ? $response->assertRedirect(route('two-factor.setup', ['realm' => $community->getShortCode()]))
             : $response->assertOk();
     })->with([
         'admin' => ['admin', true],
@@ -249,7 +250,7 @@ describe('required for staff', function (): void {
         $admin = TestLdap::admin($community);
         $this->actingAs($admin);
 
-        Livewire::test(TwoFactor::class, ['realm' => $community, 'username' => $admin->username])
+        Livewire::test(SetUpTwoFactor::class, ['realm' => $community])
             ->assertSee(__($notice));
     })->with([
         'staff' => [TwoFactorMode::RequiredForStaff, 'profile.two_factor.required_notice_staff'],
@@ -265,7 +266,7 @@ describe('required for staff', function (): void {
         $this->actingAs($user);
 
         $this->get(route('realms.dashboard', ['realm' => $community->getShortCode()]))
-            ->assertRedirect(route('profile.otp', ['realm' => $community->getShortCode(), 'username' => $user->username]));
+            ->assertRedirect(route('two-factor.setup', ['realm' => $community->getShortCode()]));
     });
 
     test('an admin cannot remove their token, a plain member can', function (): void {
@@ -409,6 +410,7 @@ describe('profile page edge cases', function (): void {
 
         Livewire::test(TwoFactor::class, ['realm' => $community, 'username' => $user->username])
             ->call('startEnrollment')
+            ->assertDispatched('modal-show', name: 'set-up-two-factor')
             ->set('password', 'typed')
             ->call('cancelEnrollment')
             ->assertSet('password', '');
@@ -507,4 +509,50 @@ test('the migration turns a realm that had it off into optional', function (): v
     (require database_path('migrations/2026_12_06_000001_drop_two_factor_mode_off.php'))->up();
 
     expect(RealmSecuritySetting::twoFactorModeFor('legacy-off'))->toBe(TwoFactorMode::Optional);
+});
+
+describe('setup page', function (): void {
+    test('a person who has to set it up activates it there and continues where they were sent from', function (): void {
+        Notification::fake();
+        $community = newCommunity();
+        setTwoFactorMode($community, TwoFactorMode::Required);
+        $user = memberWithPassword($community);
+        $this->actingAs($user);
+        $realm = $community->getShortCode();
+        session()->put('url.intended', route('realms.members', ['realm' => $realm]));
+
+        $component = Livewire::test(SetUpTwoFactor::class, ['realm' => $community])
+            ->assertViewHas('qrCode', fn (?string $qrCode): bool => $qrCode !== null);
+        $secret = Crypt::decryptString(session('two_factor_pending_secret.'.$realm.'.'.$user->username));
+
+        $component->set('password', TWO_FACTOR_PASSWORD)
+            ->set('code', Totp::code($secret))
+            ->call('confirmEnrollment')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('realms.members', ['realm' => $realm]));
+
+        expect($user->ldap()->hasTotp())->toBeTrue();
+    });
+
+    test('the secret survives a reload', function (): void {
+        $community = newCommunity();
+        setTwoFactorMode($community, TwoFactorMode::Required);
+        $user = actingAsMember($community);
+        $key = 'two_factor_pending_secret.'.$community->getShortCode().'.'.$user->username;
+
+        Livewire::test(SetUpTwoFactor::class, ['realm' => $community]);
+        $first = Crypt::decryptString(session($key));
+        Livewire::test(SetUpTwoFactor::class, ['realm' => $community]);
+
+        expect(Crypt::decryptString(session($key)))->toBe($first);
+    });
+
+    test('someone who does not have to set it up is sent on', function (): void {
+        $community = newCommunity();
+        setTwoFactorMode($community, TwoFactorMode::Optional);
+        actingAsMember($community);
+
+        Livewire::test(SetUpTwoFactor::class, ['realm' => $community])
+            ->assertRedirect(RouteServiceProvider::home($community->getShortCode()));
+    });
 });

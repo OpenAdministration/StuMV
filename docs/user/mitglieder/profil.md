@@ -13,7 +13,7 @@ Hier pflegst du deine persönlichen Daten:
 
 Der **Anmeldename** kann nicht geändert werden.
 
-![Profil mit den Reitern Stammdaten, Bild, Mitgliedschaften, Konto, Zwei-Faktor-Authentifizierung und Sitzungen](/screenshots/profile.png)
+![Profil mit den Reitern Stammdaten, Bild, Mitgliedschaften, Konto und Sitzungen](/screenshots/profile.png)
 
 ::: tip Wofür wird die Anschrift gebraucht?
 Deine Anschrift wird u. a. für das Anschreiben einer [Tätigkeits-Bescheinigung](./mitgliedschaften#tatigkeits-bescheinigung-erstellen) verwendet. Angeschlossene Anwendungen erhalten sie nur, wenn du bei der [Anmeldung](./andere-dienste) zustimmst.
@@ -43,21 +43,13 @@ Zeigt alle Rollen, die du innehast oder innehattest – siehe [Mitgliedschaften 
 
 Über **Passwort ändern** gibst du dein neues Passwort zweimal ein. Es gelten dieselben [Anforderungen](./registrierung-und-anmeldung#anforderungen-an-das-passwort) wie bei der Registrierung.
 
-### Konto löschen
+### Zwei-Faktor-Authentifizierung
 
-Löscht dein Konto samt Profil, Profilbild, Rollen- und Gruppenmitgliedschaften und Sitzungen. Zur Bestätigung musst du deinen Anmeldenamen eintippen.
+Mit der Zwei-Faktor-Authentifizierung brauchst du zum Anmelden außer deinem Passwort einen sechsstelligen Einmalcode aus einer Authenticator-App. Die App muss das Verfahren SHA256 unterstützen, z. B. Aegis, FreeOTP, 2FAS oder ein Passwortmanager wie Bitwarden. Ob du sie nutzen musst, legt deine Studierendenschaft [fest](/user/administration/einstellungen#zwei-faktor-authentifizierung). Musst du sie nutzen, zeigt dir StuMV nach der Anmeldung eine eigene Seite, auf der du sie gleich einrichtest – die Schritte sind dieselben wie unten.
 
-::: danger
-Das Löschen kann nicht rückgängig gemacht werden. Auch deine Mitgliedschafts-Historie geht dabei verloren – erstelle vorher ggf. eine [Bescheinigung](./mitgliedschaften#tatigkeits-bescheinigung-erstellen).
-:::
+#### Einrichten
 
-## Zwei-Faktor-Authentifizierung
-
-Mit der Zwei-Faktor-Authentifizierung brauchst du zum Anmelden außer deinem Passwort einen sechsstelligen Einmalcode aus einer Authenticator-App. Die App muss das Verfahren SHA256 unterstützen, z. B. Aegis, FreeOTP, 2FAS oder ein Passwortmanager wie Bitwarden. Ob du sie nutzen musst, legt deine Studierendenschaft [fest](/user/administration/einstellungen#zwei-faktor-authentifizierung).
-
-### Einrichten
-
-1. Klicke auf **Einrichten**.
+1. Klicke auf **Einrichten**. Es öffnet sich ein Dialog.
 2. Scanne den QR-Code mit deiner Authenticator-App. Klappt das nicht, gib den angezeigten Schlüssel von Hand ein.
 
    ![Einrichtung mit QR-Code und Schlüssel](/screenshots/two-factor-setup.png)
@@ -73,13 +65,21 @@ Danach werden deine anderen Sitzungen beendet, und du bekommst eine Bestätigung
 Die Zwei-Faktor-Authentifizierung gilt auch für Dienste, bei denen du dich direkt mit deinem StuMV-Passwort anmeldest (nicht über *„Mit StuMV anmelden“*). Dort hängst du den Code ohne Leerzeichen an dein Passwort an: aus `MeinPasswort` und dem Code `123456` wird `MeinPasswort123456`. Programme, die dein Passwort speichern, etwa Mail- oder Sync-Clients, können sich dann nicht mehr anmelden.
 :::
 
-### Deaktivieren
+#### Deaktivieren
 
 Mit **Deaktivieren** und der Eingabe von Passwort und aktuellem Code schaltest du die Zwei-Faktor-Authentifizierung wieder ab. Schreibt deine Studierendenschaft sie vor – für alle oder für deine Rolle als Admin oder Moderator:in –, ist das nicht möglich. Auch darüber informiert dich StuMV per E-Mail.
 
-### Gerät verloren?
+#### Gerät verloren?
 
 Wende dich an die Administrator:innen deiner Studierendenschaft. Sie können die Zwei-Faktor-Authentifizierung auf deiner Profilseite **zurücksetzen**; du bekommst dann eine E-Mail. Danach meldest du dich nur mit deinem Passwort an und richtest sie, falls verlangt, gleich neu ein.
+
+### Konto löschen
+
+Löscht dein Konto samt Profil, Profilbild, Rollen- und Gruppenmitgliedschaften und Sitzungen. Zur Bestätigung musst du deinen Anmeldenamen eintippen.
+
+::: danger
+Das Löschen kann nicht rückgängig gemacht werden. Auch deine Mitgliedschafts-Historie geht dabei verloren – erstelle vorher ggf. eine [Bescheinigung](./mitgliedschaften#tatigkeits-bescheinigung-erstellen).
+:::
 
 ## Sitzungen
 

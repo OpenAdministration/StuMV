@@ -10,8 +10,8 @@ use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\IdentityProvider\OidcLoginController;
 use App\Livewire\AcceptInvitation;
 use App\Livewire\Auth\CompleteIdentityProviderRegistration;
+use App\Livewire\Auth\SetUpTwoFactor;
 use App\Livewire\Profile\Sessions;
-use App\Livewire\Profile\TwoFactor;
 use App\Livewire\RegisterUser;
 use Illuminate\Support\Facades\Route;
 
@@ -82,7 +82,7 @@ Route::middleware('auth')->group(function (): void {
         ->name('verification.send');
 
     Route::livewire('{realm}/profile/{username}/sessions', Sessions::class)->name('profile.sessions');
-    Route::livewire('{realm}/profile/{username}/otp', TwoFactor::class)->name('profile.otp');
+    Route::livewire('{realm}/two-factor/setup', SetUpTwoFactor::class)->name('two-factor.setup');
 
     // Realm-scoped like login - lets logout redirect back to the same
     // realm's own login page rather than the one on the account's own

@@ -13,7 +13,7 @@ class EnsureTwoFactorEnrolled
 {
     /** Routes that stay reachable while the setup is still outstanding. */
     private const array EXEMPT_ROUTES = [
-        'profile.otp',
+        'two-factor.setup',
         'logout',
         'logout.confirm',
         'realm.logout',
@@ -37,6 +37,6 @@ class EnsureTwoFactorEnrolled
         }
 
         // Also catches the OIDC authorize endpoint, which resumes afterwards.
-        return redirect()->guest(route('profile.otp', ['realm' => $user->realm, 'username' => $user->username]));
+        return redirect()->guest(route('two-factor.setup', ['realm' => $user->realm]));
     }
 }

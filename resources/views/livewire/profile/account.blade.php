@@ -7,6 +7,8 @@
             </flux:modal.trigger>
         </flux:card>
 
+        <livewire:profile.two-factor :realm="$community" :username="$currentUsername" />
+
         @if($canToggleActive)
             <flux:card class="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
                 <div class="flex-1">
