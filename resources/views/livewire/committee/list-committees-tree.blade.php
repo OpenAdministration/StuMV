@@ -34,7 +34,7 @@
                 <flux:heading size="lg" class="modal-header">{{ __('committees.delete_title', ['name' => $committeeToDeleteDescription]) }}</flux:heading>
                 <flux:text class="mt-2">{{ __('committees.delete_warning', ['name' => $committeeToDeleteDescription]) }}</flux:text>
                 @if ($committeeToDeleteHasGroups)
-                    <flux:callout variant="warning" icon="triangle-alert" class="mt-4" :heading="__('committees.delete_has_groups_warning')" />
+                    <flux:callout variant="warning" icon="triangle-alert" class="my-4" :heading="__('committees.delete_has_groups_warning')" />
                 @endif
                 <flux:text class="mt-2">{{ __('committees.delete.confirm') }}<strong>{{ $committeeToDeleteOu }}</strong></flux:text>
                 <flux:field class="mt-4">
