@@ -139,3 +139,17 @@ test('resending an already-accepted invitation does nothing', function (): void 
 
     Notification::assertNothingSent();
 });
+
+test('a selection whose committee or role is gone is shown by its stored name', function (): void {
+    $community = newCommunity();
+    actingAsAdmin($community);
+    $committee = TestLdap::makeCommittee($community);
+    $invitation = Invitation::create(['realm' => $community->getShortCode(), 'email' => 'invitee@not-a-registerable-domain.invalid', 'expires_at' => now()->addDays(7)]);
+    $goneCommittee = 'ou=gone,ou=Committees,ou='.$community->getShortCode().',ou=Communities,dc=stumv,dc=de';
+    InvitationRoleSelection::create(['invitation_id' => $invitation->id, 'committee_dn' => $goneCommittee, 'role_cn' => 'kasse']);
+    InvitationRoleSelection::create(['invitation_id' => $invitation->id, 'committee_dn' => $committee->getDn(), 'role_cn' => 'vanished']);
+
+    $labels = Livewire::test(ListInvitations::class, ['realm' => $community])->instance()->roleLabelsFor($invitation->fresh());
+
+    expect($labels)->toBe(["{$goneCommittee} › kasse", $committee->getFirstAttribute('description').' › vanished']);
+});

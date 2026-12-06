@@ -39,9 +39,7 @@ class CompareEmailList extends Component
         $this->noMatches = false;
         $this->matches = [];
 
-        // User::findByEmail() searches the whole directory, not just this
-        // realm's People branch - a member of a different community sharing
-        // this email would otherwise show up as a false "match" here.
+        // Only this realm's People branch: other realms may share an address.
         $community = Community::findOrFailByUid($this->uid);
 
         $emailAddresses = preg_split("/\r\n|\n|\r/", $this->emailAddressesInput) ?: [];

@@ -25,15 +25,9 @@ class AuthenticatedSessionController extends Controller
      * Display the plain, realm-agnostic community picker (no username/lookup
      * involved - showing which realms exist is fine, showing which realm a
      * given username exists in would not be).
-     *
-     * @return Redirector|RedirectResponse|View
      */
-    public function pickRealm(): Redirector|RedirectResponse|Factory|View
+    public function pickRealm(): Factory|View
     {
-        if (! Auth::guest()) {
-            return redirect(RouteServiceProvider::home());
-        }
-
         return view('auth.login-pick-realm', [
             'realms' => Community::query()->get(),
         ]);
@@ -52,15 +46,9 @@ class AuthenticatedSessionController extends Controller
 
     /**
      * Display the login view for a specific realm.
-     *
-     * @return Redirector|RedirectResponse|View
      */
-    public function create(Community $realm): Redirector|RedirectResponse|Factory|View
+    public function create(Community $realm): Factory|View
     {
-        if (! Auth::guest()) {
-            return redirect(RouteServiceProvider::home());
-        }
-
         return view('auth.login', [
             'realm' => $realm,
             'branding' => RealmBranding::forRealm($realm->getShortCode()),

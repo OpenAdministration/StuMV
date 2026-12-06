@@ -11,6 +11,7 @@ use Illuminate\Support\Str;
 use Laravel\Passport\AccessToken;
 use Laravel\Passport\ClientRepository;
 use Laravel\Passport\Passport;
+use Laravel\Passport\RefreshToken;
 use Laravel\Passport\Token;
 use Tests\Support\TestLdap;
 
@@ -1318,4 +1319,53 @@ test('an authorize request with code_challenge_method=S256 still completes the c
 
     $token->assertOk();
     expect($token->json('access_token'))->not->toBeEmpty();
+});
+
+test('the discovery document can hide custom scopes and follows the enabled grants', function (): void {
+    $uid = newCommunity()->getShortCode();
+    config(['openid.discovery.hide_scopes' => true]);
+    Passport::$implicitGrantEnabled = true;
+    Passport::$passwordGrantEnabled = true;
+
+    try {
+        $discovery = $this->getJson("/$uid/.well-known/openid-configuration")->assertOk()->json();
+    } finally {
+        Passport::$implicitGrantEnabled = false;
+        Passport::$passwordGrantEnabled = false;
+    }
+
+    expect($discovery['scopes_supported'])->not->toContain('groups')
+        ->and($discovery['grant_types_supported'])->toContain('implicit', 'password')
+        ->and($discovery['response_types_supported'])->toBe(['code', 'token']);
+});
+
+test('a refresh token whose row is gone is refused', function (): void {
+    $community = newCommunity();
+    $user = TestLdap::member($community);
+    [$client, , $refreshToken] = issueRealAccessTokenWithRefreshToken($community, $user);
+    RefreshToken::query()->delete();
+
+    $this->post(route('realm.passport.token', ['realm' => $community->getShortCode()]), [
+        'grant_type' => 'refresh_token',
+        'client_id' => $client->id,
+        'client_secret' => $client->plainSecret,
+        'refresh_token' => $refreshToken,
+    ])->assertStatus(400);
+});
+
+test('replaying a rotated refresh token whose access token is gone is still refused', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    $user = TestLdap::member($community);
+    [$client, , $refreshToken] = issueRealAccessTokenWithRefreshToken($community, $user);
+    $redeem = fn () => $this->post(route('realm.passport.token', ['realm' => $uid]), [
+        'grant_type' => 'refresh_token',
+        'client_id' => $client->id,
+        'client_secret' => $client->plainSecret,
+        'refresh_token' => $refreshToken,
+    ]);
+    $redeem()->assertOk();
+    Token::query()->delete();
+
+    $redeem()->assertStatus(400);
 });

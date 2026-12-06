@@ -127,3 +127,23 @@ test('a superadmin can manage a client\'s logo in any realm', function (): void 
 
     expect($client->fresh()->logo_id)->not->toBeNull();
 });
+
+test('an SVG logo is stored as is, and clearing the upload is rejected', function (): void {
+    Storage::fake('public');
+    $community = newCommunity();
+    $client = resolve(ClientRepository::class)->createAuthorizationCodeGrantClient('My SSO App', ['https://app.example.com/callback']);
+    $client->forceFill(['community_uid' => $community->getShortCode()])->save();
+    actingAsAdmin($community);
+    $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>';
+
+    $component = Livewire::test(EditOidcClientLogo::class, ['clientId' => $client->id, 'realmUid' => $community->getShortCode()])
+        ->set('logo', UploadedFile::fake()->createWithContent('logo.svg', $svg))
+        ->assertHasNoErrors();
+
+    $logo = $client->refresh()->logo_id;
+    expect($logo)->toEndWith('.svg')
+        ->and(Storage::disk('public')->get("oidc-client-logos/$logo"))->toBe($svg);
+
+    $component->set('logo', null)->assertHasErrors('logo');
+    expect($client->refresh()->logo_id)->toBe($logo);
+});

@@ -35,7 +35,6 @@ return [
     'edit_now' => 'Jetzt bearbeiten',
     'redirect_uris' => 'Redirect-URIs',
     'redirect_uris_description' => 'Eine URL pro Zeile. Die Anwendung wird nach dem Login nur zu einer dieser URLs zurückgeleitet.',
-    'redirect_uris_required' => 'Gib mindestens eine Redirect-URI an.',
     'redirect_uri_invalid' => ':uri ist keine gültige URL.',
     'redirect_uri_wildcard' => ':uri enthält ein Wildcard (*). Redirect-URIs müssen exakt übereinstimmen - gib stattdessen die genaue Callback-URL an.',
     'scopes' => 'Berechtigungen',

@@ -1,11 +1,14 @@
 <?php
 
+use App\Http\Middleware\EnsureOidcClientMatchesRealm;
 use App\Ldap\Community;
 use App\Models\User;
+use Defuse\Crypto\Crypto;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Laravel\Passport\ClientRepository;
+use Laravel\Passport\Passport;
 use Tests\Support\TestLdap;
 
 /**
@@ -183,4 +186,50 @@ test('denying consent is logged', function (): void {
     Log::shouldHaveReceived('info')
         ->withArgs(fn (string $message, array $context) => $message === 'OIDC consent denied' && $context['client_id'] === $client->id)
         ->once();
+});
+
+test('a request without any client_id is rejected and logged', function (): void {
+    Log::spy();
+    $community = newCommunity();
+
+    $this->postJson(route('realm.openid.introspection', ['realm' => $community->getShortCode()]), ['token' => 'irrelevant'])
+        ->assertUnauthorized();
+
+    Log::shouldHaveReceived('warning')->withArgs(fn (string $message): bool => $message === 'OIDC request rejected: no client_id given')->once();
+});
+
+test('introspection and revocation reject an unknown or foreign client themselves, too', function (string $route): void {
+    $this->withoutMiddleware(EnsureOidcClientMatchesRealm::class);
+    Log::spy();
+    $community = newCommunity();
+    $foreign = resolve(ClientRepository::class)->createAuthorizationCodeGrantClient('Foreign Client', ['https://example.test/callback']);
+    $foreign->forceFill(['community_uid' => newCommunity()->getShortCode()])->save();
+
+    foreach ([(string) Str::uuid(), $foreign->id] as $clientId) {
+        $this->postJson(route($route, ['realm' => $community->getShortCode()]), ['client_id' => $clientId, 'client_secret' => 'x', 'token' => 'irrelevant'])
+            ->assertUnauthorized()
+            ->assertJson(['error' => 'invalid_client']);
+    }
+
+    Log::shouldHaveReceived('warning')->withArgs(fn (string $message): bool => str_contains($message, 'unknown or wrong-realm client'))->twice();
+})->with(['realm.openid.introspection', 'realm.openid.revocation']);
+
+test('a refresh token of another client is not revoked', function (): void {
+    $community = newCommunity();
+    $user = TestLdap::member($community);
+    [$client] = issueRealAccessTokenForLogging($community, $user);
+    $refreshToken = Crypto::encryptWithPassword(
+        json_encode(['client_id' => (string) Str::uuid(), 'refresh_token_id' => 'not-ours']),
+        Passport::tokenEncryptionKey(resolve('encrypter')),
+    );
+    Log::spy();
+
+    $this->postJson(route('realm.openid.revocation', ['realm' => $community->getShortCode()]), [
+        'client_id' => $client->id,
+        'client_secret' => $client->plainSecret,
+        'token' => $refreshToken,
+        'token_type_hint' => 'refresh_token',
+    ])->assertOk();
+
+    Log::shouldHaveReceived('info')->withArgs(fn (string $message, array $context): bool => $message === 'OIDC revocation processed' && $context['revoked'] === false)->once();
 });

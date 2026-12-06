@@ -55,3 +55,40 @@ test('a failing discard is reported and fails the command', function (): void {
 
     $this->artisan('mailman:discard-pending', ['list_id' => 'team.lists.example.org'])->assertExitCode(1);
 });
+
+test('it refuses to run without a Mailman API', function (): void {
+    config(['services.mailman.api_url' => null]);
+
+    $this->artisan('mailman:discard-pending', ['list_id' => 'team.lists.example.org'])
+        ->expectsOutput('MAILMAN_API_URL is not configured.')
+        ->assertExitCode(1);
+});
+
+test('an unreadable request list fails the command', function (): void {
+    Http::fake(['mailman.test/3.1/lists/*/requests' => Http::response(status: 500)]);
+
+    $this->artisan('mailman:discard-pending', ['list_id' => 'team.lists.example.org'])
+        ->expectsOutputToContain('Could not read the pending requests')
+        ->assertExitCode(1);
+});
+
+test('nothing to discard is a success', function (): void {
+    Http::fake(['mailman.test/3.1/lists/*/requests' => Http::response(['entries' => []])]);
+
+    $this->artisan('mailman:discard-pending', ['list_id' => 'team.lists.example.org'])
+        ->expectsOutputToContain('No matching pending subscriptions')
+        ->assertExitCode(0);
+});
+
+test('a failed discard is counted and fails the command', function (): void {
+    Http::fake([
+        'mailman.test/3.1/lists/team.lists.example.org/requests/*' => Http::response(status: 500),
+        'mailman.test/3.1/lists/team.lists.example.org/requests' => Http::response(['entries' => [
+            ['type' => 'subscription', 'email' => 'unconfirmed@example.org', 'token' => 'tok-sub', 'token_owner' => 'subscriber'],
+        ]]),
+    ]);
+
+    $this->artisan('mailman:discard-pending', ['list_id' => 'team.lists.example.org'])
+        ->expectsOutputToContain('Discarded: 0, failed: 1')
+        ->assertExitCode(1);
+});

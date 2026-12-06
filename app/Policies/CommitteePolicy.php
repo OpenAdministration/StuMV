@@ -37,12 +37,6 @@ class CommitteePolicy
             && $user->can('moderator', $community);
     }
 
-    public function viewAny(User $user, Community $community): bool
-    {
-        return $user->can('member', $community)
-            || $user->can('superadmin');
-    }
-
     /**
      * $community is derived from the current route while $committee is
      * commonly resolved from a client-supplied DN - without this check, a

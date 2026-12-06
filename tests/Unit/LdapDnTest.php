@@ -23,6 +23,5 @@ test('the committee path runs from the top-level committee down to the committee
     $committee = new Committee;
     $committee->setDn('ou=child,ou=parent,ou=Committees,ou=testcom,ou=Communities,dc=stumv,dc=de');
 
-    expect($committee->committeePath())->toBe(['parent', 'child'])
-        ->and($committee->parentCommitteePath())->toBe(['child']);
+    expect($committee->committeePath())->toBe(['parent', 'child']);
 });

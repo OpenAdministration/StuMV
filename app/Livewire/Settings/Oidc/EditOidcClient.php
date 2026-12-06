@@ -129,13 +129,8 @@ class EditOidcClient extends Component
             'termsUrl' => 'nullable|url',
             'privacyPolicyUrl' => 'nullable|url',
             'redirectUris' => ['required', function ($attribute, $value, $fail): void {
-                $uris = $this->redirectUriList();
-                if (empty($uris)) {
-                    $fail(__('oidc_clients.redirect_uris_required'));
-
-                    return;
-                }
-                self::validateUriList($uris, $fail);
+                // 'required' already rejects a value of blank lines only
+                self::validateUriList($this->redirectUriList(), $fail);
             }],
             'scopes' => 'required|array|min:1',
             'scopes.*' => Rule::in(NewOidcClient::AVAILABLE_SCOPES),

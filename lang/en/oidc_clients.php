@@ -35,7 +35,6 @@ return [
     'edit_now' => 'Edit now',
     'redirect_uris' => 'Redirect URIs',
     'redirect_uris_description' => 'One URL per line. The application will only be redirected back to one of these after login.',
-    'redirect_uris_required' => 'Enter at least one redirect URI.',
     'redirect_uri_invalid' => ':uri is not a valid URL.',
     'redirect_uri_wildcard' => ':uri contains a wildcard (*). Redirect URIs must match exactly - enter the exact callback URL instead.',
     'scopes' => 'Scopes',

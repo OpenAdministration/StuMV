@@ -101,3 +101,17 @@ test('app:move-role-to-committee repoints activity log references without loggin
     expect($log->fresh()->details)->toBe(['role' => 'cn=mitglied,'.$target->getDn()])
         ->and(ActivityLog::count())->toBe(1);
 });
+
+test('app:move-role-to-committee refuses unknown communities and committees', function (string $community, string $committee, string $target, string $error): void {
+    $realm = newCommunity('tmovrc');
+    TestLdap::makeCommittee($realm, 'source');
+    TestLdap::makeCommittee($realm, 'target');
+
+    $this->artisan('app:move-role-to-committee', ['community' => $community, 'committee' => $committee, 'role' => 'mitglied', 'target-committee' => $target])
+        ->expectsOutput($error)
+        ->assertExitCode(1);
+})->with([
+    'community' => ['tmovnone', 'source', 'target', 'Unknown community: tmovnone'],
+    'committee' => ['tmovrc', 'none', 'target', 'Unknown committee: none'],
+    'target' => ['tmovrc', 'source', 'none', 'Unknown target committee: none'],
+]);

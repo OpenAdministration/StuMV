@@ -46,3 +46,14 @@ test('loading is deferred until loadUnusedRoles runs', function (): void {
         ->assertDontSee('Role unused')
         ->assertSeeHtml('wire:target="loadUnusedRoles"');
 });
+
+test('a committee without roles is unused unless it has subcommittees', function (): void {
+    $community = newCommunity();
+    $parent = TestLdap::makeCommittee($community, 'parent');
+    TestLdap::makeCommittee($community, 'child', parentDn: $parent->getDn());
+    actingAsModerator($community);
+
+    Livewire::test(UnusedRoles::class, ['realm' => $community])
+        ->call('loadUnusedRoles')
+        ->assertViewHas('unusedCommittees', fn (array $committees): bool => collect($committees)->map->getFirstAttribute('ou')->all() === ['child']);
+});

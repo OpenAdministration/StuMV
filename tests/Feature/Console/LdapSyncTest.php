@@ -338,3 +338,36 @@ test('app:move-group-roles-from-ldap-to-database imports each role once and skip
     expect(GroupMembership::where('group_dn', $group->getDn())->pluck('role_dn')->all())
         ->toBe([$role->getDn()]);
 });
+
+test('ldap:sync-roles and ldap:sync-groups warn about members missing from LDAP and accept a date', function (): void {
+    $community = newCommunity();
+    $committeeName = 'sync'.bin2hex(random_bytes(3));
+    $committee = TestLdap::makeCommittee($community, $committeeName);
+    $role = TestLdap::makeRole($committee, 'mitglied');
+    $group = TestLdap::makeGroup($community, 'grp'.bin2hex(random_bytes(3)));
+    GroupMembership::create(['group_dn' => $group->getDn(), 'role_dn' => $role->getDn()]);
+    $ghost = TestLdap::member($community);
+    RoleMembership::create(['realm' => $community->getShortCode(), 'role_cn' => 'mitglied', 'committee_dn' => $committee->getDn(), 'username' => $ghost->username, 'from' => today()->subMonth()]);
+    $ghost->ldap()->delete();
+
+    $this->artisan('ldap:sync-roles', ['community' => $community->getShortCode(), '--date' => today()->format('Y-m-d')])
+        ->expectsOutputToContain("Unknown LDAP user: {$ghost->username}")
+        ->assertExitCode(0);
+    $this->artisan('ldap:sync-groups', ['community' => $community->getShortCode(), '--date' => today()->format('Y-m-d')])
+        ->expectsOutputToContain("Unknown LDAP user: {$ghost->username}")
+        ->assertExitCode(0);
+});
+
+test('app:move-group-roles-from-ldap-to-database can be limited to one group', function (): void {
+    $community = newCommunity();
+    $committee = TestLdap::makeCommittee($community, 'fsr');
+    $role = TestLdap::makeRole($committee, 'mitglied');
+    $wanted = TestLdap::makeGroup($community, 'wanted');
+    $other = TestLdap::makeGroup($community, 'other');
+    $wanted->members()->attach($role);
+    $other->members()->attach($role);
+
+    $this->artisan('app:move-group-roles-from-ldap-to-database', ['community' => $community->getShortCode(), 'group' => 'wanted'])->assertExitCode(0);
+
+    expect(GroupMembership::pluck('group_dn')->all())->toBe([$wanted->getDn()]);
+});

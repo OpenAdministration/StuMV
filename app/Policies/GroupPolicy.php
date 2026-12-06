@@ -13,18 +13,6 @@ class GroupPolicy
             || $user->can('admin', $community);
     }
 
-    public function create(User $user, Community $community): bool
-    {
-        return $user->can('superadmin', User::class)
-            || $user->can('admin', $community);
-    }
-
-    public function edit(User $user, Community $community): bool
-    {
-        return $user->can('superadmin', User::class)
-            || $user->can('admin', $community);
-    }
-
     public function delete(User $user, Community $community): bool
     {
         return $user->can('superadmin', User::class)

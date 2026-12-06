@@ -228,3 +228,20 @@ test('ending a session via end_session also notifies other clients via back-chan
 
     Http::assertSent(fn ($request): bool => $request->url() === 'https://other.example.com/backchannel-logout');
 });
+
+test('an id_token_hint signed by another key does not name the client', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    $user = actingAsMember($community);
+    $client = resolve(ClientRepository::class)->createAuthorizationCodeGrantClient('My SSO App', ['https://app.example.com/callback']);
+    $client->forceFill(['community_uid' => $uid, 'post_logout_redirect_uris' => ['https://app.example.com/logged-out']])->save();
+    [$foreignKey] = makeRsaKeyPairAndJwks();
+    $config = Configuration::forAsymmetricSigner(new Sha256, InMemory::plainText($foreignKey), InMemory::file(Passport::keyPath('oauth-public.key')));
+    $hint = $config->builder()->permittedFor($client->id)->relatedTo((string) $user->id)->getToken($config->signer(), $config->signingKey())->toString();
+
+    $this->get(route('realm.openid.end_session', [
+        'realm' => $uid,
+        'id_token_hint' => $hint,
+        'post_logout_redirect_uri' => 'https://app.example.com/logged-out',
+    ]))->assertRedirect(route('realm.login', ['realm' => $uid]));
+});

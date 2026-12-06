@@ -1,0 +1,87 @@
+<?php
+
+use App\Jobs\SyncPeopleToMailmanLists;
+use App\Models\GroupMembership;
+use App\Models\RoleMembership;
+use App\Support\MailmanClient;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Tests\Support\TestLdap;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function (): void {
+    config(['services.mailman.api_url' => 'http://mailman.test/3.1']);
+});
+
+test('nothing is asked of Mailman without a mapped list, without people, or without known people', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    $group = TestLdap::makeGroup($community, 'newsletter');
+    Http::fake();
+
+    dispatch_sync(new SyncPeopleToMailmanLists($uid, ['someone'], [$group->getDn()]));
+
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
+    dispatch_sync(new SyncPeopleToMailmanLists($uid, [], [$group->getDn()]));
+    dispatch_sync(new SyncPeopleToMailmanLists($uid, ['nobody-here'], [$group->getDn()]));
+
+    Http::assertNothingSent();
+});
+
+test('a roster that cannot be fetched is logged and the list is left alone', function (): void {
+    $community = newCommunity();
+    $group = TestLdap::makeGroup($community, 'newsletter');
+    $member = TestLdap::member($community);
+    makeMailmanList(['realm' => $community->getShortCode(), 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
+    Http::fake(['*' => Http::response(status: 500)]);
+    Log::spy();
+
+    dispatch_sync(new SyncPeopleToMailmanLists($community->getShortCode(), [$member->username], [$group->getDn()]));
+
+    Log::shouldHaveReceived('error')->with('Mailman roster fetch failed', Mockery::on(fn (array $context): bool => $context['list_id'] === 'newsletter.lists.example.org'));
+    Http::assertNotSent(fn ($request): bool => $request->method() !== 'GET');
+});
+
+test('a new moderator gets the role and a failed change is logged', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    $committee = TestLdap::makeCommittee($community, 'fsr');
+    $boardRole = TestLdap::makeRole($committee, 'vorstand');
+    $moderator = TestLdap::member($community);
+    $members = TestLdap::makeGroup($community, 'newsletter');
+    $board = TestLdap::makeGroup($community, 'board');
+    GroupMembership::create(['group_dn' => $board->getDn(), 'role_dn' => $boardRole->getDn()]);
+    RoleMembership::create(['realm' => $uid, 'role_cn' => 'vorstand', 'committee_dn' => $committee->getDn(), 'username' => $moderator->username, 'from' => today()->subMonth()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$members->getDn()], [$board->getDn()]);
+    $mail = $moderator->ldap()->getFirstAttribute('mail');
+    Http::fake([
+        'mailman.test/3.1/lists/newsletter.lists.example.org/roster/*' => Http::response(['entries' => []]),
+        'mailman.test/3.1/members' => Http::response('', 400),
+    ]);
+    Log::spy();
+
+    dispatch_sync(new SyncPeopleToMailmanLists($uid, [$moderator->username], [$board->getDn()]));
+
+    Http::assertSent(fn ($request): bool => $request->url() === 'http://mailman.test/3.1/members'
+        && $request['role'] === 'moderator'
+        && $request['subscriber'] === $mail);
+    Log::shouldHaveReceived('error')->with('Mailman people sync failed', Mockery::on(fn (array $context): bool => $context['role'] === 'moderator' && $context['email'] === $mail));
+});
+
+test('a Mailman client that throws is logged once for the whole list', function (): void {
+    $community = newCommunity();
+    $group = TestLdap::makeGroup($community, 'newsletter');
+    $member = TestLdap::member($community);
+    makeMailmanList(['realm' => $community->getShortCode(), 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
+    $mailman = Mockery::mock(MailmanClient::class);
+    $mailman->shouldReceive('listMembersMany')->andReturn(['newsletter.lists.example.org' => [['email' => $member->ldap()->getFirstAttribute('mail'), 'self_link' => 'x', 'as_user' => false]]]);
+    $mailman->shouldReceive('unsubscribe')->andThrow(new RuntimeException('Mailman is down'));
+    app()->instance(MailmanClient::class, $mailman);
+    Log::spy();
+
+    dispatch_sync(new SyncPeopleToMailmanLists($community->getShortCode(), [$member->username], [$group->getDn()]));
+
+    Log::shouldHaveReceived('error')->with('Mailman people sync failed', Mockery::on(fn (array $context): bool => $context['email'] === '*' && $context['exception'] === 'Mailman is down'));
+});

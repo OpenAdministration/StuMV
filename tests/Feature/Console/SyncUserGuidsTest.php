@@ -90,3 +90,16 @@ test('a user whose realm no longer exists is skipped, not fatal', function (): v
 
     expect($user->fresh()->uid)->toBe('stale-guid-value');
 });
+
+test('a correction that would clash with another row is reported, not fatal', function (): void {
+    $community = newCommunity();
+    $ldap = TestLdap::makeUser(community: $community);
+    $stale = User::factory()->create(['uid' => 'stale-guid-value', 'username' => $ldap->getFirstAttribute('uid'), 'realm' => $community->getShortCode()]);
+    User::factory()->create(['uid' => $ldap->getConvertedGuid(), 'username' => 'holder', 'realm' => newCommunity()->getShortCode()]);
+
+    $this->artisan('app:sync-user-guids', ['community' => $community->getShortCode()])
+        ->expectsOutputToContain("{$community->getShortCode()}/{$ldap->getFirstAttribute('uid')}: could not update uid")
+        ->assertExitCode(0);
+
+    expect($stale->fresh()->uid)->toBe('stale-guid-value');
+});

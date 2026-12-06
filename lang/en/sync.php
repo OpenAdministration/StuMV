@@ -4,7 +4,6 @@ return [
     'menu_title' => 'Synchronize',
     'menu_ldap' => 'LDAP',
     'menu_mailman' => 'Mailing lists',
-    'ldap_title' => 'Synchronize role members and rights with LDAP',
     'ldap_success' => 'LDAP has been synchronized successfully.',
     'ldap_preview_heading' => 'Review changes',
     'ldap_preview_text' => 'The following changes will be made to LDAP when you synchronize:',

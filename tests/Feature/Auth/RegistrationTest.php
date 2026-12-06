@@ -169,3 +169,28 @@ test('email and username are registered in lowercase', function (): void {
 
     expect(LdapUser::findByUsername($this->username)?->getFirstAttribute('mail'))->toBe($email);
 });
+
+test('a dotted address prefills first name, last name and username', function (): void {
+    Livewire::test('register-user', ['realm' => Community::findByUid('testcom')])
+        ->set('email', 'max_peter.muster-mann@example.test')
+        ->assertSet('first_name', 'Max Peter')
+        ->assertSet('last_name', 'Muster-Mann')
+        ->assertSet('username', 'maxpetermustermann');
+});
+
+test('an LDAP failure during registration is shown as an error', function (): void {
+    failLdapWrites(LdapUser::class);
+
+    Livewire::test('register-user', ['realm' => Community::findByUid('testcom')])
+        ->set('email', $this->username.'@example.test')
+        ->set('first_name', 'Happy')
+        ->set('last_name', 'Path')
+        ->set('username', $this->username)
+        ->set('password', $this->password)
+        ->set('password_confirmation', $this->password)
+        ->call('save')
+        ->assertHasErrors('username')
+        ->assertNoRedirect();
+
+    expect(LdapUser::findByUsername($this->username))->toBeNull();
+});

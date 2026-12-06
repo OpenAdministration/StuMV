@@ -103,3 +103,20 @@ test('saving a group redirects back to the previous page instead of the role ove
         ->call('save')
         ->assertRedirect($previousUrl);
 });
+
+test('an LDAP failure while creating or renaming a group is shown as an error', function (): void {
+    $community = newCommunity();
+    TestLdap::makeGroup($community, 'newsletter');
+    actingAsAdmin($community);
+    failLdapWrites(LdapRecord\Models\OpenLDAP\Group::class);
+
+    Livewire::test(NewGroup::class, ['realm' => $community])
+        ->set('cn', 'board')
+        ->set('name', 'Board members')
+        ->call('save')
+        ->assertHasErrors('cn');
+    Livewire::test(EditGroup::class, ['realm' => $community, 'cn' => 'newsletter'])
+        ->set('name', 'Newsletter Team')
+        ->call('save')
+        ->assertHasErrors('cn');
+});

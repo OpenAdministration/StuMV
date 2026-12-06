@@ -308,3 +308,18 @@ test('an address added to LDAP outside the form is adopted rather than dropped',
     expect(additionalEmailsInLdap($user->username, $community))->toBe(['legacy@example.test'])
         ->and(UserAdditionalEmail::firstWhere('address', 'legacy@example.test')->isVerified())->toBeTrue();
 });
+
+test('following the confirmation link twice is harmless', function (): void {
+    Notification::fake();
+    $community = newCommunity();
+    $user = actingAsMember($community);
+    addAddressViaProfile($community, $user->username, 'alias@example.test');
+    $row = UserAdditionalEmail::firstWhere('address', 'alias@example.test');
+
+    $this->get(verificationUrlFor($row, $community))->assertRedirect();
+    $this->get(verificationUrlFor($row, $community))
+        ->assertRedirect()
+        ->assertSessionHas('status', __('profile.emails_already_verified', ['address' => 'alias@example.test']));
+
+    expect(ActivityLog::where('action', 'profile.email_verified')->count())->toBe(1);
+});

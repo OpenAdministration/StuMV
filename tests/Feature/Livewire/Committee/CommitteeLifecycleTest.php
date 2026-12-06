@@ -67,3 +67,15 @@ test('a community moderator sees every committee as a selectable parent', functi
     expect($dns)->toContain($committeeA->getDn())
         ->toContain($committeeB->getDn());
 });
+
+test('a committee short name that already exists in the realm is rejected', function (): void {
+    $community = newCommunity();
+    TestLdap::makeCommittee($community, 'fsr');
+    actingAsModerator($community);
+
+    Livewire::test(NewCommittee::class, ['realm' => $community])
+        ->set('ou', 'fsr')
+        ->set('description', 'Fachschaftsrat')
+        ->call('save')
+        ->assertHasErrors('ou');
+});

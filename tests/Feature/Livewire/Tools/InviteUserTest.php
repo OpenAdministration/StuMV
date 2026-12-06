@@ -210,3 +210,12 @@ test('the invited email address is stored in lowercase', function (): void {
 
     expect(Invitation::where('email', $email)->exists())->toBeTrue();
 });
+
+test('adding a role selection without committee and role queues nothing', function (): void {
+    $community = newCommunity();
+    actingAsAdmin($community);
+
+    Livewire::test(InviteUser::class, ['realm' => $community])
+        ->call('addRoleSelection')
+        ->assertSet('queuedRoleSelections', []);
+});

@@ -328,3 +328,40 @@ test('regenerating the secret of a public client is rejected', function (): void
         ->call('regenerateSecret')
         ->assertStatus(400);
 });
+
+test('redirect URIs must be valid, without wildcards, and at least one is required', function (string $uris, ?string $error): void {
+    $community = newCommunity();
+    $client = resolve(ClientRepository::class)->createAuthorizationCodeGrantClient('My SSO App', ['https://app.example.com/callback']);
+    $client->forceFill(['community_uid' => $community->getShortCode(), 'scopes' => ['openid']])->save();
+    actingAsAdmin($community);
+
+    $component = Livewire::test(EditOidcClient::class, ['realm' => $community, 'client' => $client->refresh()])
+        ->set('redirectUris', $uris)
+        ->call('save')
+        ->assertHasErrors('redirectUris');
+
+    if ($error !== null) {
+        expect($component->errors()->first('redirectUris'))->toBe($error);
+    }
+})->with([
+    'wildcard' => ['https://*.example.com/callback', fn () => __('oidc_clients.redirect_uri_wildcard', ['uri' => 'https://*.example.com/callback'])],
+    'invalid' => ['not a url', fn () => __('oidc_clients.redirect_uri_invalid', ['uri' => 'not a url'])],
+    'only blank lines' => ["\n \n", null],
+]);
+
+test('post-logout redirect URIs may use wildcards but must be URLs', function (): void {
+    $community = newCommunity();
+    $client = resolve(ClientRepository::class)->createAuthorizationCodeGrantClient('My SSO App', ['https://app.example.com/callback']);
+    $client->forceFill(['community_uid' => $community->getShortCode(), 'scopes' => ['openid']])->save();
+    actingAsAdmin($community);
+
+    Livewire::test(EditOidcClient::class, ['realm' => $community, 'client' => $client->refresh()])
+        ->set('postLogoutRedirectUris', 'https://app.example.com/*')
+        ->call('save')
+        ->assertHasNoErrors('postLogoutRedirectUris')
+        ->set('postLogoutRedirectUris', 'not a url')
+        ->call('save')
+        ->assertHasErrors('postLogoutRedirectUris')
+        ->call('confirmRegenerateSecret')
+        ->assertDispatched('modal-show');
+});

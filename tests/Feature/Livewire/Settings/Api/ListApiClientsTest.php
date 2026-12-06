@@ -97,3 +97,28 @@ test('a client of another community cannot be deleted', function (): void {
 
     expect(PassportClient::find($client->id))->not->toBeNull();
 });
+
+test('clicking the sorted column reverses the order, another column sorts ascending', function (): void {
+    $community = newCommunity();
+    actingAsAdmin($community);
+
+    Livewire::test(ListApiClients::class, ['realm' => $community])
+        ->call('sortBy', 'name')
+        ->assertSet('sortDirection', 'desc')
+        ->call('sortBy', 'revoked')
+        ->assertSet('sortField', 'revoked')
+        ->assertSet('sortDirection', 'asc');
+});
+
+test('revoking a client also revokes its tokens', function (): void {
+    $community = newCommunity();
+    $client = makeApiClient($community->getShortCode(), 'Wiki');
+    $token = $client->tokens()->create(['id' => 'api-token', 'scopes' => [], 'revoked' => false, 'expires_at' => now()->addHour()]);
+    actingAsAdmin($community);
+
+    Livewire::test(ListApiClients::class, ['realm' => $community])
+        ->call('revokePrepare', $client->id)
+        ->call('revokeCommit');
+
+    expect($token->fresh()->revoked)->toBeTrue();
+});

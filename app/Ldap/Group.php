@@ -36,13 +36,6 @@ class Group extends \LdapRecord\Models\OpenLDAP\Group
         return "ou=Groups,ou=$uid,ou=Communities,".config('ldap.connections.default.base_dn');
     }
 
-    public function setDnFrom(string $uid, string $cn): static
-    {
-        $dn = self::dnFrom($uid, $cn);
-
-        return parent::setDn($dn);
-    }
-
     /** @param Builder<Group> $query */
     public function scopeFromCommunity(Builder $query, string $uid): void
     {
@@ -53,11 +46,6 @@ class Group extends \LdapRecord\Models\OpenLDAP\Group
     public function members(): HasManyIn
     {
         return $this->hasManyIn([Role::class, User::class], 'uniquemember')->using($this, 'uniquemember');
-    }
-
-    public function roles(): HasManyIn
-    {
-        return $this->hasManyIn([Role::class], 'uniquemember')->using($this, 'uniquemember');
     }
 
     public function users(): HasManyIn

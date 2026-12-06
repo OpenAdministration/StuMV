@@ -15,6 +15,7 @@ use App\Support\LdapPassword;
 use App\Support\Totp;
 use App\Support\TwoFactorEnforcement;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Passport\ClientRepository;
 use Livewire\Livewire;
@@ -317,6 +318,56 @@ describe('profile page', function (): void {
     });
 });
 
+describe('profile page edge cases', function (): void {
+    test('cancelling the setup forgets the pending secret', function (): void {
+        $community = newCommunity();
+        setTwoFactorMode($community, TwoFactorMode::Optional);
+        $user = memberWithPassword($community);
+        $this->actingAs($user);
+        $key = 'two_factor_pending_secret.'.$community->getShortCode().'.'.$user->username;
+
+        Livewire::test(TwoFactor::class, ['realm' => $community, 'username' => $user->username])
+            ->call('startEnrollment')
+            ->set('password', 'typed')
+            ->call('cancelEnrollment')
+            ->assertSet('password', '');
+
+        expect(session()->has($key))->toBeFalse();
+    });
+
+    test('disabling needs the current code', function (): void {
+        $community = newCommunity();
+        setTwoFactorMode($community, TwoFactorMode::Optional);
+        [$user] = enrolledMember($community);
+        $this->actingAs($user);
+
+        Livewire::test(TwoFactor::class, ['realm' => $community, 'username' => $user->username])
+            ->set('password', TWO_FACTOR_PASSWORD)
+            ->set('code', '000000')
+            ->call('disable')
+            ->assertHasErrors('code');
+
+        expect($user->ldap()->hasTotp())->toBeTrue();
+    });
+
+    test('resetting an account without address or database row needs no mail and no logout', function (): void {
+        Notification::fake();
+        $community = newCommunity();
+        $ldap = TestLdap::makeUser(community: $community);
+        $ldap->setAttribute('mail', []);
+        $ldap->save();
+        $ldap->enableTotp(Totp::generateSecret());
+        actingAsAdmin($community);
+
+        Livewire::test(TwoFactor::class, ['realm' => $community, 'username' => $ldap->getFirstAttribute('uid')])
+            ->call('resetForPerson')
+            ->assertHasNoErrors();
+
+        expect($ldap->fresh()->hasTotp())->toBeFalse();
+        Notification::assertNothingSent();
+    });
+});
+
 test('admins see in the member list who has set it up', function (): void {
     $community = newCommunity();
     setTwoFactorMode($community, TwoFactorMode::Optional);
@@ -351,4 +402,21 @@ test('a realm admin sets the two-factor mode', function (): void {
         ->set('two_factor_mode', 'nonsense')
         ->call('save')
         ->assertHasErrors('two_factor_mode');
+});
+
+test('setting up a token ends the person\'s other sessions', function (): void {
+    Notification::fake();
+    $community = newCommunity();
+    setTwoFactorMode($community, TwoFactorMode::Optional);
+    $user = memberWithPassword($community);
+    $this->actingAs($user);
+    writeTestSession('other-device-session', ['_token' => 'x']);
+    DB::table('sessions')->where('id', 'other-device-session')->update(['user_id' => $user->id]);
+    $realm = $community->getShortCode();
+
+    $component = Livewire::test(TwoFactor::class, ['realm' => $community, 'username' => $user->username])->call('startEnrollment');
+    $secret = Crypt::decryptString(session('two_factor_pending_secret.'.$realm.'.'.$user->username));
+    $component->set('password', TWO_FACTOR_PASSWORD)->set('code', Totp::code($secret))->call('confirmEnrollment')->assertHasNoErrors();
+
+    expect(DB::table('sessions')->where('id', 'other-device-session')->exists())->toBeFalse();
 });

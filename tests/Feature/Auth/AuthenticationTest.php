@@ -1,6 +1,10 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
+use LdapRecord\LdapRecordException;
+use Tests\Support\TestLdap;
 
 uses(RefreshDatabase::class);
 
@@ -79,4 +83,40 @@ test('the realm-less logout confirmation page defaults its redirect to that user
         urlencode(route('realm.login', ['realm' => $community->getShortCode()])),
         false,
     );
+});
+
+test('after five failed attempts further logins are throttled', function (): void {
+    $community = newCommunity();
+    $user = TestLdap::member($community);
+    $attempt = fn () => $this->post(route('realm.login', $community), ['uid' => $user->username, 'password' => 'wrong-password']);
+
+    foreach (range(1, 5) as $ignored) {
+        $attempt()->assertSessionHasErrors(['uid' => __('auth.failed')]);
+    }
+
+    $attempt()->assertSessionHasErrors('uid');
+    expect(session('errors')->first('uid'))->toStartWith(Str::before(__('auth.throttle'), ':seconds'));
+});
+
+test('picking a realm leads to its login page, and logged-in users skip both pages', function (): void {
+    $community = newCommunity();
+
+    $this->post('/login', ['realm' => $community->getShortCode()])
+        ->assertRedirect(route('realm.login', ['realm' => $community->getShortCode()]));
+    $this->post('/login')->assertSessionHasErrors('realm');
+
+    actingAsMember($community);
+    $this->get('/login')->assertRedirect();
+    $this->get(route('realm.login', ['realm' => $community->getShortCode()]))->assertRedirect();
+});
+
+test('an LDAP error during login counts as a failed attempt', function (): void {
+    $community = newCommunity();
+    $auth = Mockery::mock(resolve('auth'));
+    $auth->shouldReceive('attempt')->andThrow(new LdapRecordException('TLS error'));
+    app()->instance('auth', $auth);
+    Auth::swap($auth);
+
+    $this->post('/'.$community->getShortCode().'/login', ['uid' => 'someone', 'password' => 'whatever'])
+        ->assertSessionHasErrors('uid');
 });

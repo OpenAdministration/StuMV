@@ -163,3 +163,25 @@ test('an unknown username is rejected with a validation error, not a crash', fun
         ->where('username', $ghostUsername)
         ->count())->toBe(0);
 });
+
+test('a role short name that already exists in the committee is rejected', function (): void {
+    $community = newCommunity();
+    TestLdap::makeRole(TestLdap::makeCommittee($community, 'fsr'), 'kasse');
+    actingAsModerator($community);
+
+    Livewire::test(NewRole::class, ['realm' => $community, 'ou' => 'fsr'])
+        ->set('cn', 'kasse')
+        ->set('description', 'Kassenwart')
+        ->call('save')
+        ->assertHasErrors('cn');
+});
+
+test('the add-member form for an unknown role falls back to its cn', function (): void {
+    $community = newCommunity();
+    TestLdap::makeCommittee($community, 'fsr');
+    actingAsModerator($community);
+
+    Livewire::test(AddUserToRole::class, ['realm' => $community, 'ou' => 'fsr', 'cn' => 'geist'])
+        ->assertOk()
+        ->assertSee('geist');
+});

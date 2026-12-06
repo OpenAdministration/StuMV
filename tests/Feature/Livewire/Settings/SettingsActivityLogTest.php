@@ -104,3 +104,15 @@ test('export templates are logged when created, changed and deleted', function (
         ->and($logs[1]->details)->toBe(['subject' => ['old' => null, 'new' => 'Tätigkeitsnachweis']])
         ->and($logs[2]->details['subject'])->toBe('Tätigkeitsnachweis');
 });
+
+test('a cover letter needs a body, an empty editor does not count', function (): void {
+    $community = newCommunity();
+    actingAsAdmin($community);
+
+    Livewire::test(EditMembershipExportTemplate::class, ['realm' => $community])
+        ->set('name', 'Nachweis')
+        ->set('withLetter', true)
+        ->set('letterBody', '<p></p>')
+        ->call('save')
+        ->assertHasErrors('letterBody');
+});

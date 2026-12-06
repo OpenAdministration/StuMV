@@ -771,3 +771,18 @@ test('a userinfo response whose sub does not match the id_token is rejected', fu
 
     $this->assertGuest();
 });
+
+test('an id_token without an issuer is rejected', function (): void {
+    $community = newCommunity();
+    $existingUser = TestLdap::member($community);
+    $provider = makeIdentityProvider($community->getShortCode());
+    $userinfo = ['sub' => 'external-123', 'email' => $existingUser->email];
+
+    $login = startIdentityProviderLogin($community->getShortCode(), $provider);
+    $claims = validIdTokenClaims($provider, $login['nonce'], $userinfo['sub']);
+    unset($claims['iss']);
+    $callbackUrl = identityProviderCallbackUrl($community->getShortCode(), $provider, $login, $userinfo, signIdToken($login['privateKey'], $claims));
+
+    $this->get($callbackUrl)->assertStatus(400);
+    $this->assertGuest();
+});

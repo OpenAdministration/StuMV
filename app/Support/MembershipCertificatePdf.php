@@ -751,7 +751,7 @@ final class MembershipCertificatePdf
 
     private function webpToPng(string $raw): string
     {
-        $image = imagecreatefromstring($raw);
+        $image = @imagecreatefromstring($raw);
         if ($image === false) {
             throw new \RuntimeException('Unreadable logo');
         }

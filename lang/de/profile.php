@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'activity' => 'Tätigkeit',
     'activities' => 'Tätigkeiten',
     'comment' => 'Bemerkung',
     'committee' => 'Gremium',
@@ -41,7 +40,6 @@ return [
     'export_memberships_select_all' => 'Alle auswählen',
     'export_memberships_title' => 'Tätigkeits-Bescheinigungen',
     'from' => 'von',
-    'in' => 'in',
     'memberships' => 'Mitgliedschaften',
     'no_memberships_found' => 'Für dieses Profil gibt es keine Mitgliedschaften',
     'note_profile_pictures_public' => 'Profilbilder sind öffentlich zugänglich! Durch das Hochladen eines Bildes stimmst du der Veröffentlichung zu.',

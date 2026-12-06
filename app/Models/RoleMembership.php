@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
 
@@ -44,12 +43,6 @@ class RoleMembership extends Model
     {
         static::saved(fn (RoleMembership $m) => LdapSyncState::forget((string) $m->realm));
         static::deleted(fn (RoleMembership $m) => LdapSyncState::forget((string) $m->realm));
-    }
-
-    /** @return BelongsTo<RealmIdentityProvider, $this> */
-    public function identityProvider(): BelongsTo
-    {
-        return $this->belongsTo(RealmIdentityProvider::class, 'identity_provider_id');
     }
 
     public function isActive(): bool

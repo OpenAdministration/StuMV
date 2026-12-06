@@ -70,13 +70,14 @@ class SyncLists extends Command
                 $this->warn("  |   |-> {$message}");
             }
 
+            // No roster was fetched for it, as in SyncPeopleToMailmanLists.
+            if ($mapping->groupDns('member') === []) {
+                $this->warn('  |-> no member group assigned, skipping');
+
+                continue;
+            }
+
             foreach ($plans[$mapping->id] ?? [] as $role => $plan) {
-                if ($role === 'member' && $mapping->groupDns('member') === []) {
-                    $this->warn('  |-> member: no member group assigned, skipping');
-
-                    continue;
-                }
-
                 if ($plan['missing_groups'] !== []) {
                     $this->warn("  |-> {$role}: group no longer exists, skipping: ".implode(', ', $plan['missing_groups']));
 

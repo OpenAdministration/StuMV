@@ -16,18 +16,15 @@ class Authenticate extends Middleware
      * (auth runs before SubstituteBindings, see $middlewarePriority) is still the
      * raw uid string rather than the resolved Community model.
      *
+     * JSON requests never get here, the parent answers them with a 401.
+     *
      * @param  Request  $request
-     * @return string|null
      */
     #[\Override]
-    protected function redirectTo($request)
+    protected function redirectTo($request): string
     {
-        if (! $request->expectsJson()) {
-            $realm = $request->route('realm');
+        $realm = $request->route('realm');
 
-            return Community::loginUrlFor($realm instanceof Community ? $realm->getShortCode() : $realm);
-        }
-
-        return null;
+        return Community::loginUrlFor($realm instanceof Community ? $realm->getShortCode() : $realm);
     }
 }

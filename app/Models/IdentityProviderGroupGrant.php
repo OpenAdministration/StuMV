@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Records that App\Support\IdentityProviderGroupSync itself attached a user
@@ -19,11 +18,4 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'username',
     'group_dn',
 ])]
-class IdentityProviderGroupGrant extends Model
-{
-    /** @return BelongsTo<RealmIdentityProvider, $this> */
-    public function provider(): BelongsTo
-    {
-        return $this->belongsTo(RealmIdentityProvider::class, 'provider_id');
-    }
-}
+class IdentityProviderGroupGrant extends Model {}

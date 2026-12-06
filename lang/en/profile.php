@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'activity' => 'Activity',
     'activities' => 'Activities',
     'comment' => 'Comment',
     'committee' => 'Committee',
@@ -41,7 +40,6 @@ return [
     'export_memberships_select_all' => 'Select all',
     'export_memberships_title' => 'Activity certificates',
     'from' => 'from',
-    'in' => 'in',
     'memberships' => 'Memberships',
     'no_memberships_found' => 'There are no memberships for this profile',
     'note_profile_pictures_public' => 'Profile pictures are publicly accessible! By uploading a picture, you agree to its publication.',

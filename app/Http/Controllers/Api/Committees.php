@@ -20,7 +20,7 @@ class Committees extends Controller
 
     public function fromCommunity(Request $request, string $community_uid): JsonResponse
     {
-        $committees = $this->prepareData(fn (string $dn): bool => str_contains($dn, "ou=Committees,ou=$community_uid"));
+        $committees = $this->prepareData(fn (string $dn): bool => str_contains($dn, ",ou=Committees,ou=$community_uid,ou=Communities,"));
 
         return response()->json($committees);
     }

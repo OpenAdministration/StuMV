@@ -63,10 +63,9 @@ class EditOidcClientLogo extends Component
         // App\Livewire\Settings\EditRealmBranding::updatedLogo()).
         $this->validateOnly('logo');
         $this->authorizeAdmin();
+        // the 'file' rule above already rejected anything else
+        /** @var TemporaryUploadedFile $logo */
         $logo = $this->logo;
-        if (! $logo instanceof TemporaryUploadedFile) {
-            return;
-        }
 
         $client = $this->client();
         $this->deleteOidcClientLogo($client->logo_id);

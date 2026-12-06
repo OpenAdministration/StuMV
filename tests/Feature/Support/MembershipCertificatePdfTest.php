@@ -178,3 +178,75 @@ test('a rule in the letter text is drawn as an artifact', function (): void {
     expect($artifacts($with))->toBe($artifacts($without) + 1)
         ->and(substr_count($with, '/S /P'))->toBe(substr_count($without, '/S /P'));
 });
+
+describe('raster and fallback logos', function (): void {
+    beforeEach(fn () => Storage::fake('public'));
+
+    $render = fn (string $path): string => (new MembershipCertificatePdf)->render('Tätigkeiten', 'Max Mustermann', null, [], new CoverLetter('Studierendenrat', null, 'Landtag', '<p>Text</p>', logoPath: $path));
+
+    test('png and webp logos are embedded as images', function (string $file) use ($render): void {
+        $image = imagecreatetruecolor(40, 20);
+        ob_start();
+        str_ends_with($file, '.webp') ? imagewebp($image) : imagepng($image);
+        Storage::disk('public')->put($file, (string) ob_get_clean());
+
+        expect($render($file))->toContain('/Subtype /Image');
+    })->with(['logo.png', 'logo.webp']);
+
+    test('an svg the library cannot paint is rasterized', function () use ($render): void {
+        Storage::disk('public')->put('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><text x="10" y="50" font-size="40">AB</text></svg>');
+
+        expect($render('logo.svg'))->toContain('/Subtype /Image');
+    });
+
+    test('an svg the vector path cannot take falls back to rasterizing', function (string $svg) use ($render): void {
+        Storage::disk('public')->put('logo.svg', $svg);
+
+        expect($render('logo.svg'))->toStartWith('%PDF-');
+    })->with([
+        'malformed xml' => ['<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><g></svg>'],
+        'no size' => ['<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10"/></svg>'],
+    ]);
+
+    test('an unreadable or missing logo is left out', function (string $file, ?string $content) use ($render): void {
+        if ($content !== null) {
+            Storage::disk('public')->put($file, $content);
+        }
+
+        expect($render($file))->not->toContain('/Subtype /Image');
+    })->with([
+        'garbage png' => ['logo.png', 'not an image'],
+        'garbage webp' => ['logo.webp', 'not an image'],
+        'missing file' => ['missing.png', null],
+    ]);
+});
+
+test('a signature that no longer fits moves to the next page', function (): void {
+    $render = fn (string $tail): string => (new MembershipCertificatePdf)->render('Tätigkeiten', 'Max Mustermann', null, [], new CoverLetter('Studierendenrat', null, 'Landtag', str_repeat('<p>Zeile</p>', 17).$tail));
+    $pages = function (string $pdf): int {
+        preg_match('#/Type /Pages .*?/Count (\d+)#s', $pdf, $count);
+
+        return (int) $count[1];
+    };
+
+    expect($pages($render('<p>[signature;name=Helen Würflein]</p>')))->toBe($pages($render('<p>Helen Würflein</p>')) + 1);
+});
+
+test('a committee heading never stays alone at the bottom of a page', function (): void {
+    $memberships = array_merge(...array_map(
+        fn (int $i): array => array_map(fn (int $r): array => fakeMembership('Rolle '.$r, 'Gremium '.$i), range(1, 3)),
+        range(1, 15),
+    ));
+
+    $pdf = (new MembershipCertificatePdf)->render('Tätigkeiten', 'Max Mustermann', null, $memberships);
+
+    preg_match('#/Type /Pages .*?/Count (\d+)#s', $pdf, $pages);
+    expect((int) $pages[1])->toBeGreaterThan(1)
+        ->and(substr_count($pdf, '/S /H2'))->toBe(15);
+});
+
+test('a role without a name still gets its row', function (): void {
+    $pdf = (new MembershipCertificatePdf)->render('Tätigkeiten', 'Max Mustermann', null, [fakeMembership('', 'Gremium')]);
+
+    expect($pdf)->toStartWith('%PDF-');
+});

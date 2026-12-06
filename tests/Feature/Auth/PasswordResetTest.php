@@ -47,3 +47,11 @@ test('requesting a reset link for an unknown email does not send a notification'
 
     Notification::assertNothingSent();
 });
+
+test('the reset password form can be rendered', function (): void {
+    $community = newCommunity();
+
+    $this->get(route('password.reset', ['realm' => $community->getShortCode(), 'token' => 'some-token']))
+        ->assertOk()
+        ->assertSee('some-token');
+});

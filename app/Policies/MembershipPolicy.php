@@ -9,12 +9,6 @@ use App\Models\User;
 
 class MembershipPolicy
 {
-    public function create(User $user, Committee $committee, Community $community): bool
-    {
-        return // add committee mods
-            $user->can('moderator', [$committee, $community]);
-    }
-
     public function edit(User $user, RoleMembership $membership, Committee $committee, Community $community): bool
     {
         return $this->belongsToCommittee($membership, $committee)
@@ -31,12 +25,6 @@ class MembershipPolicy
     {
         return $this->belongsToCommittee($membership, $committee)
             && $user->can('moderator', [$committee, $community]);
-    }
-
-    public function view(User $user, RoleMembership $membership, Committee $committee, Community $community): bool
-    {
-        return $this->belongsToCommittee($membership, $committee)
-            && ($user->can('member', [$committee, $community]) || $user->can('superadmin'));
     }
 
     /**

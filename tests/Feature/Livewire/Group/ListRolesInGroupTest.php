@@ -258,3 +258,19 @@ test('the role list is paginated to 10 per page', function (): void {
 
     expect(substr_count($component->html(), 'Role role'))->toBe(1);
 });
+
+test('a link to a role that no longer exists is not listed', function (): void {
+    $community = newCommunity();
+    $group = TestLdap::makeGroup($community, 'newsletter');
+    $committee = TestLdap::makeCommittee($community, 'fsr');
+    TestLdap::makeRole($committee, 'kasse');
+    GroupMembership::create(['group_dn' => $group->getDn(), 'role_dn' => 'cn=kasse,'.$committee->getDn()]);
+    GroupMembership::create(['group_dn' => $group->getDn(), 'role_dn' => 'cn=gone,'.$committee->getDn()]);
+    actingAsAdmin($community);
+
+    $rows = Livewire::test(ListRolesInGroup::class, ['realm' => $community, 'cn' => 'newsletter'])
+        ->call('loadRoles')
+        ->viewData('rows');
+
+    expect($rows->total())->toBe(1);
+});

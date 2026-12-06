@@ -19,7 +19,6 @@ return [
     'roles_title' => 'Rollen in :name',
     'roles_heading' => 'Rollen des Gremiums :name',
     'roles_explanation' => 'Hier findest du alle Rollen des Gremiums. Einem Gremium können Nutzer:innen durch eine:n Moderator:in über Rollen zugeordnet werden. Das Löschen und Bearbeiten von Rollen ist nur Moderator:innen möglich.',
-    'manage_roles' => 'Rollen verwalten',
     'link_roles' => 'Rollen',
     'link_edit' => 'Bearbeiten',
     'list.headline' => 'Gremien',

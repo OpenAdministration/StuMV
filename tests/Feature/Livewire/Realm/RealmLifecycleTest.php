@@ -233,7 +233,7 @@ test('deleting a realm also purges its DB-side data', function (): void {
         'username' => $member->username,
         'from' => today()->subMonth(),
     ]);
-    GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
     $invitation = Invitation::create(['realm' => $uid, 'email' => 'invited@example.test', 'expires_at' => now()->addDays(7)]);
     UserAdditionalEmail::create(['username' => $member->username, 'realm' => $uid, 'address' => 'alias@example.test']);
 

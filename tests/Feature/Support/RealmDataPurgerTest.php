@@ -51,7 +51,7 @@ test('purging a realm removes every DB row and file scoped to it', function (): 
         'username' => $member->username,
         'from' => today()->subMonth(),
     ]);
-    GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
     MailmanDomainRealm::create(['mail_host' => 'lists.example.org', 'realm' => $uid]);
 
     Storage::disk('public')->put('avatars/pic.webp', 'fake-avatar');
@@ -110,7 +110,7 @@ test('purging a realm removes every DB row and file scoped to it', function (): 
         'username' => $otherMember->username,
         'from' => today()->subMonth(),
     ]);
-    GroupMailmanList::createForGroups(['realm' => $otherUid, 'mailman_list_id' => 'other.lists.example.org'], [$otherGroup->getDn()]);
+    makeMailmanList(['realm' => $otherUid, 'mailman_list_id' => 'other.lists.example.org'], [$otherGroup->getDn()]);
     MailmanDomainRealm::create(['mail_host' => 'lists.example.org', 'realm' => $otherUid]);
     deletionMark($otherUid, $otherMember->username);
 

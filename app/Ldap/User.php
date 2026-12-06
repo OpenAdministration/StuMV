@@ -37,11 +37,6 @@ class User extends \LdapRecord\Models\OpenLDAP\User
         return self::findByUsername($username) ?? abort(404);
     }
 
-    public static function findByEmail(string $email): ?static
-    {
-        return self::query()->where('mail', '=', $email)->first();
-    }
-
     /**
      * "mail" is multi-valued in inetOrgPerson. The first value is this
      * account's primary address - the immutable one everything outside
@@ -74,24 +69,6 @@ class User extends \LdapRecord\Models\OpenLDAP\User
         }
 
         $this->setAttribute('mail', [...$values, $address]);
-    }
-
-    /**
-     * Removes an additional address. The primary is never touched - it stays
-     * in first position even if it is passed in here.
-     */
-    public function removeAdditionalEmail(string $address): void
-    {
-        $values = $this->emailValues();
-        $primary = array_shift($values);
-
-        if ($primary === null) {
-            return;
-        }
-
-        $remaining = array_values(array_filter($values, fn (string $value): bool => $value !== $address));
-
-        $this->setAttribute('mail', [$primary, ...$remaining]);
     }
 
     /** @return array<int, string> */
@@ -237,21 +214,5 @@ class User extends \LdapRecord\Models\OpenLDAP\User
     public function isSuperAdmin(): bool
     {
         return Community::membershipFor($this) === Community::ADMIN_REALM_UID;
-    }
-
-    public function adminOf(): HasMany
-    {
-        $hm = $this->hasMany(Group::class, 'uniqueMember');
-        $hm->getQuery()->where('cn', '=', 'admins');
-
-        return $hm;
-    }
-
-    public function moderatorOf(): HasMany
-    {
-        $hm = $this->hasMany(Group::class, 'uniqueMember');
-        $hm->getQuery()->where('cn', '=', 'moderators');
-
-        return $hm;
     }
 }

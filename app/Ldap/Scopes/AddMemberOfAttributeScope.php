@@ -15,8 +15,7 @@ class AddMemberOfAttributeScope implements Scope
      */
     public function apply(Builder $query, Model $model): void
     {
-        empty($query->columns)
-            ? $query->addSelect(['*', 'memberOf'])
-            : $query->addSelect('memberOf');
+        // LdapRecord preselects '*', so an explicit select() stays narrow
+        $query->addSelect('memberOf');
     }
 }

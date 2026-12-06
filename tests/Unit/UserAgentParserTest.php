@@ -52,3 +52,9 @@ test('an empty or missing user agent yields null', function (): void {
 test('an unrecognized user agent still returns a fallback label instead of erroring', function (): void {
     expect(UserAgentParser::describe('some-bot/1.0'))->toBe('Unknown browser');
 });
+
+test('older Windows NT versions get their marketing names', function (string $nt, string $name): void {
+    $ua = "Mozilla/5.0 (Windows NT {$nt}; Win64; x64; rv:115.0) Gecko/20100101 Firefox/115.0";
+
+    expect(UserAgentParser::describe($ua))->toBe("Firefox 115.0 ({$name})");
+})->with([['6.3', 'Windows 8.1'], ['6.2', 'Windows 8'], ['6.1', 'Windows 7']]);

@@ -282,3 +282,22 @@ test('the admin realm has no invitation-acceptance form', function (): void {
 
     $this->get($url)->assertNotFound();
 });
+
+test('an LDAP failure while accepting is shown and leaves the invitation open', function (): void {
+    $community = newCommunity();
+    $email = $this->username.'@example.test';
+    $invitation = Invitation::create(['realm' => $community->getShortCode(), 'email' => $email, 'expires_at' => now()->addDays(7)]);
+    failLdapWrites(LdapUser::class);
+
+    Livewire::test('accept-invitation', ['realm' => $community, 'invitation' => $invitation, 'hash' => sha1($email)])
+        ->set('first_name', 'Invited')
+        ->set('last_name', 'Person')
+        ->set('username', $this->username)
+        ->set('password', $this->password)
+        ->set('password_confirmation', $this->password)
+        ->call('save')
+        ->assertHasErrors('username')
+        ->assertNoRedirect();
+
+    expect($invitation->fresh()->accepted_at)->toBeNull();
+});

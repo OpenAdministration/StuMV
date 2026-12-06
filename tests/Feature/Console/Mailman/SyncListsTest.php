@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\GroupMailmanList;
 use App\Models\GroupMembership;
 use App\Models\RoleMembership;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -30,7 +29,7 @@ test('mailman:sync-lists subscribes an active member missing from the Mailman ro
         'username' => $member->username,
         'from' => today()->subMonth(),
     ]);
-    GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
 
     Http::fake([
         'mailman.test/3.1/lists/newsletter.lists.example.org/roster/member' => Http::response(['entries' => []]),
@@ -49,7 +48,7 @@ test('mailman:sync-lists unsubscribes a Mailman member no longer active in the D
     $community = newCommunity();
     $uid = $community->getShortCode();
     $group = TestLdap::makeGroup($community, 'newsletter');
-    GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
 
     Http::fake([
         'mailman.test/3.1/lists/newsletter.lists.example.org/roster/member' => Http::response([
@@ -82,7 +81,7 @@ test('mailman:sync-lists leaves an already-correct member untouched', function (
         'username' => $member->username,
         'from' => today()->subMonth(),
     ]);
-    GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
 
     Http::fake([
         'mailman.test/3.1/lists/newsletter.lists.example.org/roster/member' => Http::response([
@@ -116,8 +115,8 @@ test('mailman:sync-lists can be limited to a single mapping via group_dn', funct
     $uid = $community->getShortCode();
     $groupA = TestLdap::makeGroup($community, 'grp-a');
     $groupB = TestLdap::makeGroup($community, 'grp-b');
-    GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'a.lists.example.org'], [$groupA->getDn()]);
-    GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'b.lists.example.org'], [$groupB->getDn()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'a.lists.example.org'], [$groupA->getDn()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'b.lists.example.org'], [$groupB->getDn()]);
 
     Http::fake([
         'mailman.test/3.1/lists/a.lists.example.org/roster/member' => Http::response(['entries' => []]),
@@ -132,8 +131,8 @@ test('mailman:sync-lists can be limited to a single list via --list', function (
     $community = newCommunity();
     $uid = $community->getShortCode();
     $group = TestLdap::makeGroup($community, 'grp-a');
-    GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'a.lists.example.org'], [$group->getDn()]);
-    GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'b.lists.example.org'], [$group->getDn()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'a.lists.example.org'], [$group->getDn()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'b.lists.example.org'], [$group->getDn()]);
 
     Http::fake([
         'mailman.test/3.1/lists/b.lists.example.org/roster/member' => Http::response(['entries' => []]),
@@ -148,7 +147,7 @@ test('mailman:sync-lists can be limited to a single list via --list', function (
 test('mailman:sync-lists leaves a list untouched when its group no longer exists', function (): void {
     $community = newCommunity();
     $uid = $community->getShortCode();
-    GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], ['cn=gone,ou=Groups,ou='.$uid.',ou=Communities,dc=stumv,dc=de']);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], ['cn=gone,ou=Groups,ou='.$uid.',ou=Communities,dc=stumv,dc=de']);
 
     Http::fake();
 
@@ -162,8 +161,8 @@ test('mailman:sync-lists can be limited to a single realm, leaving other realms 
     $communityB = newCommunity();
     $groupA = TestLdap::makeGroup($communityA, 'grp-a');
     $groupB = TestLdap::makeGroup($communityB, 'grp-b');
-    GroupMailmanList::createForGroups(['realm' => $communityA->getShortCode(), 'mailman_list_id' => 'a.lists.example.org'], [$groupA->getDn()]);
-    GroupMailmanList::createForGroups(['realm' => $communityB->getShortCode(), 'mailman_list_id' => 'b.lists.example.org'], [$groupB->getDn()]);
+    makeMailmanList(['realm' => $communityA->getShortCode(), 'mailman_list_id' => 'a.lists.example.org'], [$groupA->getDn()]);
+    makeMailmanList(['realm' => $communityB->getShortCode(), 'mailman_list_id' => 'b.lists.example.org'], [$groupB->getDn()]);
 
     Http::fake([
         'mailman.test/3.1/lists/a.lists.example.org/roster/member' => Http::response(['entries' => []]),
@@ -191,7 +190,7 @@ test('mailman:sync-lists logs a failed subscription as an error', function (): v
         'username' => $member->username,
         'from' => today()->subMonth(),
     ]);
-    GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
 
     Http::fake([
         'mailman.test/3.1/lists/newsletter.lists.example.org/roster/member' => Http::response(['entries' => []]),
@@ -207,7 +206,7 @@ test('mailman:sync-lists logs a failed subscription as an error', function (): v
 test('mailman:sync-lists skips a disabled list without asking Mailman', function (): void {
     $community = newCommunity();
     $group = TestLdap::makeGroup($community, 'newsletter');
-    GroupMailmanList::createForGroups(['realm' => $community->getShortCode(), 'mailman_list_id' => 'newsletter.lists.example.org', 'enabled' => false], [$group->getDn()]);
+    makeMailmanList(['realm' => $community->getShortCode(), 'mailman_list_id' => 'newsletter.lists.example.org', 'enabled' => false], [$group->getDn()]);
     Http::fake();
 
     $this->artisan('mailman:sync-lists')
@@ -227,7 +226,7 @@ test('mailman:sync-lists keeps syncing other lists when one roster cannot be fet
     foreach (['broken', 'working'] as $name) {
         $group = TestLdap::makeGroup($community, $name);
         GroupMembership::create(['group_dn' => $group->getDn(), 'role_dn' => $role->getDn()]);
-        GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => "{$name}.lists.example.org"], [$group->getDn()]);
+        makeMailmanList(['realm' => $uid, 'mailman_list_id' => "{$name}.lists.example.org"], [$group->getDn()]);
     }
 
     Http::fake([
@@ -256,11 +255,29 @@ test('mailman:sync-lists warns about a member missing from LDAP', function (): v
     $ghost = TestLdap::member($community);
     RoleMembership::create(['realm' => $uid, 'role_cn' => 'mitglied', 'committee_dn' => $committee->getDn(), 'username' => $ghost->username, 'from' => today()->subMonth()]);
     $ghost->ldap()->delete();
-    GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
     Http::fake(['mailman.test/3.1/lists/newsletter.lists.example.org/roster/member' => Http::response(['entries' => []])]);
 
     $this->artisan('mailman:sync-lists')
         ->expectsOutputToContain("Unknown LDAP user: {$ghost->username}")
+        ->assertExitCode(0);
+});
+
+test('mailman:sync-lists warns about a member without a mail address', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    $committee = TestLdap::makeCommittee($community, 'fsr');
+    $role = TestLdap::makeRole($committee, 'mitglied');
+    $group = TestLdap::makeGroup($community, 'newsletter');
+    GroupMembership::create(['group_dn' => $group->getDn(), 'role_dn' => $role->getDn()]);
+    $member = TestLdap::member($community);
+    RoleMembership::create(['realm' => $uid, 'role_cn' => 'mitglied', 'committee_dn' => $committee->getDn(), 'username' => $member->username, 'from' => today()->subMonth()]);
+    $member->ldap()->removeAttribute('mail');
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
+    Http::fake(['mailman.test/3.1/lists/newsletter.lists.example.org/roster/member' => Http::response(['entries' => []])]);
+
+    $this->artisan('mailman:sync-lists')
+        ->expectsOutputToContain("No mail attribute for: {$member->username}")
         ->assertExitCode(0);
 });
 
@@ -278,7 +295,7 @@ test('mailman:sync-lists syncs moderators from the moderator groups', function (
     GroupMembership::create(['group_dn' => $board->getDn(), 'role_dn' => $boardRole->getDn()]);
     RoleMembership::create(['realm' => $uid, 'role_cn' => 'mitglied', 'committee_dn' => $committee->getDn(), 'username' => $member->username, 'from' => today()->subMonth()]);
     RoleMembership::create(['realm' => $uid, 'role_cn' => 'vorstand', 'committee_dn' => $committee->getDn(), 'username' => $moderator->username, 'from' => today()->subMonth()]);
-    GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$members->getDn()], [$board->getDn()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$members->getDn()], [$board->getDn()]);
     $memberMail = $member->ldap()->getFirstAttribute('mail');
     $moderatorMail = $moderator->ldap()->getFirstAttribute('mail');
 
@@ -302,10 +319,62 @@ test('mailman:sync-lists leaves moderators alone when no moderator group is assi
     $community = newCommunity();
     $uid = $community->getShortCode();
     $group = TestLdap::makeGroup($community, 'newsletter');
-    GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
     Http::fake(['mailman.test/3.1/lists/newsletter.lists.example.org/roster/member' => Http::response(['entries' => []])]);
 
     $this->artisan('mailman:sync-lists')->assertExitCode(0);
 
     Http::assertNotSent(fn ($request): bool => str_contains($request->url(), 'roster/moderator'));
+});
+
+test('mailman:sync-lists skips a list that only has moderator groups', function (): void {
+    $community = newCommunity();
+    $board = TestLdap::makeGroup($community, 'board');
+    makeMailmanList(['realm' => $community->getShortCode(), 'mailman_list_id' => 'newsletter.lists.example.org'], [], [$board->getDn()]);
+    Http::fake(['mailman.test/3.1/lists/newsletter.lists.example.org/roster/*' => Http::response(['entries' => []])]);
+
+    $this->artisan('mailman:sync-lists')
+        ->expectsOutputToContain('no member group assigned, skipping')
+        ->assertExitCode(0);
+
+    Http::assertNothingSent();
+});
+
+test('mailman:sync-lists reports a failed unsubscription', function (): void {
+    $community = newCommunity();
+    $group = TestLdap::makeGroup($community, 'newsletter');
+    makeMailmanList(['realm' => $community->getShortCode(), 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
+    Http::fake([
+        'mailman.test/3.1/lists/newsletter.lists.example.org/roster/member' => Http::response(['entries' => [['email' => 'stale@example.com', 'self_link' => 'http://mailman.test/3.1/members/42']]]),
+        'mailman.test/3.1/members/42' => Http::response('', 500),
+    ]);
+
+    $this->artisan('mailman:sync-lists')
+        ->expectsOutputToContain('Failed to remove stale@example.com')
+        ->assertExitCode(1);
+});
+
+test('mailman:sync-lists reports failed moderator changes', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    $committee = TestLdap::makeCommittee($community, 'fsr');
+    $boardRole = TestLdap::makeRole($committee, 'vorstand');
+    $moderator = TestLdap::member($community);
+    $members = TestLdap::makeGroup($community, 'newsletter');
+    $board = TestLdap::makeGroup($community, 'board');
+    GroupMembership::create(['group_dn' => $board->getDn(), 'role_dn' => $boardRole->getDn()]);
+    RoleMembership::create(['realm' => $uid, 'role_cn' => 'vorstand', 'committee_dn' => $committee->getDn(), 'username' => $moderator->username, 'from' => today()->subMonth()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$members->getDn()], [$board->getDn()]);
+
+    Http::fake([
+        'mailman.test/3.1/lists/newsletter.lists.example.org/roster/member' => Http::response(['entries' => []]),
+        'mailman.test/3.1/lists/newsletter.lists.example.org/roster/moderator' => Http::response(['entries' => [['email' => 'old-mod@example.org', 'self_link' => 'http://mailman.test/3.1/members/2']]]),
+        'mailman.test/3.1/members' => Http::response('', 400),
+        'mailman.test/3.1/members/2' => Http::response('', 500),
+    ]);
+
+    $this->artisan('mailman:sync-lists')
+        ->expectsOutputToContain('Failed to add moderator '.$moderator->ldap()->getFirstAttribute('mail'))
+        ->expectsOutputToContain('Failed to remove moderator old-mod@example.org')
+        ->assertExitCode(1);
 });

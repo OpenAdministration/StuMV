@@ -119,3 +119,19 @@ test('the mark of an account deleted from LDAP is removed', function (): void {
 
     expect(AccountDeletionMark::count())->toBe(0);
 });
+
+test('an unknown realm fails', function (): void {
+    $this->artisan('app:mark-inactive-accounts', ['realm' => 'does-not-exist'])
+        ->expectsOutputToContain('Unknown realm: does-not-exist')
+        ->assertExitCode(1);
+});
+
+test('without a realm every realm is checked', function (): void {
+    $community = newCommunity();
+    TestLdap::makeUser(community: $community);
+    $this->travel(400)->days();
+
+    $this->artisan('app:mark-inactive-accounts', ['--dry-run' => true])->assertExitCode(0);
+
+    expect(AccountDeletionMark::count())->toBe(0);
+});

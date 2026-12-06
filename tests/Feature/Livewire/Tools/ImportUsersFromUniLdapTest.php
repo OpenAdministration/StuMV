@@ -1,10 +1,14 @@
 <?php
 
+use App\Ldap\User as LdapUser;
 use App\Livewire\Tools\ImportUsersFromUniLdap;
+use App\Models\ActivityLog;
+use App\Models\User as DbUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use LdapRecord\Connection;
 use LdapRecord\Container;
 use Livewire\Livewire;
+use Tests\Support\TestLdap;
 
 uses(RefreshDatabase::class);
 
@@ -19,6 +23,8 @@ beforeEach(function (): void {
     Container::addConnection(new Connection([
         'hosts' => config('ldap.connections.default.hosts'),
         'port' => config('ldap.connections.default.port'),
+        'username' => config('ldap.connections.default.username'),
+        'password' => config('ldap.connections.default.password'),
         'base_dn' => 'ou=People,dc=stumv,dc=de',
     ]), 'uni');
 });
@@ -77,4 +83,52 @@ test('email and username are lowercased as they are entered', function (): void 
         ->assertSet('email', 'max.mustermann@example.test')
         ->set('username', 'MaxMustermann')
         ->assertSet('username', 'maxmustermann');
+});
+
+test('a single match in the university LDAP prefills the form', function (): void {
+    $uniUser = TestLdap::makeUser('max.muster-mann');
+    $community = newCommunity();
+    actingAsAdmin($community);
+
+    Livewire::test(ImportUsersFromUniLdap::class, ['realm' => $community])
+        ->set('email', $uniUser->getFirstAttribute('mail'))
+        ->call('getUserData')
+        ->assertSet('userNotFound', false)
+        ->assertSet('firstname', 'Test')
+        ->assertSet('lastname', 'User')
+        ->assertSet('username', 'maxmustermann');
+});
+
+test('creating the account writes it to LDAP, provisions a verified database user and resets the form', function (): void {
+    $community = newCommunity();
+    actingAsAdmin($community);
+
+    Livewire::test(ImportUsersFromUniLdap::class, ['realm' => $community])
+        ->set('email', 'erika@uni.example.test')
+        ->set('username', 'erika')
+        ->set('firstname', 'Erika')
+        ->set('lastname', 'Musterfrau')
+        ->call('createUser')
+        ->assertHasNoErrors()
+        ->assertSet('email', '')
+        ->assertSet('username', '');
+
+    $ldapUser = LdapUser::query()->in($community->peopleDn())->where('uid', '=', 'erika')->first();
+    expect($ldapUser?->getFirstAttribute('cn'))->toBe('Erika Musterfrau')
+        ->and(DbUser::where('username', 'erika')->where('realm', $community->getShortCode())->first()?->email_verified_at)->not->toBeNull()
+        ->and(ActivityLog::where('action', 'member.imported')->exists())->toBeTrue();
+});
+
+test('an LDAP error while creating the account is shown on the username', function (): void {
+    $community = newCommunity();
+    TestLdap::makeUser('erika', $community);
+    actingAsAdmin($community);
+
+    Livewire::test(ImportUsersFromUniLdap::class, ['realm' => $community])
+        ->set('email', 'erika.other@uni.example.test')
+        ->set('username', 'erika')
+        ->set('firstname', 'Erika')
+        ->set('lastname', 'Musterfrau')
+        ->call('createUser')
+        ->assertHasErrors(['username']);
 });

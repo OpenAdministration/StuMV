@@ -170,3 +170,19 @@ test('a pending identity-provider login for a different realm cannot be complete
 
     $this->get(route('identity-provider.register', ['realm' => $community->getShortCode()]))->assertNotFound();
 });
+
+test('an LDAP failure while completing registration is shown as an error', function (): void {
+    $community = newCommunity();
+    stashIdentityProviderPending($community->getShortCode(), null, $this->username.'@example.test');
+    failLdapWrites(LdapUser::class);
+
+    Livewire::test(CompleteIdentityProviderRegistration::class, ['realm' => $community])
+        ->set('username', $this->username)
+        ->set('first_name', 'Ada')
+        ->set('last_name', 'Lovelace')
+        ->call('save')
+        ->assertHasErrors('username')
+        ->assertNoRedirect();
+
+    expect(DbUser::where('username', $this->username)->exists())->toBeFalse();
+});

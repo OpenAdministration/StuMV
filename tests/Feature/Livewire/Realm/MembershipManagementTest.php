@@ -9,6 +9,7 @@ use App\Livewire\Realm\NewModerator;
 use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use LdapRecord\Models\OpenLDAP\Group;
 use Livewire\Livewire;
 use Tests\Support\TestLdap;
 
@@ -98,4 +99,42 @@ test('a super admin can add a community member', function (): void {
         ->and(User::where('username', $username)->value('email_verified_at'))->not->toBeNull()
         ->and(ActivityLog::sole()->only(['action', 'subject_id', 'subject_label']))
         ->toBe(['action' => 'member.created', 'subject_id' => $ldapUser->getConvertedGuid(), 'subject_label' => 'New Member']);
+});
+
+test('an LDAP failure while adding an admin or moderator is shown, not thrown', function (): void {
+    $community = newCommunity();
+    $memberDn = TestLdap::member($community)->ldap()->getDn();
+    actingAsAdmin($community);
+    failLdapWrites(Group::class);
+
+    Livewire::test(NewAdmin::class, ['realm' => $community])
+        ->set('dn', [$memberDn])
+        ->call('save')
+        ->assertNoRedirect();
+    Livewire::test(NewModerator::class, ['realm' => $community])
+        ->set('dn', [$memberDn])
+        ->call('save')
+        ->assertHasErrors('dn');
+
+    expect(ActivityLog::count())->toBe(0);
+});
+
+test('an LDAP failure while creating a member is shown as an error', function (): void {
+    $community = newCommunity();
+    $username = 'newmem'.bin2hex(random_bytes(4));
+    $password = 'Aa1!'.bin2hex(random_bytes(8));
+    actingAsSuperAdmin();
+    failLdapWrites(LdapUser::class);
+
+    Livewire::test(NewMember::class, ['realm' => $community])
+        ->set('email', $username.'@example.test')
+        ->set('first_name', 'New')
+        ->set('last_name', 'Member')
+        ->set('username', $username)
+        ->set('password', $password)
+        ->set('password_confirmation', $password)
+        ->call('save')
+        ->assertHasErrors('username');
+
+    expect(LdapUser::findByUsername($username))->toBeNull();
 });

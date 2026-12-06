@@ -36,3 +36,13 @@ test('an unknown realm fails', function (): void {
     $this->artisan('app:provision-database-users', ['community' => 'does-not-exist'])
         ->assertExitCode(1);
 });
+
+test('a row linked to another LDAP entry is relinked, and every realm is checked without an argument', function (): void {
+    $community = newCommunity();
+    $ldapUser = TestLdap::makeUser(null, $community);
+    TestLdap::databaseUser($ldapUser, $community)->forceFill(['uid' => 'stale-guid'])->save();
+
+    $this->artisan('app:provision-database-users', ['--dry-run' => true])
+        ->expectsOutputToContain("{$community->getShortCode()}/{$ldapUser->getFirstAttribute('uid')}: linked to another LDAP entry")
+        ->assertExitCode(0);
+});

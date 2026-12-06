@@ -113,3 +113,14 @@ test('app:rename-role repoints activity log references without logging itself', 
     expect($log->fresh()->details)->toBe(['role' => 'cn=schatzmeister,'.$committee->getDn()])
         ->and(ActivityLog::count())->toBe(1);
 });
+
+test('app:rename-role fails for an unknown community or committee', function (): void {
+    $community = newCommunity();
+
+    $this->artisan('app:rename-role', ['community' => 'does-not-exist', 'committee' => 'fsr', 'role' => 'a', 'new-role' => 'b'])
+        ->expectsOutputToContain('Unknown community: does-not-exist')
+        ->assertExitCode(1);
+    $this->artisan('app:rename-role', ['community' => $community->getShortCode(), 'committee' => 'nowhere', 'role' => 'a', 'new-role' => 'b'])
+        ->expectsOutputToContain('Unknown committee: nowhere')
+        ->assertExitCode(1);
+});

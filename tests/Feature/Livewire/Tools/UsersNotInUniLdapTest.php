@@ -370,3 +370,15 @@ test('results flag accounts that still hold an active role', function (): void {
     expect($results[$active->username]['has_active_role'])->toBeTrue()
         ->and($results[$former->username]['has_active_role'])->toBeFalse();
 });
+
+test('deleting or locking a user asks for confirmation first', function (): void {
+    $community = newCommunity();
+    actingAsAdmin($community);
+
+    Livewire::test(UsersNotInUniLdap::class, ['realm' => $community])
+        ->call('confirmDeleteUser', 'someone')
+        ->assertSet('userToDelete', 'someone')
+        ->call('confirmLockUser', 'someone')
+        ->assertSet('userToLock', 'someone')
+        ->assertDispatched('modal-show');
+});

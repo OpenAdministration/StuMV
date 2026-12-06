@@ -127,3 +127,15 @@ test('resending the verification email dispatches the notification after the res
 
     Notification::assertSentTo($user, VerifyEmail::class);
 });
+
+test('a verified user is sent on from the prompt and the resend action', function (): void {
+    $community = newCommunity();
+    $user = User::factory()->create(['realm' => $community->getShortCode()]);
+    Notification::fake();
+    $home = RouteServiceProvider::home($community->getShortCode());
+
+    $this->actingAs($user)->get(route('verification.notice', ['realm' => $community->getShortCode()]))->assertRedirect($home);
+    $this->actingAs($user)->post(route('verification.send', ['realm' => $community->getShortCode()]))->assertRedirect($home);
+
+    Notification::assertNothingSent();
+});

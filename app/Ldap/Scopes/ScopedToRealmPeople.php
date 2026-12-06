@@ -20,8 +20,8 @@ use LdapRecord\Query\Model\Builder;
  *   2. App\Support\RealmContext - an explicit fallback for guest flows that
  *      resolve their community some other way (e.g. RegisterUser derives it
  *      from the registration email's domain, not a URL segment).
- *   3. The already-authenticated user's own realm - covers re-authentication
- *      flows like confirm-password, which aren't realm-scoped URLs at all.
+ *   3. The already-authenticated user's own realm - covers routes that
+ *      aren't realm-scoped URLs at all.
  */
 class ScopedToRealmPeople implements Scope
 {

@@ -78,3 +78,17 @@ test('the deleted account is removed from its groups', function (): void {
 
     expect($group->fresh()->getAttribute('uniqueMember'))->not->toContain($ldap->getDn());
 });
+
+test('a mark whose account is gone already is dropped, except on a dry run', function (): void {
+    [, $ldap] = markedAccount();
+    $ldap->delete();
+    $this->travel(31)->days();
+
+    $this->artisan('app:delete-marked-accounts', ['--dry-run' => true])
+        ->expectsOutputToContain('gone already, removing the mark')
+        ->assertExitCode(0);
+    expect(AccountDeletionMark::count())->toBe(1);
+
+    $this->artisan('app:delete-marked-accounts')->assertExitCode(0);
+    expect(AccountDeletionMark::count())->toBe(0);
+});

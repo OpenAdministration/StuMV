@@ -173,3 +173,14 @@ test('a membership granted by a different provider is not detached by this provi
     $group->refresh();
     expect($group->members()->get()->map(fn ($u) => $u->getDn())->all())->toContain($user->ldap()->getDn());
 });
+
+test('a person missing from LDAP is skipped', function (): void {
+    $community = newCommunity();
+    $group = TestLdap::makeGroup($community);
+    $provider = makeIdentityProvider($community->getShortCode());
+    $provider->groupMappings()->create(['external_group' => 'stura-member', 'group_dn' => $group->getDn()]);
+
+    resolve(IdentityProviderGroupSync::class)->apply($provider, 'nobody-here', ['groups' => ['stura-member']]);
+
+    expect(IdentityProviderGroupGrant::count())->toBe(0);
+});

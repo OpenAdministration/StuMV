@@ -19,7 +19,6 @@ return [
     'roles_title' => 'Roles in :name',
     'roles_heading' => 'Roles of the committee :name',
     'roles_explanation' => 'Here you will find all roles of the committee. Users can be assigned to a committee via roles by a moderator. Only moderators can delete or edit roles.',
-    'manage_roles' => 'Manage roles',
     'link_roles' => 'Roles',
     'link_edit' => 'Edit',
     'list.headline' => 'Committees',

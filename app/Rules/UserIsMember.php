@@ -24,16 +24,8 @@ class UserIsMember implements ValidationRule
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        if ($value instanceof User) {
-            // Already-resolved entry: verify it actually lives under this
-            // community's People branch rather than trusting the caller.
-            $isMember = str_ends_with((string) $value->getDn(), ','.$this->community->peopleDn());
-        } else {
-            // Resolve directly within this community's own People branch -
-            // scoped by construction, so there's no risk of resolving an
-            // unrelated same-username account from a different realm.
-            $isMember = User::query()->in($this->community->peopleDn())->where('uid', '=', $value)->exists();
-        }
+        // scoped to this realm's People branch, so a same-named account elsewhere never counts
+        $isMember = User::query()->in($this->community->peopleDn())->where('uid', '=', $value)->exists();
 
         if (! $isMember) {
             $fail('realms.user_is_no_member');

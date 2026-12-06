@@ -36,7 +36,7 @@ function mappedListWithOneMember(): array
         'username' => $active->username,
         'from' => today()->subMonth(),
     ]);
-    $mapping = GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
+    $mapping = makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
     actingAsAdmin($community);
 
     return [$community, $mapping, $active->ldap()->getFirstAttribute('mail')];
@@ -93,7 +93,7 @@ test('a list whose roster cannot be fetched shows as error', function (): void {
 
 test('a list whose group no longer exists shows as error without asking Mailman', function (): void {
     $community = newCommunity();
-    $mapping = GroupMailmanList::createForGroups([
+    $mapping = makeMailmanList([
         'realm' => $community->getShortCode(),
         'mailman_list_id' => 'a.lists.example.org',
     ], ['cn=deleted,ou=Groups,ou='.$community->getShortCode().',ou=Communities,dc=stumv,dc=de']);

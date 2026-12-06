@@ -4,7 +4,6 @@ use App\Ldap\Group;
 use App\Livewire\Group\EditGroup;
 use App\Livewire\Group\ListGroups;
 use App\Livewire\Group\NewGroup;
-use App\Models\GroupMailmanList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\Support\TestLdap;
@@ -56,7 +55,7 @@ test('deleting a group removes it from its Mailman lists', function (): void {
     actingAsAdmin($community);
     $newsletterDn = Group::dnFrom($uid, 'newsletter');
     $boardDn = Group::dnFrom($uid, 'board');
-    $mapping = GroupMailmanList::createForGroups(
+    $mapping = makeMailmanList(
         ['realm' => $uid, 'mailman_list_id' => 'news.lists.example.org'],
         [$newsletterDn, $boardDn],
         [$newsletterDn],

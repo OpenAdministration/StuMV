@@ -235,3 +235,32 @@ test('a role granted by a different provider is not revoked by this provider\'s 
     $membership = RoleMembership::where('username', $user->username)->first();
     expect($membership->isActive())->toBeTrue();
 });
+
+test('a role revoked on an earlier day is reactivated in place and written back to LDAP', function (): void {
+    $community = newCommunity();
+    $user = TestLdap::member($community);
+    $committee = TestLdap::makeCommittee($community);
+    $role = TestLdap::makeRole($committee);
+    $provider = makeIdentityProvider($community->getShortCode());
+    $provider->roleMappings()->create([
+        'external_group' => 'stura-member',
+        'committee_dn' => $committee->getDn(),
+        'role_cn' => $role->getFirstAttribute('cn'),
+    ]);
+    $membership = RoleMembership::create([
+        'role_cn' => $role->getFirstAttribute('cn'),
+        'committee_dn' => $committee->getDn(),
+        'realm' => $community->getShortCode(),
+        'username' => $user->username,
+        'from' => now()->subDays(10)->toDateString(),
+        'until' => now()->subDays(2)->toDateString(),
+        'decided' => now()->subDays(10)->toDateString(),
+        'identity_provider_id' => $provider->id,
+    ]);
+
+    resolve(IdentityProviderGroupRoleSync::class)->apply($provider, $user->username, ['groups' => ['stura-member']]);
+
+    expect($membership->fresh()->until)->toBeNull()
+        ->and(RoleMembership::where('username', $user->username)->count())->toBe(1)
+        ->and($role->fresh()->getAttribute('uniqueMember'))->toContain($user->ldap()->getDn());
+});

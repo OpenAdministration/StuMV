@@ -152,3 +152,15 @@ test('app:move-committee repoints activity log references below the committee wi
         'role' => 'cn=mitglied,ou=source,'.$target->getDn(),
     ])->and(ActivityLog::count())->toBe(1);
 });
+
+test('app:move-committee fails for an unknown community or target committee', function (): void {
+    $community = newCommunity();
+    TestLdap::makeCommittee($community, 'source');
+
+    $this->artisan('app:move-committee', ['community' => 'does-not-exist', 'committee' => 'source'])
+        ->expectsOutputToContain('Unknown community: does-not-exist')
+        ->assertExitCode(1);
+    $this->artisan('app:move-committee', ['community' => $community->getShortCode(), 'committee' => 'source', 'target-committee' => 'nowhere'])
+        ->expectsOutputToContain('Unknown target committee: nowhere')
+        ->assertExitCode(1);
+});

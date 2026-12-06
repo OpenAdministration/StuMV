@@ -5,6 +5,7 @@ use App\Livewire\Committee\ListCommitteeModerators;
 use App\Livewire\Committee\NewCommitteeModerator;
 use App\Models\ActivityLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use LdapRecord\Models\OpenLDAP\Group;
 use Livewire\Livewire;
 use Tests\Support\TestLdap;
 
@@ -132,4 +133,40 @@ test('a moderator can remove themselves without the page crashing on re-render',
 
     $ldapUser = User::findByUsername($moderator->username);
     expect($committee->moderatorsGroup()->members()->contains($ldapUser))->toBeFalse();
+});
+
+test('an LDAP failure while adding a committee moderator is shown as an error', function (): void {
+    $community = newCommunity();
+    $committee = TestLdap::makeCommittee($community, 'fsr');
+    $this->actingAs(TestLdap::committeeModerator($committee, $community));
+    $newMod = TestLdap::member($community);
+    failLdapWrites(Group::class);
+
+    Livewire::test(NewCommitteeModerator::class, ['realm' => $community, 'ou' => 'fsr'])
+        ->set('dn', [$newMod->ldap()->getDn()])
+        ->call('save')
+        ->assertHasErrors('dn');
+
+    expect(ActivityLog::count())->toBe(0);
+});
+
+test('deletePrepare ignores someone who is no moderator of the committee', function (): void {
+    $community = newCommunity();
+    $committee = TestLdap::makeCommittee($community, 'fsr');
+    $this->actingAs(TestLdap::committeeModerator($committee, $community));
+    $member = TestLdap::member($community);
+
+    Livewire::test(ListCommitteeModerators::class, ['realm' => $community, 'ou' => 'fsr'])
+        ->call('deletePrepare', $member->username)
+        ->assertNotDispatched('modal-show')
+        ->assertSet('deleteModeratorUsername', '');
+});
+
+test('a realm admin cannot add a committee moderator, only moderators can', function (): void {
+    $community = newCommunity();
+    TestLdap::makeCommittee($community, 'fsr');
+    actingAsAdmin($community);
+
+    Livewire::test(NewCommitteeModerator::class, ['realm' => $community, 'ou' => 'fsr'])
+        ->assertForbidden();
 });

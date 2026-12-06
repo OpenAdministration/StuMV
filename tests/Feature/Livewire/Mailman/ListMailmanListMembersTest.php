@@ -33,7 +33,7 @@ test('a desired member already on the Mailman roster shows as synced', function 
         'username' => $active->username,
         'from' => today()->subMonth(),
     ]);
-    GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
 
     Http::fake([
         'mailman.test/3.1/lists/newsletter.lists.example.org/roster/member' => Http::response([
@@ -69,7 +69,7 @@ test('a desired member not yet on the Mailman roster shows as pending', function
         'username' => $active->username,
         'from' => today()->subMonth(),
     ]);
-    GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
 
     Http::fake([
         'mailman.test/3.1/lists/newsletter.lists.example.org/roster/member' => Http::response(['entries' => []]),
@@ -88,7 +88,7 @@ test('a Mailman member without a backing desired membership shows as stale', fun
     $community = newCommunity();
     $uid = $community->getShortCode();
     $group = TestLdap::makeGroup($community, 'newsletter');
-    GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
 
     Http::fake([
         'mailman.test/3.1/lists/newsletter.lists.example.org/roster/member' => Http::response([
@@ -110,7 +110,7 @@ test('a Mailman member without a backing desired membership shows as stale', fun
 test('the explanation names the group mapped to the list', function (): void {
     $community = newCommunity();
     $group = TestLdap::makeGroup($community, 'grp-a');
-    GroupMailmanList::createForGroups(['realm' => $community->getShortCode(), 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
+    makeMailmanList(['realm' => $community->getShortCode(), 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
 
     Http::fake([
         'mailman.test/3.1/lists/newsletter.lists.example.org/roster/member' => Http::response(['entries' => []]),
@@ -143,7 +143,7 @@ test('the member search filters the list', function (): void {
     }
     $alpha->ldap()->fill(['cn' => 'Alpha Alison'])->save();
     $beta->ldap()->fill(['cn' => 'Beta Baker'])->save();
-    GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
 
     Http::fake([
         'mailman.test/3.1/lists/newsletter.lists.example.org/roster/member' => Http::response(['entries' => []]),
@@ -161,7 +161,7 @@ test('a list with no members shows a warning callout', function (): void {
     $community = newCommunity();
     $uid = $community->getShortCode();
     $group = TestLdap::makeGroup($community, 'newsletter');
-    GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
 
     Http::fake([
         'mailman.test/3.1/lists/newsletter.lists.example.org/roster/member' => Http::response(['entries' => []]),
@@ -189,7 +189,7 @@ test('a failed Mailman fetch is shown with an unknown status instead of a wrong 
         'username' => $active->username,
         'from' => today()->subMonth(),
     ]);
-    GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
 
     Http::fake([
         'mailman.test/3.1/lists/newsletter.lists.example.org/roster/member' => Http::response('', 500),
@@ -208,7 +208,7 @@ test('a non-admin cannot view the member status page', function (): void {
     $community = newCommunity();
     $uid = $community->getShortCode();
     $group = TestLdap::makeGroup($community, 'newsletter');
-    GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
     actingAsModerator($community);
 
     $this->get(route('realms.group-mailman-lists.members', ['realm' => $uid, 'listId' => 'newsletter.lists.example.org']))->assertForbidden();
@@ -225,7 +225,7 @@ test('the mapping list links to the member status page', function (): void {
     $community = newCommunity();
     $uid = $community->getShortCode();
     $group = TestLdap::makeGroup($community, 'newsletter');
-    GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
     actingAsAdmin($community);
 
     Livewire::test(ListGroupMailmanLists::class, ['realm' => $community])
@@ -251,7 +251,7 @@ test('the members can be filtered by sync status', function (): void {
             'from' => today()->subMonth(),
         ]);
     }
-    GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
 
     $syncedMail = $synced->ldap()->getFirstAttribute('mail');
     Http::fake([
@@ -290,7 +290,7 @@ function memberSyncFixture(): array
         'username' => $member->username,
         'from' => today()->subMonth(),
     ]);
-    GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
     actingAsAdmin($community);
 
     return [$community, $member->ldap()->getFirstAttribute('mail')];
@@ -354,7 +354,7 @@ test('each member row lists the member groups the person comes from', function (
     foreach ([[$both, 'mitglied'], [$both, 'vorstand'], [$onlyNewsletter, 'mitglied']] as [$user, $roleCn]) {
         RoleMembership::create(['realm' => $uid, 'role_cn' => $roleCn, 'committee_dn' => $committee->getDn(), 'username' => $user->username, 'from' => today()->subMonth()]);
     }
-    GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$newsletter->getDn(), $board->getDn()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$newsletter->getDn(), $board->getDn()]);
     Http::fake([
         'mailman.test/3.1/lists/newsletter.lists.example.org/roster/member' => Http::response(['entries' => [
             ['email' => 'stale@example.org', 'self_link' => 'http://mailman.test/3.1/members/9'],
@@ -368,4 +368,80 @@ test('each member row lists the member groups the person comes from', function (
     expect($rows[$both->ldap()->getFirstAttribute('mail')]['groups'])->toEqualCanonicalizing(['newsletter', 'board'])
         ->and($rows[$onlyNewsletter->ldap()->getFirstAttribute('mail')]['groups'])->toBe(['newsletter'])
         ->and($rows['stale@example.org']['groups'])->toBe([]);
+});
+
+test('clicking the sorted column reverses the order', function (): void {
+    [$community] = memberSyncFixture();
+    Http::fake(['mailman.test/3.1/lists/*/roster/member' => Http::response(['entries' => []])]);
+
+    $component = Livewire::test(ListMailmanListMembers::class, ['realm' => $community, 'listId' => 'newsletter.lists.example.org']);
+    $field = $component->get('sortField');
+
+    $component->call('sortBy', $field)
+        ->assertSet('sortDirection', 'desc')
+        ->call('sortBy', 'email')
+        ->assertSet('sortField', 'email')
+        ->assertSet('sortDirection', 'asc');
+});
+
+describe('single member sync', function (): void {
+    $danger = fn (string $name, array $params): bool => $params['dataset']['variant'] === 'danger';
+
+    test('is refused for a disabled list', function () use ($danger): void {
+        [$community, $mail] = memberSyncFixture();
+        GroupMailmanList::where('mailman_list_id', 'newsletter.lists.example.org')->update(['enabled' => false]);
+        Http::fake(['mailman.test/3.1/lists/*/roster/member' => Http::response(['entries' => []])]);
+
+        Livewire::test(ListMailmanListMembers::class, ['realm' => $community, 'listId' => 'newsletter.lists.example.org'])
+            ->call('syncMember', $mail)
+            ->assertDispatched('toast-show', $danger);
+
+        Http::assertNotSent(fn ($request): bool => $request->method() !== 'GET');
+    });
+
+    test('is refused when a member group no longer exists', function () use ($danger): void {
+        [$community, $mail] = memberSyncFixture();
+        GroupMailmanList::where('mailman_list_id', 'newsletter.lists.example.org')->sole()
+            ->groups()->update(['group_dn' => 'cn=gone,ou=Groups,ou='.$community->getShortCode().',ou=Communities,dc=stumv,dc=de']);
+        Http::fake(['mailman.test/3.1/lists/*/roster/member' => Http::response(['entries' => []])]);
+
+        Livewire::test(ListMailmanListMembers::class, ['realm' => $community, 'listId' => 'newsletter.lists.example.org'])
+            ->call('syncMember', $mail)
+            ->assertDispatched('toast-show', $danger);
+
+        Http::assertNotSent(fn ($request): bool => $request->method() !== 'GET');
+    });
+
+    test('reports an unreachable Mailman', function () use ($danger): void {
+        [$community, $mail] = memberSyncFixture();
+        Http::fake(['mailman.test/3.1/lists/*/roster/member' => Http::response(status: 500)]);
+
+        Livewire::test(ListMailmanListMembers::class, ['realm' => $community, 'listId' => 'newsletter.lists.example.org'])
+            ->call('syncMember', $mail)
+            ->assertDispatched('toast-show', $danger);
+    });
+
+    test('leaves an already synced member alone', function (): void {
+        [$community, $mail] = memberSyncFixture();
+        Http::fake(['mailman.test/3.1/lists/*/roster/member' => Http::response(['entries' => [['email' => $mail, 'self_link' => 'x']]])]);
+
+        Livewire::test(ListMailmanListMembers::class, ['realm' => $community, 'listId' => 'newsletter.lists.example.org'])
+            ->call('syncMember', $mail)
+            ->assertDispatched('toast-show', fn (string $name, array $params): bool => ($params['dataset']['variant'] ?? null) === null);
+
+        Http::assertNotSent(fn ($request): bool => $request->method() !== 'GET');
+    });
+
+    test('reports a subscribe Mailman refused', function () use ($danger): void {
+        [$community, $mail] = memberSyncFixture();
+        Http::fake([
+            'mailman.test/3.1/lists/*/roster/member' => Http::response(['entries' => []]),
+            'mailman.test/3.1/lists/*/requests' => Http::response(['entries' => []]),
+            'mailman.test/3.1/members' => Http::response('', 400),
+        ]);
+
+        Livewire::test(ListMailmanListMembers::class, ['realm' => $community, 'listId' => 'newsletter.lists.example.org'])
+            ->call('syncMember', $mail)
+            ->assertDispatched('toast-show', $danger);
+    });
 });

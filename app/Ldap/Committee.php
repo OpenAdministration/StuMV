@@ -48,13 +48,6 @@ class Committee extends OrganizationalUnit
         return "ou=Committees,ou=$uid,".Community::rootDn();
     }
 
-    public function setDnFrom(string $uid, string $ou): static
-    {
-        $dn = self::dnFrom($uid, $ou);
-
-        return parent::setDn($dn);
-    }
-
     public function parentCommittee(): ?Committee
     {
         $parentDn = $this->getParentDn();
@@ -83,12 +76,6 @@ class Committee extends OrganizationalUnit
         $ous = $ous->components();
 
         return array_reverse(Arr::map($ous, fn ($entry) => $entry[1]));
-    }
-
-    /** @return array<int, string> */
-    public function parentCommitteePath(): array
-    {
-        return array_slice($this->committeePath(), -1);
     }
 
     /**

@@ -3,7 +3,6 @@
 use App\Jobs\SyncPeopleToMailmanLists;
 use App\Livewire\Committee\AddUserToRole;
 use App\Livewire\Committee\ListRoleMembers;
-use App\Models\GroupMailmanList;
 use App\Models\GroupMembership;
 use App\Models\RoleMembership;
 use App\Support\RoleMembershipLdapSync;
@@ -176,7 +175,7 @@ test('several people are subscribed with a single roster fetch per list', functi
     $second = TestLdap::member($community);
     membershipFor($uid, $committee->getDn(), 'mitglied', $first->username);
     membershipFor($uid, $committee->getDn(), 'mitglied', $second->username);
-    GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'active.lists.example.org'], [$group->getDn()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'active.lists.example.org'], [$group->getDn()]);
 
     Http::fake([
         'mailman.test/3.1/lists/active.lists.example.org/roster/member' => Http::response(['entries' => []]),
@@ -202,8 +201,8 @@ test('the person is subscribed to the mailing lists of their groups', function (
     GroupMembership::create(['group_dn' => $group->getDn(), 'role_dn' => $role->getDn()]);
     $member = TestLdap::member($community);
     membershipFor($uid, $committee->getDn(), 'mitglied', $member->username);
-    GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'active.lists.example.org'], [$group->getDn()]);
-    GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'off.lists.example.org', 'enabled' => false], [$group->getDn()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'active.lists.example.org'], [$group->getDn()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'off.lists.example.org', 'enabled' => false], [$group->getDn()]);
 
     Http::fake([
         'mailman.test/3.1/lists/active.lists.example.org/roster/member' => Http::response(['entries' => [
@@ -227,7 +226,7 @@ test('the person is unsubscribed once no current role feeds the list', function 
     $group = TestLdap::makeGroup($community, 'active');
     $member = TestLdap::member($community);
     $mail = $member->ldap()->getFirstAttribute('mail');
-    GroupMailmanList::createForGroups(['realm' => $uid, 'mailman_list_id' => 'active.lists.example.org'], [$group->getDn()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'active.lists.example.org'], [$group->getDn()]);
 
     Http::fake([
         'mailman.test/3.1/lists/active.lists.example.org/roster/member' => Http::response(['entries' => [
@@ -241,4 +240,38 @@ test('the person is unsubscribed once no current role feeds the list', function 
 
     Http::assertSent(fn ($request): bool => $request->url() === 'http://mailman.test/3.1/members/7' && $request->method() === 'DELETE');
     Http::assertNotSent(fn ($request): bool => $request->url() === 'http://mailman.test/3.1/members/1');
+});
+
+test('a membership of someone missing from LDAP is skipped', function (): void {
+    $community = newCommunity();
+    $committee = TestLdap::makeCommittee($community, 'fsr');
+    $role = TestLdap::makeRole($committee, 'mitglied');
+    $ghost = TestLdap::member($community);
+    $ghost->ldap()->delete();
+
+    $membership = membershipFor($community->getShortCode(), $committee->getDn(), 'mitglied', $ghost->username);
+
+    expect(resolve(RoleMembershipLdapSync::class)->sync($membership))->toBeTrue()
+        ->and($role->fresh()->getAttribute('uniqueMember'))->toBe(['']);
+});
+
+test('removing the last member leaves the empty placeholder', function (): void {
+    $community = newCommunity();
+    $committee = TestLdap::makeCommittee($community, 'fsr');
+    $role = TestLdap::makeRole($committee, 'mitglied');
+    $member = TestLdap::member($community);
+    $role->setAttribute('uniqueMember', [$member->ldap()->getDn()])->save();
+
+    $membership = membershipFor($community->getShortCode(), $committee->getDn(), 'mitglied', $member->username, ['from' => today()->subYear(), 'until' => today()->subDay()]);
+    resolve(RoleMembershipLdapSync::class)->sync($membership, wasCurrent: true);
+
+    expect($role->fresh()->getAttribute('uniqueMember'))->toBe(['']);
+});
+
+test('an LDAP error is reported and the sync fails', function (): void {
+    $community = newCommunity();
+    $member = TestLdap::member($community);
+    $membership = membershipFor($community->getShortCode(), 'not a dn', 'mitglied', $member->username);
+
+    expect(resolve(RoleMembershipLdapSync::class)->sync($membership))->toBeFalse();
 });

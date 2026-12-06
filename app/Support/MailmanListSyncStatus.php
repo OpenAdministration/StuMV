@@ -20,14 +20,6 @@ class MailmanListSyncStatus
     ) {}
 
     /**
-     * @return array{state: 'synced'|'pending'|'stale'|'error', text: string}
-     */
-    public function for(GroupMailmanList $mapping): array
-    {
-        return $this->forMany(collect([$mapping]))[$mapping->id];
-    }
-
-    /**
      * Cache misses are computed together: one DB/LDAP pass per realm and concurrent Mailman requests.
      *
      * @param  Collection<int, GroupMailmanList>  $mappings
@@ -55,11 +47,6 @@ class MailmanListSyncStatus
     public static function forget(GroupMailmanList $mapping): void
     {
         Cache::forget(self::cacheKey($mapping->id));
-    }
-
-    public static function forgetList(string $listId): void
-    {
-        GroupMailmanList::where('mailman_list_id', $listId)->get()->each(self::forget(...));
     }
 
     public static function forgetRealm(string $realm): void

@@ -1,8 +1,10 @@
 <?php
 
 use App\Support\MailmanClient;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 function postoriusClient(string $password = 'owner-pass'): MailmanClient
 {
@@ -234,4 +236,154 @@ test('addRole and removeRole go through the Postorius role forms one address at 
     expect($client->addRole('team.lists.example.org', 'moderator', ['new@example.org']))->toBe([])
         ->and($client->removeRole('team.lists.example.org', 'moderator', [['email' => 'old@example.org', 'self_link' => 'x', 'as_user' => false]]))->toBe([])
         ->and($moderators)->toBe(['new@example.org']);
+});
+
+function restClient(): MailmanClient
+{
+    return new MailmanClient('http://api.test/3.1', 'restadmin', 'key');
+}
+
+function fakePostoriusRole(string $formHtml, int $rosterStatus = 200, array $roster = []): void
+{
+    $csrf = '<input type="hidden" name="csrfmiddlewaretoken" value="tok">';
+    Http::fake([
+        'web.test/accounts/login/' => fn (Request $request) => $request->method() === 'GET'
+            ? Http::response($csrf.'<input name="password">')
+            : Http::response('<h1>Lists</h1>'),
+        'web.test/postorius/lists/*' => Http::response($csrf.$formHtml),
+        'api.test/3.1/lists/*/roster/moderator' => Http::response(
+            ['entries' => array_map(fn (string $email): array => ['email' => $email, 'self_link' => 'x'], $roster)],
+            $rosterStatus,
+        ),
+    ]);
+}
+
+describe('REST mode', function (): void {
+    test('a list is still created when its owner cannot be added', function (): void {
+        Http::fake([
+            'api.test/3.1/lists' => Http::response('', 201, ['Location' => 'http://api.test/3.1/lists/team.lists.example.org']),
+            'api.test/3.1/members' => Http::response('', 400),
+        ]);
+        Log::spy();
+
+        expect(restClient()->createList('team', 'lists.example.org', 'owner@example.org'))->toBe('team.lists.example.org');
+        Log::shouldHaveReceived('warning')->once();
+    });
+
+    test('unsubscribe, addRole and removeRole report failures per address', function (): void {
+        Http::fake([
+            'api.test/3.1/members/bad' => Http::response('', 404),
+            'api.test/3.1/members/good' => Http::response('', 204),
+            'api.test/3.1/members' => fn (Request $request) => Http::response('', $request['subscriber'] === 'bad@example.org' ? 400 : 201),
+        ]);
+        $members = [
+            ['email' => 'good@example.org', 'self_link' => 'http://api.test/3.1/members/good', 'as_user' => false],
+            ['email' => 'bad@example.org', 'self_link' => 'http://api.test/3.1/members/bad', 'as_user' => false],
+        ];
+
+        expect(array_keys(restClient()->unsubscribe('team.lists.example.org', $members)))->toBe(['bad@example.org'])
+            ->and(array_keys(restClient()->addRole('team.lists.example.org', 'moderator', ['good@example.org', 'bad@example.org'])))->toBe(['bad@example.org'])
+            ->and(array_keys(restClient()->removeRole('team.lists.example.org', 'moderator', $members)))->toBe(['bad@example.org']);
+    });
+
+    test('empty batches send no request', function (): void {
+        Http::fake();
+
+        expect(postoriusClient()->unsubscribe('team.lists.example.org', []))->toBe([])
+            ->and(postoriusClient()->addRole('team.lists.example.org', 'moderator', []))->toBe([])
+            ->and(postoriusClient()->removeRole('team.lists.example.org', 'moderator', []))->toBe([]);
+        Http::assertNothingSent();
+    });
+
+    test('a pending subscription is discarded through the REST API', function (): void {
+        Http::fake(['api.test/3.1/lists/team.lists.example.org/requests/tok' => Http::response('', 204)]);
+
+        restClient()->discardPendingSubscription('team.lists.example.org', 'tok', 'moderator');
+
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'POST' && $request['action'] === 'discard');
+    });
+});
+
+describe('Postorius failures', function (): void {
+    test('a lost session fails the whole batch', function (): void {
+        fakePostoriusRole('<a href="/accounts/login/">Anmelden</a>');
+
+        expect(postoriusClient()->subscribe('team.lists.example.org', ['a@example.org']))
+            ->toHaveKey('a@example.org')
+            ->and(postoriusClient()->subscribe('team.lists.example.org', ['a@example.org'])['a@example.org'])->toContain('session lost');
+    });
+
+    test('a login page without CSRF token fails every address', function (): void {
+        Http::fake(['web.test/accounts/login/' => Http::response('<form></form>')]);
+
+        expect(postoriusClient()->addRole('team.lists.example.org', 'moderator', ['a@example.org']))
+            ->toBe(['a@example.org' => 'No CSRF token in Postorius response']);
+    });
+
+    test('a role change fails when the roster cannot be read afterwards', function (): void {
+        fakePostoriusRole('<input name="email">', rosterStatus: 500);
+
+        expect(postoriusClient()->addRole('team.lists.example.org', 'moderator', ['a@example.org']))->toHaveKey('a@example.org');
+    });
+
+    test('a role change Postorius ignored is reported with its messages', function (): void {
+        fakePostoriusRole('<input name="email"><div class="alert alert-danger">Nicht erlaubt</div>');
+
+        expect(postoriusClient()->addRole('team.lists.example.org', 'moderator', ['a@example.org'])['a@example.org'])
+            ->toStartWith('still not moderator after the Postorius request; Postorius: ');
+    });
+
+    test('a role form the owner may not open fails that address only', function (): void {
+        Http::fake(['web.test/postorius/lists/*/remove/moderator/*' => Http::response(status: 403)]);
+        fakePostoriusRole('<input name="email">', roster: ['b@example.org']);
+
+        $failed = postoriusClient()->removeRole('team.lists.example.org', 'moderator', [
+            ['email' => 'a@example.org', 'self_link' => 'x', 'as_user' => false],
+            ['email' => 'b@example.org', 'self_link' => 'x', 'as_user' => false],
+        ]);
+
+        expect($failed['a@example.org'])->toBe('owner is not an owner of this list in Postorius')
+            ->and($failed['b@example.org'])->toBe('owner is not an owner of this list in Postorius');
+    });
+
+    test('subscribing still works when the pending requests cannot be read', function (): void {
+        fakePostorius(['a@example.org']);
+        Http::fake(['api.test/3.1/lists/*/requests' => Http::response(status: 500)]);
+
+        expect(postoriusClient()->subscribe('team.lists.example.org', ['a@example.org']))->toBe([]);
+    });
+
+    test('a subscribe fails when the roster cannot be read afterwards', function (): void {
+        Http::fake(['api.test/3.1/lists/*/roster/member' => Http::response(status: 500)]);
+        fakePostorius([]);
+
+        expect(postoriusClient()->subscribe('team.lists.example.org', ['a@example.org']))->toHaveKey('a@example.org');
+    });
+
+    test('a pending moderator request is discarded on the subscription requests page', function (): void {
+        fakePostorius([]);
+
+        postoriusClient()->discardPendingSubscription('team.lists.example.org', 'tok', 'moderator');
+
+        Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/subscription_requests'));
+    });
+});
+
+test('listMembersMany records a connection failure for that list only', function (): void {
+    Http::fake([
+        'api.test/3.1/lists/ok.lists.example.org/roster/member' => Http::response(['entries' => []]),
+        'api.test/3.1/lists/down.lists.example.org/roster/member' => fn () => throw new ConnectionException('unreachable'),
+    ]);
+
+    $result = postoriusClient()->listMembersMany(['ok.lists.example.org', 'down.lists.example.org']);
+
+    expect($result['ok.lists.example.org'])->toBe([])
+        ->and($result['down.lists.example.org'])->toBeInstanceOf(ConnectionException::class);
+});
+
+test('a discard that Postorius answers with an error notice fails', function (): void {
+    fakePostorius([], postResponse: '<div class="alert alert-danger">Token unknown</div><div class="alert alert-warning">Try again</div>');
+
+    expect(fn () => postoriusClient()->discardPendingSubscription('team.lists.example.org', 'tok', 'subscriber'))
+        ->toThrow(RuntimeException::class, 'Token unknown | Try again');
 });

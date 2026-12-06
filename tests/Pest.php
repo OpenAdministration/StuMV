@@ -1,6 +1,7 @@
 <?php
 
 use App\Ldap\Community;
+use App\Models\GroupMailmanList;
 use App\Models\PassportClient;
 use App\Models\RealmIdentityProvider;
 use App\Models\User;
@@ -12,6 +13,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Laravel\Passport\ClientRepository;
 use Laravel\Passport\Passport;
+use LdapRecord\Container;
+use LdapRecord\LdapRecordException;
+use LdapRecord\Models\Events\Saving;
 use Tests\Support\TestLdap;
 use Tests\TestCase;
 
@@ -35,6 +39,8 @@ pest()->extend(TestCase::class)
     // only give tests with a database trait their own database
     ->use(RefreshDatabase::class)
     ->afterEach(function (): void {
+        // failLdapWrites() must not break the cleanup
+        Container::getDispatcher()->forget(Saving::class);
         TestLdap::cleanup();
     })
     ->in('Feature');
@@ -233,3 +239,26 @@ function fakeIdentityProviderHttp(string $issuer, array $discovery = []): array
 */
 
 expect()->extend('toBeValidUuid', fn () => $this->toMatch('/^[0-9a-f-]{36}$/i'));
+
+/** Makes every LDAP write to a $modelClass entry fail until the test ends. */
+function failLdapWrites(string $modelClass): void
+{
+    Container::getDispatcher()->listen(Saving::class, function (Saving $event) use ($modelClass): void {
+        if ($event->getModel() instanceof $modelClass) {
+            throw new LdapRecordException('Simulated LDAP failure');
+        }
+    });
+}
+
+/**
+ * @param  array<string, mixed>  $attributes
+ * @param  array<int, string>  $members  group DNs whose people are subscribed
+ * @param  array<int, string>  $moderators  group DNs whose people moderate the list; empty leaves moderators unmanaged
+ */
+function makeMailmanList(array $attributes, array $members, array $moderators = []): GroupMailmanList
+{
+    $mapping = GroupMailmanList::create($attributes);
+    $mapping->syncGroups(['member' => $members, 'moderator' => $moderators]);
+
+    return $mapping;
+}

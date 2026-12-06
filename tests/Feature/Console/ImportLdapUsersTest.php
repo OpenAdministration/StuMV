@@ -79,3 +79,23 @@ test('scoped to one community leaves other communities untouched', function (): 
 test('an unknown realm fails', function (): void {
     $this->artisan('app:import-ldap-users', ['community' => 'does-not-exist'])->assertExitCode(1);
 });
+
+test('an entry whose entryUUID is linked in another realm is skipped', function (): void {
+    $community = newCommunity();
+    $other = newCommunity();
+    $ldap = TestLdap::makeUser(community: $community);
+    User::factory()->create(['uid' => $ldap->getConvertedGuid(), 'username' => 'someoneelse', 'realm' => $other->getShortCode()]);
+
+    $this->artisan('app:import-ldap-users', ['community' => $community->getShortCode()])
+        ->expectsOutputToContain("its entryUUID belongs to {$other->getShortCode()}/someoneelse")
+        ->assertExitCode(0);
+});
+
+test('without a realm every realm is checked', function (): void {
+    $community = newCommunity();
+    $ldap = TestLdap::makeUser(community: $community);
+
+    $this->artisan('app:import-ldap-users', ['--dry-run' => true])
+        ->expectsOutputToContain($community->getShortCode().'/'.$ldap->getFirstAttribute('uid'))
+        ->assertExitCode(0);
+});

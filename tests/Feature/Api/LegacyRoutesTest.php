@@ -58,3 +58,19 @@ describe('my/groups', function (): void {
         $this->getJson('/api-legacy/my/groups')->assertForbidden();
     });
 });
+
+test('my/committees can be limited to one community, not one whose name merely starts the same', function (): void {
+    $uid = 'lc'.bin2hex(random_bytes(3));
+    $community = newCommunity($uid);
+    $lookalike = newCommunity($uid.'x');
+    $user = TestLdap::member($community);
+    $ldapUser = $user->ldap();
+    foreach ([[$community, 'fsr', 'Fachschaftsrat'], [$lookalike, 'other', 'Anderes']] as [$realm, $ou, $name]) {
+        $committee = TestLdap::makeCommittee($realm, $ou);
+        $committee->setFirstAttribute('description', $name)->save();
+        TestLdap::makeRole($committee, 'mitglied')->addAttribute('uniqueMember', $ldapUser->getDn());
+    }
+    Passport::actingAs($user, ['committees']);
+
+    $this->getJson("/api-legacy/my/committees/$uid")->assertOk()->assertExactJson(['fsr' => 'Fachschaftsrat']);
+});

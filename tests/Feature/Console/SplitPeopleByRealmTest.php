@@ -275,3 +275,27 @@ test('each account gets a user row per realm, linked to that realm\'s entry', fu
 
     expect(User::where('username', $uid)->count())->toBe(2);
 });
+
+test('a dry run only announces a missing People branch', function (): void {
+    $community = newCommunity();
+    OrganizationalUnit::query()->find($community->peopleDn())->delete();
+
+    $this->artisan('app:split-people-by-realm', ['--dry-run' => true])
+        ->expectsOutputToContain("{$community->getShortCode()} has no People branch yet, creating it")
+        ->assertExitCode(0);
+
+    expect(OrganizationalUnit::query()->find($community->peopleDn()))->toBeNull();
+});
+
+test('a member already in the realm\'s People branch stays, even without an admins group', function (): void {
+    $community = newCommunity();
+    $member = TestLdap::makeUser(community: $community);
+    attachLegacyMembers($community, [$member]);
+    Group::query()->find('cn=admins,'.$community->getDn())->delete();
+
+    $this->artisan('app:split-people-by-realm')
+        ->expectsOutputToContain("{$member->getFirstAttribute('uid')} already in place")
+        ->assertExitCode(0);
+
+    expect(LdapUser::findByUsername($member->getFirstAttribute('uid'))->getDn())->toBe($member->getDn());
+});

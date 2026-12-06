@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Correlates a Laravel session with the external identity provider "sub"
@@ -19,11 +18,4 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'external_sid',
     'session_id',
 ])]
-class IdentityProviderSession extends Model
-{
-    /** @return BelongsTo<RealmIdentityProvider, $this> */
-    public function provider(): BelongsTo
-    {
-        return $this->belongsTo(RealmIdentityProvider::class, 'provider_id');
-    }
-}
+class IdentityProviderSession extends Model {}

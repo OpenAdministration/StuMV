@@ -23,19 +23,6 @@ class GroupMailmanList extends Model
         'enabled' => true,
     ];
 
-    /**
-     * @param  array<string, mixed>  $attributes
-     * @param  array<int, string>  $members  group DNs whose people are subscribed
-     * @param  array<int, string>  $moderators  group DNs whose people moderate the list; empty leaves moderators unmanaged
-     */
-    public static function createForGroups(array $attributes, array $members, array $moderators = []): self
-    {
-        $mapping = static::create($attributes);
-        $mapping->syncGroups(['member' => $members, 'moderator' => $moderators]);
-
-        return $mapping;
-    }
-
     protected static function booted(): void
     {
         static::saved(MailmanListSyncStatus::forget(...));
