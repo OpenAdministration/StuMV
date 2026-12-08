@@ -282,6 +282,11 @@ Breadcrumbs::for('realms.branding', function (BreadcrumbTrail $trail, Community 
     $trail->push(__('realms.branding.headline'), route('realms.branding', $realm), ['truncate' => true]);
 });
 
+Breadcrumbs::for('realms.terms', function (BreadcrumbTrail $trail, Community $realm): void {
+    $trail->parent('settings.dashboard', $realm);
+    $trail->push(__('terms.title'), route('realms.terms', $realm), ['truncate' => true]);
+});
+
 Breadcrumbs::for('realms.membership-export', function (BreadcrumbTrail $trail, Community $realm): void {
     $trail->parent('settings.dashboard', $realm);
     $trail->push(__('realms.membership_export.headline'), route('realms.membership-export', $realm), ['truncate' => true]);

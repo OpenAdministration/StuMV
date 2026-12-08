@@ -152,3 +152,58 @@ ui-tabs {
 ui-tabs button {
     @apply h-12; 
 }
+
+/* text from the Flux editor, e.g. terms of use */
+.rich-text {
+    @apply text-base leading-7 text-zinc-700 dark:text-zinc-300;
+}
+
+.rich-text > * + * {
+    @apply mt-4;
+}
+
+.rich-text h2 {
+    @apply mt-10 mb-3 text-xl font-semibold leading-snug text-zinc-900 dark:text-white;
+}
+
+.rich-text h3 {
+    @apply mt-8 mb-2 text-lg font-semibold leading-snug text-zinc-900 dark:text-white;
+}
+
+.rich-text > :first-child {
+    @apply mt-0;
+}
+
+.rich-text h2 + *,
+.rich-text h3 + * {
+    @apply mt-0;
+}
+
+.rich-text ul {
+    @apply list-disc pl-6 space-y-1;
+}
+
+.rich-text ol {
+    @apply list-decimal pl-6 space-y-1;
+}
+
+.rich-text li::marker {
+    @apply text-zinc-400 dark:text-zinc-500;
+}
+
+.rich-text strong,
+.rich-text b {
+    @apply font-semibold text-zinc-900 dark:text-white;
+}
+
+.rich-text a {
+    @apply font-medium underline underline-offset-[6px] text-[var(--color-accent-content)] decoration-[color-mix(in_oklab,var(--color-accent-content),transparent_80%)] hover:decoration-current;
+}
+
+/* the guest layout scrolls the body, not the document */
+@media (prefers-reduced-motion: no-preference) {
+    html:has([data-toc]),
+    body:has([data-toc]) {
+        scroll-behavior: smooth;
+    }
+}

@@ -6,6 +6,7 @@ Unter **Einstellungen** in der Seitenleiste verwalten Administrator:innen die St
 
 - [Studierendenschaft](#studierendenschaft) – Name, Anschrift, Kontoverbindung, [Zwei-Faktor-Authentifizierung](#zwei-faktor-authentifizierung)
 - [Erscheinungsbild](#erscheinungsbild) – Logo, Hintergrundbild, Hinweis auf der Login-Seite
+- [Nutzungsbedingungen](#nutzungsbedingungen) – Zustimmung bei Registrierung und Login
 - [Domains](#domains) – automatische Zuordnung neuer Mitglieder
 - [Mitgliedschaften-Export](#mitgliedschaften-export) – Vorlagen für Tätigkeits-Bescheinigungen
 - [OIDC-Clients](./oidc-clients), [Identity Provider](./identity-provider), [API-Clients](./api-clients) – Anbindung anderer Anwendungen
@@ -52,6 +53,18 @@ Passe die Login- und Registrierungsseite an eure Studierendenschaft an:
 Logo und Hintergrundbild lassen sich nach dem Hochladen zuschneiden und jederzeit wieder entfernen.
 
 ![Einstellungen zum Erscheinungsbild der Login-Seite](/screenshots/branding.png)
+
+## Nutzungsbedingungen
+
+Hier hinterlegst du Nutzungsbedingungen, denen Mitglieder zustimmen müssen. Mit dem Schalter **Zustimmung abfragen** schaltest du die Abfrage ein und aus.
+
+Solange die Abfrage eingeschaltet ist,
+
+- müssen neue Mitglieder bei der [Registrierung](/user/mitglieder/registrierung-und-anmeldung#registrieren) ein Häkchen bei den Nutzungsbedingungen setzen – auch bei einer Einladung und bei der Registrierung über einen [Identity Provider](./identity-provider),
+- werden Mitglieder, die der aktuellen Version noch nicht zugestimmt haben, nach dem Login auf eine Seite geschickt, auf der sie zustimmen oder sich abmelden können,
+- sind die Nutzungsbedingungen unter `/<kürzel>/terms` öffentlich abrufbar und in der Fußzeile der Login-Seite sowie im Benutzermenü verlinkt.
+
+Beim Speichern ist **Als neue Version veröffentlichen** vorausgewählt: Alle Mitglieder müssen dann beim nächsten Login erneut zustimmen. Für kleine Korrekturen wie Tippfehler nimmst du das Häkchen heraus – der Text wird dann ersetzt, ohne dass jemand erneut zustimmen muss. Jede veröffentlichte Version bleibt gespeichert, sodass nachvollziehbar ist, wer welcher Fassung zugestimmt hat. Über der Eingabe siehst du, wie viele Personen der aktuellen Version bereits zugestimmt haben.
 
 ## Domains
 

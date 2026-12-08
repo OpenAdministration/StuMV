@@ -8,7 +8,7 @@ use Illuminate\View\View;
 
 class GuestLayout extends Component
 {
-    public function __construct(public ?RealmBranding $branding = null) {}
+    public function __construct(public ?RealmBranding $branding = null, public ?string $title = null) {}
 
     /**
      * Get the view / contents that represents the component.

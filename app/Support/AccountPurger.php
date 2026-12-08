@@ -11,6 +11,7 @@ use App\Models\Invitation;
 use App\Models\ProfilePicture;
 use App\Models\RealmIdentityProvider;
 use App\Models\RoleMembership;
+use App\Models\TermsAcceptance;
 use App\Models\User;
 use App\Models\UserAdditionalEmail;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,7 @@ class AccountPurger
                 ->delete();
             UserAdditionalEmail::where('username', $username)->where('realm', $realm)->delete();
             AccountDeletionMark::where('username', $username)->where('realm', $realm)->delete();
+            TermsAcceptance::where('username', $username)->where('realm', $realm)->delete();
             IdentityProviderGroupGrant::where('username', $username)
                 ->whereIn('provider_id', RealmIdentityProvider::where('realm', $realm)->select('id'))
                 ->delete();

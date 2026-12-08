@@ -14,6 +14,8 @@ class EnsureTwoFactorEnrolled
     /** Routes that stay reachable while the setup is still outstanding. */
     private const array EXEMPT_ROUTES = [
         'two-factor.setup',
+        'terms.accept',
+        'realm.terms',
         'logout',
         'logout.confirm',
         'realm.logout',

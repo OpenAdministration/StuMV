@@ -100,10 +100,11 @@
                         {{ __('common.footer_imprint') }}
                     </flux:navmenu.item>
                 @endif
-                @if(config('app.terms_url') !== '')
+                @php($realmTermsUrl = \App\Support\TermsOfUse::publicUrl($currentRealm))
+                @if($realmTermsUrl)
                     <flux:navmenu.item
                         icon="section"
-                        :href="route('terms')"
+                        :href="$realmTermsUrl"
                         target="_blank"
                         rel="noopener noreferrer"
                     >

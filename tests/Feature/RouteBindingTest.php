@@ -27,7 +27,7 @@ test('the realm parameter binds to the community', function (): void {
 
 test('every authenticated realm page has a breadcrumb', function (): void {
     // Not pages: redirects, form posts, guest views.
-    $exempt = ['realm.logout.confirm', 'verification.notice', 'verification.verify', 'profile.emails.verify', 'identity-provider.register', 'two-factor.setup'];
+    $exempt = ['realm.logout.confirm', 'verification.notice', 'verification.verify', 'profile.emails.verify', 'identity-provider.register', 'two-factor.setup', 'terms.accept'];
 
     $missing = collect(Route::getRoutes()->getRoutes())
         ->filter(fn (RoutingRoute $route): bool => in_array('GET', $route->methods(), true)

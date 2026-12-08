@@ -51,6 +51,7 @@ return [
         'realms' => 'Realms',
         'logo_id' => 'Logo',
         'background_id' => 'Background image',
+        'content' => 'Text',
         'login_notice_enabled' => 'Login notice active',
         'login_notice' => 'Login notice',
         'with_letter' => 'With cover letter',
@@ -178,6 +179,14 @@ return [
             'created' => 'Realm created',
             'updated' => 'Realm settings changed',
             'deleted' => 'Realm deleted',
+        ],
+        'realm_terms' => [
+            'created' => 'Terms of use set up',
+            'updated' => 'Terms of use acceptance changed',
+        ],
+        'realm_terms_version' => [
+            'created' => 'New version of the terms of use published',
+            'updated' => 'Terms of use corrected',
         ],
         'realm_branding' => [
             'created' => 'Branding set up',

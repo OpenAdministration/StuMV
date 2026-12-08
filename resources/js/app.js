@@ -103,6 +103,79 @@ document.addEventListener('alpine:init', () => {
         },
     }));
 
+    // Marks the section scrolled to in a table of contents of #anchor links.
+    Alpine.data('tableOfContents', () => ({
+        _links: [],
+        _current: null,
+        _onScroll: null,
+        init() {
+            this._links = [...this.$el.querySelectorAll('a[href^="#"]')]
+                .map((link) => ({ link, heading: document.getElementById(link.hash.slice(1)) }))
+                .filter(({ heading }) => heading);
+            // scrolling the list itself must not move it back
+            this._onScroll = (event) => {
+                if (event?.target !== this.$el) {
+                    this.fitHeight();
+                    this.update();
+                }
+            };
+            // the guest layout scrolls the body, so listen in the capture phase
+            document.addEventListener('scroll', this._onScroll, { capture: true, passive: true });
+            window.addEventListener('resize', this._onScroll, { passive: true });
+            this.fitHeight();
+            this.update();
+        },
+        destroy() {
+            document.removeEventListener('scroll', this._onScroll, { capture: true });
+            window.removeEventListener('resize', this._onScroll);
+        },
+        update() {
+            const scroller = document.body.scrollHeight > document.body.clientHeight ? document.body : document.scrollingElement;
+            const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
+            let current = null;
+
+            for (const entry of this._links) {
+                if (entry.heading.getBoundingClientRect().top > window.innerHeight * 0.25) {
+                    break;
+                }
+                current = entry;
+            }
+            if (atBottom && this._links.length > 0) {
+                current = this._links[this._links.length - 1];
+            }
+
+            for (const entry of this._links) {
+                if (entry === current) {
+                    entry.link.setAttribute('aria-current', 'location');
+                } else {
+                    entry.link.removeAttribute('aria-current');
+                }
+            }
+
+            if (current && current !== this._current) {
+                this.keepVisible(current.link);
+            }
+            this._current = current;
+        },
+        // down to 1.5rem above the window's bottom edge, wherever the list starts, but not past its column
+        fitHeight() {
+            const top = this.$el.getBoundingClientRect().top;
+            const columnBottom = this.$el.parentElement.getBoundingClientRect().bottom;
+            const gap = parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.5;
+            this.$el.style.height = `${Math.max(0, Math.min(window.innerHeight - gap, columnBottom) - top)}px`;
+        },
+        // only the list scrolls, scrollIntoView() would move the page too
+        keepVisible(link) {
+            const box = this.$el;
+            const top = link.offsetTop - box.offsetTop;
+            if (top < box.scrollTop) {
+                box.scrollTop = top;
+            } else if (top + link.offsetHeight > box.scrollTop + box.clientHeight) {
+                box.scrollTop = top + link.offsetHeight - box.clientHeight;
+            }
+        },
+    }));
+
     Alpine.data('cropper', () => ({
         saving: false,
         initCropper() {

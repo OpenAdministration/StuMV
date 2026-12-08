@@ -29,7 +29,6 @@ sudo -u www-data php artisan config:cache
 | `HELP_CONTACT_MAIL` | Kontaktadresse für Hilfeanfragen, verlinkt auf den Seiten zu Administrator:innen und Studierendenschaften |
 | `IMPRINT_URL` | Link zum Impressum in der Fußzeile |
 | `PRIVACY_URL` | Link zur Datenschutzerklärung |
-| `TERMS_URL` | Link zu den Nutzungsbedingungen |
 | `SOURCE_CODE_URL` | Link zum Quellcode |
 
 Leere oder auskommentierte Links werden in der Fußzeile nicht angezeigt.

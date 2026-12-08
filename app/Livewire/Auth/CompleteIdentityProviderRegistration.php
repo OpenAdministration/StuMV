@@ -4,6 +4,7 @@ namespace App\Livewire\Auth;
 
 use App\Ldap\Community;
 use App\Ldap\User;
+use App\Livewire\Concerns\AsksForTermsOnRegistration;
 use App\Models\IdentityProviderSession;
 use App\Models\RealmBranding;
 use App\Models\RealmIdentityProvider;
@@ -12,6 +13,7 @@ use App\Support\IdentityProviderGroupRoleSync;
 use App\Support\IdentityProviderGroupSync;
 use App\Support\LdapPassword;
 use App\Support\RealmContext;
+use App\Support\TermsOfUse;
 use App\Support\TwoFactorEnforcement;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -24,6 +26,8 @@ use Livewire\Component;
 
 class CompleteIdentityProviderRegistration extends Component
 {
+    use AsksForTermsOnRegistration;
+
     #[Locked]
     public string $realm_uid;
 
@@ -53,6 +57,7 @@ class CompleteIdentityProviderRegistration extends Component
         $this->email = $pending['email'];
         $this->first_name = $pending['given_name'] ?? '';
         $this->last_name = $pending['family_name'] ?? '';
+        $this->rememberTermsVersion();
     }
 
     /** @return array<string, mixed> */
@@ -72,7 +77,7 @@ class CompleteIdentityProviderRegistration extends Component
     {
         $branding = RealmBranding::forRealm($this->realm_uid);
 
-        return view('livewire.auth.complete-identity-provider-registration', ['branding' => $branding])
+        return view('livewire.auth.complete-identity-provider-registration', ['branding' => $branding, 'termsContent' => $this->termsContent()])
             ->layout('layouts.guest', ['branding' => $branding])
             ->title(__('identity_providers.complete_registration_title'));
     }
@@ -80,6 +85,7 @@ class CompleteIdentityProviderRegistration extends Component
     public function save(): ?RedirectResponse
     {
         $this->validate();
+        $this->validateTerms();
 
         $pending = $this->pending();
         $community = Community::findOrFailByUid($this->realm_uid);
@@ -114,6 +120,8 @@ class CompleteIdentityProviderRegistration extends Component
             session()->regenerate();
             session()->put('auth_time', time());
             TwoFactorEnforcement::markIdentityProviderLogin(session()->driver());
+            $this->recordTermsAcceptance($this->username);
+            TermsOfUse::markChecked(session()->driver());
             session()->forget('identity_provider_pending');
 
             if ($provider) {

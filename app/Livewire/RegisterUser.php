@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Ldap\Community;
+use App\Livewire\Concerns\AsksForTermsOnRegistration;
 use App\Livewire\Concerns\LowercasesIdentifiers;
 use App\Models\RealmBranding;
 use App\Rules\DomainRegistrationRule;
@@ -19,6 +20,7 @@ use Livewire\Component;
 
 class RegisterUser extends Component
 {
+    use AsksForTermsOnRegistration;
     use LowercasesIdentifiers;
 
     // public User $user;
@@ -49,6 +51,7 @@ class RegisterUser extends Component
     {
         abort_if($realm->isAdminRealm(), 404);
         $this->realm_uid = $realm->getShortCode();
+        $this->rememberTermsVersion();
     }
 
     /** @return array<string, mixed> */
@@ -117,7 +120,7 @@ class RegisterUser extends Component
     {
         $branding = RealmBranding::forRealm($this->realm_uid);
 
-        return view('livewire.register-user', ['branding' => $branding])
+        return view('livewire.register-user', ['branding' => $branding, 'termsContent' => $this->termsContent()])
             ->layout('layouts.guest', ['branding' => $branding])
             ->title(__('user.register'));
     }
@@ -126,6 +129,7 @@ class RegisterUser extends Component
     {
         $this->validateDomain();
         $this->validate();
+        $this->validateTerms();
         $community = Community::findOrFailByUid($this->realm_uid);
 
         try {
@@ -138,6 +142,7 @@ class RegisterUser extends Component
                 $this->password,
             );
             $eloquentUser->ldap()->recordAction('member.registered', $this->realm_uid, actor: $eloquentUser);
+            $this->recordTermsAcceptance($this->username);
 
             // Fired with the Eloquent user (not the LDAP one) since only it
             // implements MustVerifyEmail/Notifiable, which the

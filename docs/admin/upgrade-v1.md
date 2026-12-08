@@ -163,7 +163,7 @@ Vergleiche deine `.env` mit der neuen `.env.example`. Die wichtigsten Änderunge
 | `LDAP_TLS_VERIFY`, `LDAP_TLS_CACERT` | neu – siehe [Konfiguration](./konfiguration#ldap) |
 | `DB_CONNECTION` | `mariadb` (oder weiterhin `mysql`) |
 | `SESSION_DRIVER` | `database` empfohlen |
-| `PRIVACY_URL`, `TERMS_URL`, `SOURCE_CODE_URL`, `OPERATOR_NAME`, `HELP_CONTACT_MAIL` | neu |
+| `PRIVACY_URL`, `SOURCE_CODE_URL`, `OPERATOR_NAME`, `HELP_CONTACT_MAIL` | neu |
 | `MAILMAN_*`, `ACCOUNT_*`, `ACTIVITY_LOG_*`, `CSP_ENABLED` | neu, optional |
 
 Alle Variablen erklärt die [Konfigurationsreferenz](./konfiguration).

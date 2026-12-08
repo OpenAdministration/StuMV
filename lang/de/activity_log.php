@@ -51,6 +51,7 @@ return [
         'realms' => 'Realms',
         'logo_id' => 'Logo',
         'background_id' => 'Hintergrundbild',
+        'content' => 'Text',
         'login_notice_enabled' => 'Login-Hinweis aktiv',
         'login_notice' => 'Login-Hinweis',
         'with_letter' => 'Mit Anschreiben',
@@ -178,6 +179,14 @@ return [
             'created' => 'Realm angelegt',
             'updated' => 'Realm-Einstellungen geändert',
             'deleted' => 'Realm gelöscht',
+        ],
+        'realm_terms' => [
+            'created' => 'Nutzungsbedingungen eingerichtet',
+            'updated' => 'Abfrage der Nutzungsbedingungen geändert',
+        ],
+        'realm_terms_version' => [
+            'created' => 'Neue Version der Nutzungsbedingungen veröffentlicht',
+            'updated' => 'Nutzungsbedingungen korrigiert',
         ],
         'realm_branding' => [
             'created' => 'Branding eingerichtet',

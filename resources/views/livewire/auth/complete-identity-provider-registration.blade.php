@@ -27,6 +27,8 @@
                     <flux:input wire:model.live="last_name" type="text" />
                     <flux:error name="last_name" />
                 </flux:field>
+
+                <x-terms-checkbox :content="$termsContent" />
             </div>
 
             <x-slot:abort_route>{{ route('realm.login', ['realm' => $realm_uid]) }}</x-slot:abort_route>

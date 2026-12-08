@@ -5,6 +5,7 @@ use App\Http\Controllers\Oidc\IntrospectionController;
 use App\Http\Controllers\Oidc\RealmDiscoveryController;
 use App\Http\Controllers\Oidc\RevocationController;
 use App\Http\Controllers\Oidc\UserInfoController;
+use App\Http\Controllers\ShowTermsController;
 use App\Http\Middleware\SuperAdminMiddleware;
 use App\Livewire\Committee\AddUserToRole;
 use App\Livewire\Committee\EditCommittee;
@@ -50,6 +51,7 @@ use App\Livewire\Settings\Domain\ListDomains;
 use App\Livewire\Settings\Domain\NewDomain;
 use App\Livewire\Settings\EditRealm;
 use App\Livewire\Settings\EditRealmBranding;
+use App\Livewire\Settings\EditRealmTerms;
 use App\Livewire\Settings\IdentityProvider\EditIdentityProvider;
 use App\Livewire\Settings\IdentityProvider\ListIdentityProviders;
 use App\Livewire\Settings\IdentityProvider\NewIdentityProvider;
@@ -171,6 +173,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
             Route::livewire('{realm}/settings/identity-providers', ListIdentityProviders::class)->name('realms.identity-providers');
             Route::livewire('{realm}/settings/new-identity-provider', NewIdentityProvider::class)->name('realms.identity-providers.new');
             Route::livewire('{realm}/settings/identity-providers/{provider}/edit', EditIdentityProvider::class)->name('realms.identity-providers.edit');
+            Route::livewire('{realm}/settings/terms', EditRealmTerms::class)->name('realms.terms');
         });
         Route::livewire('{realm}/settings', SettingsDashboard::class)->name('settings.dashboard');
         Route::livewire('{realm}/settings/edit', EditRealm::class)->name('realms.edit');
@@ -244,7 +247,7 @@ Route::post('{realm}/oauth/revoke', RevocationController::class)
 // guest routes
 Route::get('imprint', fn () => redirect(config('app.imprint_url')))->name('imprint');
 Route::get('privacy', fn () => redirect(config('app.privacy_url')))->name('privacy');
-Route::get('terms', fn () => redirect(config('app.terms_url')))->name('terms');
+Route::get('{realm}/terms', ShowTermsController::class)->name('realm.terms');
 
 Route::get('documentation', fn () => redirect('https://www.stufis.de/stumv'))->name('documentation');
 Route::get('source-code', fn () => redirect('https://github.com/openadministration/stumv'))->name('source-code');

@@ -47,6 +47,8 @@
                     <flux:input wire:model.live="password_confirmation" type="password" />
                     <flux:error name="password_confirmation" />
                 </flux:field>
+
+                <x-terms-checkbox :content="$termsContent" />
             </div>
 
             <x-slot:abort_route>{{ route('realm.login', ['realm' => $realm_uid]) }}</x-slot:abort_route>

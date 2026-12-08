@@ -49,6 +49,12 @@
                 :description="__('oidc_clients.explanation')"
             />
             <x-dashboard-tile
+                :href="route('realms.terms', $uid)"
+                icon="file-check"
+                :heading="__('terms.title')"
+                :description="__('terms.settings.explanation')"
+            />
+            <x-dashboard-tile
                 :href="route('realms.identity-providers', $uid)"
                 icon="git-pull-request-create-arrow"
                 :heading="__('identity_providers.list_title')"

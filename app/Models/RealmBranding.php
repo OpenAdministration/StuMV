@@ -3,11 +3,10 @@
 namespace App\Models;
 
 use App\Models\Concerns\RecordsActions;
+use App\Support\RichText;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
-use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
-use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 #[Fillable([
     'realm',
@@ -53,18 +52,7 @@ class RealmBranding extends Model
 
     public static function sanitizeNotice(?string $html): string
     {
-        $config = (new HtmlSanitizerConfig)
-            ->allowLinkSchemes(['https', 'http', 'mailto'])
-            ->forceAttribute('a', 'target', '_blank')
-            ->forceAttribute('a', 'rel', 'noopener noreferrer');
-
-        foreach (['p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'ul', 'ol', 'li'] as $element) {
-            $config = $config->allowElement($element);
-        }
-
-        $config = $config->allowElement('a', ['href']);
-
-        return new HtmlSanitizer($config)->sanitize((string) $html);
+        return RichText::sanitize($html);
     }
 
     protected function activityLogName(): string

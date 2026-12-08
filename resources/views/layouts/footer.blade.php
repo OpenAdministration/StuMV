@@ -33,8 +33,9 @@
             @if(config('app.imprint_url') !== '')
                 <flux:button size="sm" target="_blank" icon="external-link" :href="route('imprint')">{{ __('common.footer_imprint') }}</flux:button>
             @endif
-            @if(config('app.terms_url') !== '')
-                <flux:button size="sm" target="_blank" icon="external-link" :href="route('terms')">{{ __('common.footer_terms') }}</flux:button>
+            @php($realmTermsUrl = \App\Support\TermsOfUse::publicUrl(request()->route('realm')))
+            @if($realmTermsUrl)
+                <flux:button size="sm" target="_blank" icon="external-link" :href="$realmTermsUrl">{{ __('common.footer_terms') }}</flux:button>
             @endif
             @if(config('app.privacy_url') !== '')
                 <flux:button size="sm" target="_blank" icon="external-link" :href="route('privacy')">{{ __('common.footer_privacy') }}</flux:button>

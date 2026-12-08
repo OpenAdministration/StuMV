@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Ldap\Community;
+use App\Livewire\Concerns\AsksForTermsOnRegistration;
 use App\Livewire\Concerns\LowercasesIdentifiers;
 use App\Models\Invitation;
 use App\Models\RealmBranding;
@@ -20,6 +21,7 @@ use Livewire\Component;
 
 class AcceptInvitation extends Component
 {
+    use AsksForTermsOnRegistration;
     use LowercasesIdentifiers;
 
     #[Locked]
@@ -64,6 +66,7 @@ class AcceptInvitation extends Component
         $this->realm_uid = $realm->getShortCode();
         $this->invitation_id = $invitation->id;
         $this->email = $invitation->email;
+        $this->rememberTermsVersion();
 
         $localPart = explode('@', $this->email)[0];
         $this->username = mb_strtolower(str_replace(['-', '_', '.'], '', $localPart));
@@ -88,7 +91,7 @@ class AcceptInvitation extends Component
     {
         $branding = RealmBranding::forRealm($this->realm_uid);
 
-        return view('livewire.accept-invitation', ['branding' => $branding])
+        return view('livewire.accept-invitation', ['branding' => $branding, 'termsContent' => $this->termsContent()])
             ->layout('layouts.guest', ['branding' => $branding])
             ->title(__('invitations.accept_title'));
     }
@@ -96,6 +99,7 @@ class AcceptInvitation extends Component
     public function save(): ?RedirectResponse
     {
         $this->validate();
+        $this->validateTerms();
 
         $community = Community::findOrFailByUid($this->realm_uid);
 
@@ -119,6 +123,7 @@ class AcceptInvitation extends Component
             );
 
             $eloquentUser->markEmailAsVerified();
+            $this->recordTermsAcceptance($this->username);
 
             foreach ($invitation->roleSelections as $selection) {
                 $membership = RoleMembership::create([

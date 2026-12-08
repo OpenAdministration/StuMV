@@ -3,7 +3,7 @@
 ## Registrieren
 
 1. Öffne die Login-Seite deiner Studierendenschaft und klicke auf **Registrieren**.
-2. Gib Vorname, Nachname, Anmeldename, E-Mail-Adresse und Passwort ein.
+2. Gib Vorname, Nachname, Anmeldename, E-Mail-Adresse und Passwort ein. Hat deine Studierendenschaft Nutzungsbedingungen hinterlegt, stimme ihnen zu – ein Klick auf *Nutzungsbedingungen* zeigt den Text.
 3. Bestätige deine E-Mail-Adresse über den Link in der E-Mail, die du anschließend erhältst.
 
 Danach kannst du dich anmelden.
@@ -29,6 +29,8 @@ Melde dich mit deinem **Anmeldenamen oder deiner E-Mail-Adresse** und deinem Pas
 Hast du die [Zwei-Faktor-Authentifizierung](./profil#zwei-faktor-authentifizierung) eingerichtet, fragt StuMV danach noch den **Einmalcode** aus deiner Authenticator-App ab. Sobald alle sechs Ziffern eingegeben sind, geht es automatisch weiter. Ist der Code oder das Passwort falsch, beginnst du wieder beim Passwort.
 
 ![Eingabe des Einmalcodes](/screenshots/login-code.png)
+
+Hat deine Studierendenschaft ihre Nutzungsbedingungen geändert, musst du der neuen Fassung nach dem Login zustimmen, bevor es weitergeht. Die jeweils gültigen Nutzungsbedingungen findest du jederzeit über den Link in der Fußzeile der Login-Seite.
 
 ### Anmelden mit dem Hochschul-Login
 
