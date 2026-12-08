@@ -53,7 +53,43 @@
                 <livewire:sync-ldap :uid="$currentRealm->getShortCode()" />
             </div>
         @endif
-        
+
+        @php
+            $realmTermsUrl = \App\Support\TermsOfUse::publicUrl($currentRealm);
+            $hasImprint = config('app.imprint_url') !== '';
+            $hasPrivacy = config('app.privacy_url') !== '';
+        @endphp
+        <flux:dropdown align="end">
+            <flux:button variant="ghost" class="gap-1! px-2!" :title="__('common.info_menu')" :aria-label="__('common.info_menu')">
+                <flux:icon.info class="size-5" />
+                <flux:icon.chevron-down class="size-4" />
+            </flux:button>
+            <flux:menu>
+                <x-info />
+                <flux:menu.item icon="notebook-text" :href="route('documentation')" target="_blank" rel="noopener noreferrer">
+                    {{ __('common.footer_documentation') }}
+                </flux:menu.item>
+                @if($hasImprint || $realmTermsUrl || $hasPrivacy)
+                    <flux:menu.separator />
+                @endif
+                @if($hasImprint)
+                    <flux:menu.item icon="badge-info" :href="route('imprint')" target="_blank" rel="noopener noreferrer">
+                        {{ __('common.footer_imprint') }}
+                    </flux:menu.item>
+                @endif
+                @if($realmTermsUrl)
+                    <flux:menu.item icon="section" :href="$realmTermsUrl" target="_blank" rel="noopener noreferrer">
+                        {{ __('common.footer_terms') }}
+                    </flux:menu.item>
+                @endif
+                @if($hasPrivacy)
+                    <flux:menu.item icon="hat-glasses" :href="route('privacy')" target="_blank" rel="noopener noreferrer">
+                        {{ __('common.footer_privacy') }}
+                    </flux:menu.item>
+                @endif
+            </flux:menu>
+        </flux:dropdown>
+
         <flux:dropdown align="end">
             @php
                 $jpegPhoto = \App\Ldap\User::findOrFailByUsername(auth()->user()->username)->getFirstAttribute('jpegPhoto');
@@ -79,48 +115,6 @@
                         <span class="text-xs opacity-70">{{ auth()->user()->email }}</span>
                     </div>
                 </flux:navmenu.item>
-                <flux:navmenu.separator />
-                <x-info />
-                <flux:navmenu.item
-                    icon="notebook-text"
-                    :href="route('documentation')"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                >
-                    {{ __('common.footer_documentation') }}
-                </flux:navmenu.item>
-                <flux:navmenu.separator />
-                @if(config('app.imprint_url') !== '')
-                    <flux:navmenu.item
-                        icon="badge-info"
-                        :href="route('imprint')"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        {{ __('common.footer_imprint') }}
-                    </flux:navmenu.item>
-                @endif
-                @php($realmTermsUrl = \App\Support\TermsOfUse::publicUrl($currentRealm))
-                @if($realmTermsUrl)
-                    <flux:navmenu.item
-                        icon="section"
-                        :href="$realmTermsUrl"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        {{ __('common.footer_terms') }}
-                    </flux:navmenu.item>
-                @endif
-                @if(config('app.privacy_url') !== '')
-                    <flux:navmenu.item
-                        icon="hat-glasses"
-                        :href="route('privacy')"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        {{ __('common.footer_privacy') }}
-                    </flux:navmenu.item>
-                @endif
                 <flux:navmenu.separator />
                 <form method="POST" action="{{ $currentRealm ? route('realm.logout', $currentRealm) : route('logout') }}">
                     @csrf

@@ -27,6 +27,7 @@ Auf dem Smartphone ist die Seitenleiste eingeklappt und lässt sich über das Me
 Oben zeigt die Brotkrumen-Navigation, wo du dich gerade befindest. Rechts findest du
 
 - das Menü **Synchronisieren** (nur Administrator:innen, siehe [Synchronisation](/user/administration/synchronisation)),
+- das Info-Menü mit **Über StuMV**, dem Handbuch sowie – sofern eingerichtet – Impressum, Nutzungsbedingungen und Datenschutzerklärung,
 - dein Profilmenü mit **Abmelden**.
 
 ## Listen und Suche

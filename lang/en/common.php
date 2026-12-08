@@ -27,6 +27,7 @@ return [
     'contact_us' => 'Contact us',
     'footer_code_with' => 'Code with',
     'footer_by' => 'by',
+    'info_menu' => 'Information',
     'footer_imprint' => 'Imprint',
     'footer_terms' => 'Terms',
     'footer_privacy' => 'Privacy',
