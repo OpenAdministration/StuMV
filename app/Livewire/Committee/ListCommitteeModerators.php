@@ -48,6 +48,7 @@ class ListCommitteeModerators extends Component
         // adding/removing moderators is restricted, see deletePrepare()/
         // deleteCommit()/NewCommitteeModerator.
         $isModerator = \App\Models\User::current()->can('moderator', [$committee, $community]);
+        $isAdmin = \App\Models\User::current()->can('admin', $community);
 
         if (! $this->ready) {
             return view(
@@ -55,6 +56,7 @@ class ListCommitteeModerators extends Component
                     'committee' => $committee,
                     'committee_moderators' => collect(),
                     'isModerator' => $isModerator,
+                    'isAdmin' => $isAdmin,
                 ]
             )->title(__('committees.mods_heading', ['name' => $committee->getFirstAttribute('description')]));
         }
@@ -66,6 +68,7 @@ class ListCommitteeModerators extends Component
                 'committee' => $committee,
                 'committee_moderators' => $mods,
                 'isModerator' => $isModerator,
+                'isAdmin' => $isAdmin,
             ]
         )->title(__('committees.mods_heading', ['name' => $committee->getFirstAttribute('description')]));
     }

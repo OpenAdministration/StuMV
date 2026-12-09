@@ -34,6 +34,7 @@
                             wire:key="tile-{{ $moderator->uid[0] }}"
                             :name="$moderator->cn[0]"
                             :photo="isset($moderator->jpegPhoto[0]) ? 'data:image/jpeg;base64,'.$moderator->jpegPhoto[0] : null"
+                            :href="$isAdmin ? route('profile', ['realm' => $realm_uid, 'username' => $moderator->uid[0]]) : null"
                         >
                             @if($isModerator)
                                 <x-slot:menu>
@@ -73,7 +74,16 @@
                         />
                     </flux:table.cell>
                     <flux:table.cell>
-                        {{ $moderator->cn[0] }}
+                        @if($isAdmin)
+                            <flux:link
+                                wire:navigate
+                                :href="route('profile', ['realm' => $realm_uid, 'username' => $moderator->uid[0]])"
+                            >
+                                {{ $moderator->cn[0] }}
+                            </flux:link>
+                        @else
+                            {{ $moderator->cn[0] }}
+                        @endif
                     </flux:table.cell>
                     <flux:table.cell>
                         <div class="flex justify-end items-center gap-2">
