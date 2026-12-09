@@ -458,6 +458,7 @@ test('only admins see in the member list who has set it up', function (): void {
     actingAsAdmin($community);
 
     Livewire::test(ListMembers::class, ['realm' => $community])
+        ->set('layout', 'table')
         ->call('loadMembers')
         ->assertSee(__('realms.two_factor_column'))
         ->assertSee(__('profile.two_factor.status_enabled'));
@@ -465,6 +466,7 @@ test('only admins see in the member list who has set it up', function (): void {
     actingAsModerator($community);
 
     Livewire::test(ListMembers::class, ['realm' => $community])
+        ->set('layout', 'table')
         ->call('loadMembers')
         ->assertDontSee(__('realms.two_factor_column'));
 });
