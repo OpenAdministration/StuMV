@@ -16,7 +16,7 @@
                     <flux:text>{{ __('terms.settings.current_version', ['number' => $versionNumber, 'date' => $latest->created_at->isoFormat('L'), 'count' => $acceptances, 'total' => $members]) }}</flux:text>
                 @endif
 
-                <flux:editor wire:model="content" toolbar="heading | bold italic underline | bullet ordered | link" />
+                <flux:editor wire:model="content" toolbar="heading | bold italic underline | bullet ordered | link" class="**:data-[slot=content]:max-h-80!" />
                 <flux:error name="content" />
 
                 <div class="flex flex-wrap items-center justify-end gap-4">
