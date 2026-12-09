@@ -36,4 +36,4 @@ Rollen werden über das Menü der Rolle gelöscht. Zur Bestätigung musst du den
 
 ## Mitglieder einer Rolle
 
-Mit **Alle Mitglieder** öffnest du die Liste der Personen in dieser Rolle, jeweils mit Start- und Enddatum. Wie du Personen zuordnest und Mitgliedschaften beendest, steht unter [Rollenmitgliedschaften](./rollenmitgliedschaften).
+Mit **Alle Mitglieder** öffnest du die Liste der Personen in dieser Rolle, jeweils mit Start- und Enddatum. Oben rechts schaltest du zwischen **Kacheln** (mit Foto) und **Liste** um; deine Wahl merkt sich der Browser. Die Markierung am Bild zeigt den Status: grün aktiv, gelb noch nicht ins Verzeichnis übertragen, grau beendet. Wie du Personen zuordnest und Mitgliedschaften beendest, steht unter [Rollenmitgliedschaften](./rollenmitgliedschaften).

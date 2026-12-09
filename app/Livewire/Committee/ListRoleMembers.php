@@ -44,6 +44,9 @@ class ListRoleMembers extends Component
 
     public bool $showOnlyActive = true;
 
+    /** 'tiles' or 'table', remembered in the browser */
+    public string $layout = 'tiles';
+
     public bool $ready = false;
 
     public function mount(Community $realm, string $ou, string $cn): void
@@ -128,7 +131,7 @@ class ListRoleMembers extends Component
         // The member's display name only exists in LDAP, not on the
         // RoleMembership row itself, so search/sort-by-name are applied here
         // in PHP (after $userCache is resolved) rather than as a DB query.
-        $displayName = fn ($member) => $userCache[$member->username]?->getFirstAttribute('cn') ?? $member->username;
+        $displayName = fn ($member) => ($userCache[$member->username] ?? null)?->getFirstAttribute('cn') ?? $member->username;
 
         if ($this->search !== '') {
             $search = mb_strtolower($this->search);
@@ -140,7 +143,8 @@ class ListRoleMembers extends Component
             default => $members->sortBy($this->sortField, SORT_REGULAR, $this->sortDirection === 'desc'),
         })->values();
 
-        $perPage = 10;
+        // 12 fills the tile grid at every column count
+        $perPage = $this->layout === 'table' ? 10 : 12;
         $page = $this->getPage();
         $members = new LengthAwarePaginator(
             $sorted->forPage($page, $perPage)->values(),

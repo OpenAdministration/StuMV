@@ -3,6 +3,11 @@
 return [
     'members' => 'Mitglieder',
     'members.search' => 'Durchsuche Mitglieder',
+    'members.sort' => 'Sortieren nach',
+    'members.sort_asc' => 'Aufsteigend sortiert',
+    'members.sort_desc' => 'Absteigend sortiert',
+    'members.layout_tiles' => 'Kacheln',
+    'members.layout_table' => 'Liste',
     'no_members_found' => 'Für diese Rolle gibt es keine Mitglieder',
     'no_roles_found' => 'Keine Rollen gefunden',
     'search' => 'Durchsuche Rollen',

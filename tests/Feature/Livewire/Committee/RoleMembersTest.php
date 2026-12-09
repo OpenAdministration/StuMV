@@ -241,7 +241,7 @@ test('the total LDAP query count does not scale with the number of members shown
     expect($queriesForEight)->toBe($queriesForTwo);
 });
 
-test('the role members list is paginated to 10 per page', function (): void {
+test('the role members are paginated, 12 per page as tiles and 10 as a list', function (): void {
     $community = newCommunity();
     $committee = TestLdap::makeCommittee($community, 'fsr');
     $role = TestLdap::makeRole($committee, 'mitglied');
@@ -258,10 +258,12 @@ test('the role members list is paginated to 10 per page', function (): void {
     $component = Livewire::test(ListRoleMembers::class, ['realm' => $community, 'ou' => $committee->getFirstAttribute('ou'), 'cn' => $role->getFirstAttribute('cn')])
         ->call('loadMembers');
 
-    expect($component->viewData('members'))->toHaveCount(10);
+    expect($component->viewData('members'))->toHaveCount(12)
+        ->and($component->call('gotoPage', 2)->viewData('members'))->toHaveCount(3);
 
-    $page2 = $component->call('gotoPage', 2)->viewData('members');
-    expect($page2)->toHaveCount(5);
+    $component->set('layout', 'table')->call('gotoPage', 1);
+    expect($component->viewData('members'))->toHaveCount(10)
+        ->and($component->call('gotoPage', 2)->viewData('members'))->toHaveCount(5);
 });
 
 test('the current page is bound to the url before members are lazily loaded', function (): void {
