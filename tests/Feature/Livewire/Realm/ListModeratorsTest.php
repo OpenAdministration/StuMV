@@ -102,7 +102,7 @@ test('sortBy toggles direction and re-sorts the moderators descending', function
     expect($cns)->toBe(['Test zeta', 'Test mike', 'Test alpha']);
 });
 
-test('the moderators list is paginated to 10 per page', function (): void {
+test('the moderators are paginated, 12 per page as tiles and 10 as a list', function (): void {
     $community = newCommunity();
     $modsGroup = $community->moderatorsGroup();
     foreach (range(1, 15) as $i) {
@@ -112,10 +112,12 @@ test('the moderators list is paginated to 10 per page', function (): void {
 
     $component = Livewire::test(ListModerators::class, ['realm' => $community])->call('loadModerators');
 
-    expect($component->viewData('realm_members'))->toHaveCount(10);
+    expect($component->viewData('realm_members'))->toHaveCount(12)
+        ->and($component->call('gotoPage', 2)->viewData('realm_members'))->toHaveCount(3);
 
-    $page2 = $component->call('gotoPage', 2)->viewData('realm_members');
-    expect($page2)->toHaveCount(5);
+    $component->set('layout', 'table')->call('gotoPage', 1);
+    expect($component->viewData('realm_members'))->toHaveCount(10)
+        ->and($component->call('gotoPage', 2)->viewData('realm_members'))->toHaveCount(5);
 });
 
 test('the search field filters the moderators list', function (): void {

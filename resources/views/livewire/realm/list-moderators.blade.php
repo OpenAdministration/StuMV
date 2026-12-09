@@ -18,10 +18,18 @@
         </div>
     </div>
 
-    <flux:field>
-        <flux:label>{{ __('realms.search_moderators') }}</flux:label>
-        <flux:input icon="search" clearable wire:model.live="search" />
-    </flux:field>
+    <div class="flex flex-col sm:flex-row sm:items-end gap-2">
+        <flux:field class="sm:flex-1">
+            <flux:label>{{ __('realms.search_moderators') }}</flux:label>
+            <flux:input icon="search" clearable wire:model.live="search" />
+        </flux:field>
+        <div class="flex items-center justify-end gap-2">
+            @if($layout === 'tiles')
+                <x-person.sort-direction :field="$sortField" :direction="$sortDirection" size="base" />
+            @endif
+            <x-person.layout-switch persist="realmModerators.layout" size="base" />
+        </div>
+    </div>
 
     <div wire:loading.flex wire:target="loadModerators" class="flex justify-center py-16">
         <flux:icon.loading />
@@ -29,6 +37,31 @@
 
     <div wire:loading.remove wire:target="loadModerators">
         @if(count($realm_members) > 0)
+            @if($layout === 'tiles')
+                <div class="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 mb-6">
+                    @foreach($realm_members as $realm_member)
+                        <x-person.tile
+                            wire:key="tile-{{ $realm_member->uid[0] }}"
+                            :name="$realm_member->cn[0]"
+                            :photo="isset($realm_member->jpegPhoto[0]) ? 'data:image/jpeg;base64,'.$realm_member->jpegPhoto[0] : null"
+                            :href="$isAdmin ? route('profile', ['realm' => $community_name, 'username' => $realm_member->uid[0]]) : null"
+                        >
+                            @if($canRemoveModerator)
+                                <x-slot:menu>
+                                    <flux:dropdown>
+                                        <flux:button size="xs" icon="ellipsis-vertical" />
+                                        <flux:menu>
+                                            <flux:menu.item variant="danger" icon="user-minus" wire:click="deletePrepare('{{ $realm_member->uid[0] }}')">
+                                                {{ __('common.remove_moderator') }}
+                                            </flux:menu.item>
+                                        </flux:menu>
+                                    </flux:dropdown>
+                                </x-slot:menu>
+                            @endif
+                        </x-person.tile>
+                    @endforeach
+                </div>
+            @else
             <flux:table>
             <flux:table.columns>
                 <flux:table.column class="w-[55px]"></flux:table.column>
@@ -84,6 +117,7 @@
             @endforeach
             </flux:table.rows>
         </flux:table>
+            @endif
 
             <div class="pagination">
                 <flux:pagination :paginator="$realm_members" />

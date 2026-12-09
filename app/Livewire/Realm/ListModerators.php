@@ -32,6 +32,9 @@ class ListModerators extends Component
 
     public bool $ready = false;
 
+    /** 'tiles' or 'table', remembered in the browser */
+    public string $layout = 'tiles';
+
     #[Locked]
     public string $community_name;
 
@@ -89,7 +92,8 @@ class ListModerators extends Component
         }
         $sorted = $this->sortUsers($mods);
 
-        $perPage = 10;
+        // 12 fills the tile grid at every column count
+        $perPage = $this->layout === 'table' ? 10 : 12;
         $page = $this->getPage();
         $mods = new LengthAwarePaginator(
             $sorted->forPage($page, $perPage)->values(),

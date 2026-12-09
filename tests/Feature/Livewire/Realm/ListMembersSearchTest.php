@@ -246,6 +246,7 @@ test('a realm admin sees when members last logged in', function (): void {
     actingAsAdmin($community);
 
     Livewire::test(ListMembers::class, ['realm' => $community])
+        ->set('layout', 'table')
         ->call('loadMembers')
         ->assertSee(__('realms.last_login'))
         ->assertSee(__('realms.never_logged_in'));
@@ -328,6 +329,7 @@ test('a login without an LDAP bind, e.g. via an identity provider, counts as las
     actingAsAdmin($community);
 
     $html = Livewire::test(ListMembers::class, ['realm' => $community])
+        ->set('layout', 'table')
         ->call('loadMembers')
         ->set('sortField', 'last_login')
         ->set('sortDirection', 'desc')

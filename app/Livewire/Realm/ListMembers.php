@@ -31,6 +31,9 @@ class ListMembers extends Component
 
     public bool $ready = false;
 
+    /** 'tiles' or 'table', remembered in the browser */
+    public string $layout = 'tiles';
+
     public string $community_name;
 
     public function mount(Community $realm): void
@@ -113,7 +116,8 @@ class ListMembers extends Component
             : $members->sortBy(fn ($user): string => mb_strtolower((string) $user->getFirstAttribute($sortField)), SORT_NATURAL, $this->sortDirection === 'desc')
         )->values();
 
-        $perPage = 10;
+        // 12 fills the tile grid at every column count
+        $perPage = $this->layout === 'table' ? 10 : 12;
         $page = $this->getPage();
         $members = new LengthAwarePaginator(
             $sorted->forPage($page, $perPage)->values(),

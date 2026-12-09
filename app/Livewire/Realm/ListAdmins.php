@@ -36,6 +36,9 @@ class ListAdmins extends Component
 
     public bool $ready = false;
 
+    /** 'tiles' or 'table', remembered in the browser */
+    public string $layout = 'tiles';
+
     public function mount(Community $realm): void
     {
         $this->community_name = $realm->getFirstAttribute('ou');
@@ -96,7 +99,8 @@ class ListAdmins extends Component
         }
         $sorted = $this->sortUsers($admins);
 
-        $perPage = 10;
+        // 12 fills the tile grid at every column count
+        $perPage = $this->layout === 'table' ? 10 : 12;
         $page = $this->getPage();
         $admins = new LengthAwarePaginator(
             $sorted->forPage($page, $perPage)->values(),

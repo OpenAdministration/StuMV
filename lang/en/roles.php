@@ -3,11 +3,6 @@
 return [
     'members' => 'Members',
     'members.search' => 'Search members',
-    'members.sort' => 'Sort by',
-    'members.sort_asc' => 'Sorted ascending',
-    'members.sort_desc' => 'Sorted descending',
-    'members.layout_tiles' => 'Tiles',
-    'members.layout_table' => 'List',
     'no_members_found' => 'There are no members for this role',
     'no_roles_found' => 'No roles found',
     'search' => 'Search roles',

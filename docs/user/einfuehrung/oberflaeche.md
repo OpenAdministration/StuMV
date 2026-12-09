@@ -34,6 +34,8 @@ Oben zeigt die Brotkrumen-Navigation, wo du dich gerade befindest. Rechts findes
 
 Fast alle Listen (Mitglieder, Rollen, Gremien, …) haben oben ein Suchfeld, das die Liste beim Tippen filtert. Viele Einträge haben rechts ein Menü mit weiteren Aktionen wie *Bearbeiten* oder *Löschen*.
 
+Personenlisten (Mitglieder, Moderator:innen, Administrator:innen und die Personen einer Rolle) kannst du oben rechts zwischen **Kacheln** mit Foto und einer **Liste** mit allen Details umschalten. Deine Wahl merkt sich der Browser.
+
 ## Löschen bestätigen
 
 Folgenreiche Löschaktionen (z. B. ein Gremium mitsamt seinen Rollen) musst du bestätigen, indem du einen vorgegebenen Text – meist den Namen – in ein Textfeld tippst. So wird verhindert, dass versehentlich etwas Wichtiges gelöscht wird.

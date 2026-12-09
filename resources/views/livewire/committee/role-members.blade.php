@@ -34,43 +34,28 @@
         </div>
     </div>
 
-    <div class="flex flex-wrap items-center gap-4">
-        <div x-data="persistedToggle('showOnlyActive', 'roleMembers.showOnlyActive', true)">
-            <flux:switch wire:model.live="showOnlyActive" label="{{ __('profile.show_only_active_memberships') }}" align="left" />
-        </div>
-        <div class="ml-auto flex items-center gap-2">
+    <div x-data="persistedToggle('showOnlyActive', 'roleMembers.showOnlyActive', true)">
+        <flux:switch wire:model.live="showOnlyActive" label="{{ __('profile.show_only_active_memberships') }}" align="left" />
+    </div>
+
+    <div class="flex flex-col sm:flex-row sm:items-end gap-2">
+        <flux:field class="sm:flex-1">
+            <flux:label>{{ __('roles.members.search') }}</flux:label>
+            <flux:input icon="search" clearable wire:model.live="search" />
+        </flux:field>
+        <div class="flex items-center justify-end gap-2">
             @if($layout === 'tiles')
-                <flux:select variant="listbox" size="sm" wire:model.live="sortField" class="w-40!" :aria-label="__('roles.members.sort')">
+                <flux:select variant="listbox" wire:model.live="sortField" class="flex-1 sm:flex-none sm:w-44" :aria-label="__('common.sort_by')">
                     <flux:select.option value="name">{{ __('common.user') }}</flux:select.option>
                     <flux:select.option value="from">{{ __('roles.membership_from') }}</flux:select.option>
                     <flux:select.option value="until">{{ __('roles.membership_until') }}</flux:select.option>
                     <flux:select.option value="decided">{{ __('roles.membership_decided') }}</flux:select.option>
                 </flux:select>
-                <flux:button
-                    size="sm"
-                    :icon="$sortDirection === 'asc' ? 'arrow-up-narrow-wide' : 'arrow-down-wide-narrow'"
-                    wire:click="sortBy('{{ $sortField }}')"
-                    :title="__($sortDirection === 'asc' ? 'roles.members.sort_asc' : 'roles.members.sort_desc')"
-                    :aria-label="__($sortDirection === 'asc' ? 'roles.members.sort_asc' : 'roles.members.sort_desc')"
-                />
+                <x-person.sort-direction :field="$sortField" :direction="$sortDirection" size="base" />
             @endif
-            <div x-data="persistedToggle('layout', 'roleMembers.layout', 'tiles')">
-                <flux:radio.group wire:model.live="layout" variant="segmented" size="sm">
-                    <flux:radio value="tiles" icon="layout-grid" :title="__('roles.members.layout_tiles')" :aria-label="__('roles.members.layout_tiles')" />
-                    <flux:radio value="table" icon="list" :title="__('roles.members.layout_table')" :aria-label="__('roles.members.layout_table')" />
-                </flux:radio.group>
-            </div>
+            <x-person.layout-switch persist="roleMembers.layout" size="base" />
         </div>
     </div>
-
-    <flux:field>
-        <flux:label>{{ __('roles.members.search') }}</flux:label>
-        <flux:input
-            icon="search"
-            clearable
-            wire:model.live="search"
-        />
-    </flux:field>
 
     <div>
         @if (! $ready)
@@ -95,19 +80,16 @@
                                 $displayName = $user?->getFirstAttribute('cn') ?? $member->username;
                                 $status = $memberStatuses[$member->id];
                             @endphp
-                            <div wire:key="tile-{{ $member->id }}" @class([
-                                'relative flex flex-col gap-3 p-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 shadow-xs',
-                                'opacity-60' => ! $status['isActive'],
-                            ])>
-                                <flux:avatar
-                                    badge
-                                    :badge:color="$status['isPending'] ? 'yellow' : ($status['isActive'] ? 'green' : 'gray')"
-                                    src="{{ $jpegPhoto }}"
-                                    name="{{ $displayName }}"
-                                    class="w-full! h-auto! aspect-square text-3xl! [--avatar-radius:var(--radius-md)] after:rounded-md!"
-                                />
+                            <x-person.tile
+                                wire:key="tile-{{ $member->id }}"
+                                :name="$displayName"
+                                :photo="$jpegPhoto"
+                                :href="$isAdmin ? route('profile', ['realm' => $uid, 'username' => $member->username]) : null"
+                                :status="$status['isPending'] ? 'yellow' : ($status['isActive'] ? 'green' : 'gray')"
+                                :muted="! $status['isActive']"
+                            >
                                 @if($isModerator)
-                                    <div class="absolute top-5 right-5">
+                                    <x-slot:menu>
                                         <flux:dropdown>
                                             <flux:button size="xs" icon="ellipsis-vertical" />
                                             <flux:menu>
@@ -129,18 +111,9 @@
                                                 </flux:modal.trigger>
                                             </flux:menu>
                                         </flux:dropdown>
-                                    </div>
+                                    </x-slot:menu>
                                 @endif
-                                <div class="text-center">
-                                    <div class="font-medium text-zinc-800 dark:text-white hyphens-none">
-                                        @if($isAdmin)
-                                            <flux:link wire:navigate :href="route('profile', ['realm' => $uid, 'username' => $member->username])">{{ $displayName }}</flux:link>
-                                        @else
-                                            {{ $displayName }}
-                                        @endif
-                                    </div>
-                                </div>
-                            </div>
+                            </x-person.tile>
                         @endforeach
                     </div>
                 @else
