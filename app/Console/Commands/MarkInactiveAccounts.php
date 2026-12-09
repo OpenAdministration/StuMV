@@ -72,6 +72,7 @@ class MarkInactiveAccounts extends Command
         $realm = $community->getShortCode();
         $marks = AccountDeletionMark::where('realm', $realm)->get()->keyBy('ldap_uid');
         $lastLogins = User::where('realm', $realm)->whereNotNull('last_login_at')->pluck('last_login_at', 'uid');
+        $kept = User::where('realm', $realm)->where('keep_when_inactive', true)->whereNotNull('uid')->pluck('uid')->flip();
         $seen = [];
 
         $entries = LdapUser::query()
@@ -90,6 +91,18 @@ class MarkInactiveAccounts extends Command
             $lastActivity = $lastLogin ?? ($created instanceof CarbonInterface ? $created : null);
 
             $mark = $marks[$guid] ?? null;
+            if ($kept->has($guid)) {
+                if ($mark !== null) {
+                    $this->line("  - {$username} ({$realm}): kept by an admin, removing the mark");
+                    $counts['unmarked']++;
+                    if (! $dryRun) {
+                        $mark->delete();
+                    }
+                }
+
+                continue;
+            }
+
             if ($mark !== null) {
                 // a login elsewhere (another service binding against LDAP) counts too
                 if ($lastLogin !== null && $lastLogin->greaterThan($mark->notified_at)) {

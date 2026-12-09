@@ -46,6 +46,16 @@ class DeleteMarkedAccounts extends Command
             }
 
             $username = (string) $entry->getFirstAttribute('uid');
+            if (User::where('uid', $mark->ldap_uid)->where('keep_when_inactive', true)->exists()) {
+                $this->line("  - {$username} ({$mark->realm}): kept by an admin, removing the mark");
+                $counts['kept']++;
+                if (! $dryRun) {
+                    $mark->delete();
+                }
+
+                continue;
+            }
+
             $lastLogin = $entry->lastLogin(User::where('uid', $mark->ldap_uid)->value('last_login_at'));
 
             if ($lastLogin !== null && $lastLogin->greaterThan($mark->notified_at)) {

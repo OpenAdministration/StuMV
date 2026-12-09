@@ -164,6 +164,8 @@ return [
             'deleted' => 'Konto gelöscht',
             'locked' => 'Konto gesperrt',
             'unlocked' => 'Konto entsperrt',
+            'kept_when_inactive' => 'Von der Löschung inaktiver Konten ausgenommen',
+            'not_kept_when_inactive' => 'Ausnahme von der Löschung inaktiver Konten aufgehoben',
         ],
         'profile' => [
             'updated' => 'Profil geändert',

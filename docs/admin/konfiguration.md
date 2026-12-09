@@ -126,6 +126,8 @@ Für die Hilfsmittel [Nutzer:innen-Import aus dem Uni-LDAP](/user/moderation/hil
 | `ACTIVITY_LOG_RETENTION_DAYS` | Einträge im Aktivitätsprotokoll werden nach so vielen Tagen gelöscht. Leer: unbegrenzt aufbewahren. | leer |
 | `ACTIVITY_LOG_LOGIN_RETENTION_DAYS` | Eigene, meist kürzere Frist für Anmelde-Einträge. Leer: wie `ACTIVITY_LOG_RETENTION_DAYS`. | leer |
 
+System- und Funktionskonten, mit denen sich niemand anmeldet, nehmen Administrator:innen im Profil unter **Konto** von dieser Prüfung aus.
+
 ::: tip Datenschutz
 Legt die Fristen gemeinsam mit euren Datenschutzbeauftragten fest. Für Anmeldedaten sind wenige Wochen meist ausreichend, z. B. `ACTIVITY_LOG_LOGIN_RETENTION_DAYS=30`.
 :::

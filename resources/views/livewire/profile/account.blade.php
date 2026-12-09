@@ -19,6 +19,16 @@
             </flux:card>
         @endif
 
+        @if($canToggleActive && $inactiveCleanup)
+            <flux:card class="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
+                <div class="flex-1">
+                    <flux:heading size="lg">{{ __('profile.keep_when_inactive') }}</flux:heading>
+                    <flux:text class="mt-2">{{ __('profile.keep_when_inactive_description') }}</flux:text>
+                </div>
+                <flux:switch wire:model.live="keepWhenInactive" :aria-label="__('profile.keep_when_inactive')" />
+            </flux:card>
+        @endif
+
         @if($canDelete)
             <flux:card class="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
                 <div class="flex-1">

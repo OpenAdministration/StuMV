@@ -164,6 +164,8 @@ return [
             'deleted' => 'Account deleted',
             'locked' => 'Account locked',
             'unlocked' => 'Account unlocked',
+            'kept_when_inactive' => 'Excluded from the deletion of inactive accounts',
+            'not_kept_when_inactive' => 'Exclusion from the deletion of inactive accounts removed',
         ],
         'profile' => [
             'updated' => 'Profile changed',

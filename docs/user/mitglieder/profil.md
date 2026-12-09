@@ -94,4 +94,4 @@ Zeigt alle Geräte und Browser, auf denen du gerade angemeldet bist, mit IP-Adre
 
 Über **Mitglieder** in der Seitenleiste findest du alle Personen deiner Studierendenschaft. Bearbeiten kannst du nur dein eigenes Profil.
 
-Administrator:innen können auch die Profile anderer Mitglieder bearbeiten. Unter **Konto** können sie ein Konto über den Schalter **Konto aktiv** sperren – eine Anmeldung ist dann nicht mehr möglich – oder es löschen.
+Administrator:innen können auch die Profile anderer Mitglieder bearbeiten. Unter **Konto** können sie ein Konto über den Schalter **Konto aktiv** sperren – eine Anmeldung ist dann nicht mehr möglich – oder es löschen. Ist die automatische Löschung inaktiver Konten eingeschaltet, können sie dort außerdem System- und Funktionskonten, mit denen sich niemand anmeldet, über **Von der Löschung inaktiver Konten ausnehmen** davon ausschließen.

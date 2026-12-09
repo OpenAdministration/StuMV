@@ -54,6 +54,8 @@ return [
     'until' => 'bis',
     'user_is_active' => 'Konto aktiv',
     'user_is_active_description' => 'Deaktivieren, um dieses Konto zu sperren und die Anmeldung zu verhindern.',
+    'keep_when_inactive' => 'Von der Löschung inaktiver Konten ausnehmen',
+    'keep_when_inactive_description' => 'Für System- und Funktionskonten, mit denen sich niemand anmeldet: Das Konto wird nie wegen Inaktivität zur Löschung vorgemerkt. Eine bestehende Vormerkung wird aufgehoben.',
     'breadcrumb' => 'Profil',
     'change_password_title' => 'Passwort ändern',
     'password_confirm_label' => 'Passwort wiederholen',

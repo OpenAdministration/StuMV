@@ -4,7 +4,10 @@ namespace App\Livewire\Profile;
 
 use App\Ldap\Community;
 use App\Ldap\User;
+use App\Models\AccountDeletionMark;
+use App\Models\User as DbUser;
 use App\Support\AccountPurger;
+use App\Support\DatabaseUserProvisioner;
 use App\Support\EndsAuthenticatedSession;
 use App\Support\LdapPassword;
 use Flux\Flux;
@@ -23,6 +26,8 @@ class Account extends Component
 
     public bool $userIsActive = true;
 
+    public bool $keepWhenInactive = false;
+
     public string $deleteConfirmation = '';
 
     public string $password = '';
@@ -34,7 +39,9 @@ class Account extends Component
         $this->authorize('manageProfile', [User::class, $realm, $username]);
         $this->realm_uid = $realm->getShortCode();
         $this->currentUsername = $username;
-        $this->userIsActive = ! $this->isLocked($this->findUserWithLockStatus());
+        $user = $this->findUserWithLockStatus();
+        $this->userIsActive = ! $this->isLocked($user);
+        $this->keepWhenInactive = (bool) DbUser::where('uid', $user->getConvertedGuid())->value('keep_when_inactive');
     }
 
     public function render(): View
@@ -44,7 +51,8 @@ class Account extends Component
         return view('livewire.profile.account', [
             'givenName' => $user->getFirstAttribute('givenName'),
             'sn' => $user->getFirstAttribute('sn'),
-            'canToggleActive' => \App\Models\User::current()->can('admin', $this->community()),
+            'canToggleActive' => DbUser::current()->can('admin', $this->community()),
+            'inactiveCleanup' => config('accounts.inactive_after_days') !== null,
             'canDelete' => $this->canDelete(),
             'community' => $this->community(),
         ])->title(__('profile.account'));
@@ -67,6 +75,22 @@ class Account extends Component
         $user->save();
 
         $user->recordAction($this->userIsActive ? 'member.unlocked' : 'member.locked', $this->realm_uid);
+        Flux::toast(variant: 'success', text: __('common.saved'));
+    }
+
+    public function updatedKeepWhenInactive(): void
+    {
+        $this->authorize('admin', $this->community());
+
+        $user = $this->findUserWithLockStatus();
+        DatabaseUserProvisioner::ensure($this->community(), $user)
+            ->forceFill(['keep_when_inactive' => $this->keepWhenInactive])
+            ->save();
+        if ($this->keepWhenInactive) {
+            AccountDeletionMark::where('ldap_uid', $user->getConvertedGuid())->delete();
+        }
+
+        $user->recordAction($this->keepWhenInactive ? 'member.kept_when_inactive' : 'member.not_kept_when_inactive', $this->realm_uid);
         Flux::toast(variant: 'success', text: __('common.saved'));
     }
 
@@ -111,12 +135,12 @@ class Account extends Component
 
     private function canDelete(): bool
     {
-        return $this->isOwnAccount() || \App\Models\User::current()->can('remove_member', $this->community());
+        return $this->isOwnAccount() || DbUser::current()->can('remove_member', $this->community());
     }
 
     private function isOwnAccount(): bool
     {
-        $user = \App\Models\User::current();
+        $user = DbUser::current();
 
         return $user->username === $this->currentUsername && $user->realm === $this->realm_uid;
     }
