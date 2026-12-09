@@ -34,6 +34,7 @@ return [
         'dn' => 'DN',
         'description' => 'Description',
         'groups' => 'Groups',
+        'recursive' => 'Including committees below',
         'name' => 'Name',
         'street' => 'Street',
         'house_number' => 'House number',

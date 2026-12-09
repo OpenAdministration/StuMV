@@ -17,22 +17,35 @@
                     <flux:select.option value="{{ $committee->getDn() }}">{{ $committee->getFirstAttribute('description') }} ({{ $committee->getFirstAttribute('ou') }})</flux:select.option>
                 @endforeach
             </flux:select>
+            <flux:error name="selected_committee_dn" />
         </flux:field>
 
-        <flux:field>
-            <flux:label>{{ __('groups.field_roles') }}</flux:label>
-            <flux:pillbox
-                multiple
-                searchable
-                wire:model="selected_role_dns"
-                wire:key="roles-{{ $roleFieldKey }}"
-                :disabled="empty($selected_committee_dn)"
-            >
-                @foreach($roles as $role)
-                    <flux:pillbox.option value="{{ $role->getDn() }}">{{ $role->getFirstAttribute('description') }} ({{ $role->getFirstAttribute('cn') }})</flux:pillbox.option>
-                @endforeach
-            </flux:pillbox>
-            <flux:error name="selected_role_dns" />
-        </flux:field>
+        <div class="grid gap-8 md:gap-4 md:grid-cols-[20rem_minmax(0,1fr)]">
+            <flux:field>
+                <flux:label>{{ __('groups.field_scope') }}</flux:label>
+                <flux:select variant="listbox" wire:model.live="scope">
+                    <flux:select.option value="selected">{{ __('groups.scope_selected') }}</flux:select.option>
+                    <flux:select.option value="all">{{ __('groups.scope_all') }}</flux:select.option>
+                    <flux:select.option value="recursive">{{ __('groups.scope_recursive') }}</flux:select.option>
+                </flux:select>
+                <flux:error name="scope" />
+            </flux:field>
+
+            <flux:field>
+                <flux:label>{{ __('groups.field_roles') }}</flux:label>
+                <flux:pillbox
+                    multiple
+                    searchable
+                    wire:model="selected_role_dns"
+                    wire:key="roles-{{ $roleFieldKey }}-{{ $scope }}"
+                    :disabled="empty($selected_committee_dn) || $scope !== 'selected'"
+                >
+                    @foreach($roles as $role)
+                        <flux:pillbox.option value="{{ $role->getDn() }}">{{ $role->getFirstAttribute('description') }} ({{ $role->getFirstAttribute('cn') }})</flux:pillbox.option>
+                    @endforeach
+                </flux:pillbox>
+                <flux:error name="selected_role_dns" />
+            </flux:field>
+        </div>
     </x-livewire-form>
 </div>

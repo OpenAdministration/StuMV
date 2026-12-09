@@ -28,8 +28,14 @@ Angeschlossene Anwendungen erkennen eine Gruppe an ihrem Kürzel. Änderst du es
 ## Rollen zuordnen
 
 1. Öffne bei der Gruppe **Rollen verwalten** und klicke auf **Rolle hinzufügen**.
-2. Wähle ein **Gremium** und anschließend eine oder mehrere **Rollen** daraus.
-3. Speichere.
+2. Wähle ein **Gremium**.
+3. Wähle unter **Auswahl**, welche Rollen des Gremiums die Rechte erhalten:
+   - **Ausgewählte Rollen**: eine oder mehrere Rollen, die du unter **Rollen** auswählst.
+   - **Alle Rollen**: alle Rollen des Gremiums.
+   - **Alle Rollen, auch in allen Untergremien**: zusätzlich alle Rollen der Gremien darunter, in jeder Tiefe.
+4. Speichere.
+
+Bei **Alle Rollen** gehören auch Rollen und Untergremien dazu, die erst später angelegt werden. Wird das Gremium gelöscht, entfällt die Zuordnung.
 
 ![Einer Rechtegruppe zugeordnete Rollen](/screenshots/group-roles.png)
 

@@ -82,34 +82,33 @@ class ListRolesInGroup extends Component
             ->where('group_dn', $this->group_dn)
             ->get();
 
-        // A single subtree search under the realm's committee tree is one
-        // LDAP round-trip regardless of how many distinct roles/committees
-        // are referenced below - findMany() by contrast issues one
-        // read-by-DN query per entry, so it wouldn't actually save anything
-        // here once there's more than a handful of rows.
-        $rolesByDn = $groupRoles->isEmpty()
+        // one subtree search instead of a read per role
+        $directRoles = $groupRoles->reject->isWildcard();
+        $rolesByDn = $directRoles->isEmpty()
             ? collect()
             : Role::query()->in(Committee::dnRoot($this->realm_uid))->get()
                 ->keyBy(fn (Role $role): string => $role->getDn() ?? '')
-                ->only($groupRoles->pluck('role_dn')->unique()->all());
+                ->only($directRoles->pluck('role_dn')->unique()->all());
 
-        $committeesByDn = $rolesByDn->isEmpty()
+        $committeesByDn = $groupRoles->isEmpty()
             ? collect()
             : Committee::fromCommunity($this->realm_uid)->get()
                 ->keyBy(fn (Committee $committee): string => $committee->getDn() ?? '');
 
         $rows = $groupRoles
             ->map(function (GroupMembership $groupRole) use ($rolesByDn, $committeesByDn): ?array {
-                $role = $rolesByDn->get($groupRole->role_dn);
+                $committee = $committeesByDn->get($groupRole->committeeDn());
+                $role = $groupRole->isWildcard() ? null : $rolesByDn->get($groupRole->role_dn);
 
-                if (! $role) {
+                if (! $role && ! ($groupRole->isWildcard() && $committee)) {
                     return null;
                 }
 
                 return [
                     'groupRole' => $groupRole,
                     'role' => $role,
-                    'committee' => $committeesByDn->get($role->getParentDn()),
+                    'roleName' => $role?->getFirstAttribute('description') ?? $this->allRolesLabel($groupRole),
+                    'committee' => $committee,
                 ];
             })
             ->filter()
@@ -118,17 +117,16 @@ class ListRolesInGroup extends Component
         if ($this->search) {
             $search = mb_strtolower(trim($this->search));
             $rows = $rows->filter(function (array $row) use ($search): bool {
-                $role = $row['role'];
                 $committee = $row['committee'];
 
-                return str_contains(mb_strtolower((string) $role->getFirstAttribute('description')), $search)
+                return str_contains(mb_strtolower((string) $row['roleName']), $search)
                     || str_contains(mb_strtolower((string) $committee?->getFirstAttribute('description')), $search);
             })->values();
         }
 
         $rows = $rows->sortBy(function (array $row): string {
             $sortValue = $this->sortField === 'role'
-                ? $row['role']->getFirstAttribute('description')
+                ? $row['roleName']
                 : $row['committee']?->getFirstAttribute('description');
 
             return mb_strtolower((string) $sortValue);
@@ -163,10 +161,12 @@ class ListRolesInGroup extends Component
         // completely different realm's group.
         abort_unless($groupRole->group_dn === $this->group_dn, 404);
 
-        $role = Role::findOrFail($groupRole->role_dn);
+        $name = $groupRole->isWildcard()
+            ? $this->allRolesLabel($groupRole).' ('.Committee::findOrFail($groupRole->committeeDn())->getFirstAttribute('ou').')'
+            : Role::findOrFail($groupRole->role_dn)->getFirstAttribute('cn');
 
         $this->deleteGroupRoleId = $groupRoleId;
-        $this->deleteRoleName = ['name' => $role->getFirstAttribute('cn')];
+        $this->deleteRoleName = ['name' => $name];
 
         Flux::modal('delete')->show();
     }
@@ -183,7 +183,7 @@ class ListRolesInGroup extends Component
         abort_unless($groupRole->group_dn === $this->group_dn, 404);
 
         $groupRole->delete();
-        resolve(ActivityLogger::class)->recordEntry('group_role.removed', $this->realm_uid, Group::findOrFail($this->group_dn), ['role' => $groupRole->role_dn]);
+        resolve(ActivityLogger::class)->recordEntry('group_role.removed', $this->realm_uid, Group::findOrFail($this->group_dn), array_filter(['role' => $groupRole->role_dn, 'recursive' => $groupRole->recursive]));
 
         $this->close();
     }
@@ -192,5 +192,10 @@ class ListRolesInGroup extends Component
     {
         $this->reset('deleteGroupRoleId', 'deleteRoleName');
         Flux::modal('delete')->close();
+    }
+
+    private function allRolesLabel(GroupMembership $groupRole): string
+    {
+        return __($groupRole->recursive ? 'groups.all_roles_recursive' : 'groups.all_roles');
     }
 }

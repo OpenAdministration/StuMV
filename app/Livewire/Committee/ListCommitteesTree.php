@@ -4,6 +4,7 @@ namespace App\Livewire\Committee;
 
 use App\Ldap\Committee;
 use App\Ldap\Community;
+use App\Ldap\Group;
 use App\Ldap\Role;
 use App\Models\GroupMembership;
 use App\Models\RoleMembership;
@@ -78,8 +79,14 @@ class ListCommitteesTree extends Component
         $this->committeeToDeleteOu = $committee->getFirstAttribute('ou');
         $this->committeeToDeleteDescription = $committee->getFirstAttribute('description');
         $this->deleteConfirmText = '';
-        $roleDns = Role::query()->in($dn)->whereNotEquals('cn', 'moderators')->get()->map->getDn()->all();
-        $this->committeeToDeleteHasGroups = GroupMembership::whereIn('role_dn', $roleDns)->exists();
+        $roles = Role::query()->in($dn)->whereNotEquals('cn', 'moderators')->get();
+        $groupRoles = GroupMembership::query()
+            ->whereIn('role_dn', $roles->map->getDn()->all())
+            ->orWhere(fn ($query) => $query->wildcards())
+            ->get();
+        $this->committeeToDeleteHasGroups = $roles->contains(fn (Role $role): bool => $groupRoles->contains(
+            fn (GroupMembership $groupRole): bool => $groupRole->coversRole((string) $role->getParentDn(), (string) $role->getFirstAttribute('cn'))
+        ));
         Flux::modal('delete-committee')->show();
     }
 
@@ -128,9 +135,22 @@ class ListCommitteesTree extends Component
             }
         }
 
+        // "all roles" assignments of the deleted committees
+        $wildcards = GroupMembership::wildcards()->get()->filter(
+            fn (GroupMembership $groupRole): bool => strcasecmp($groupRole->committeeDn(), (string) $dn) === 0
+                || str_ends_with(strtolower($groupRole->committeeDn()), ','.strtolower((string) $dn))
+        );
+
         // Delete the committee and its descendants recursively
         $c->delete(recursive: true);
         $log = resolve(ActivityLogger::class);
+        foreach ($wildcards as $groupRole) {
+            $groupRole->delete();
+            $group = Group::find($groupRole->group_dn);
+            if ($group !== null) {
+                $log->recordEntry('group_role.removed', $this->realm_uid, $group, array_filter(['role' => $groupRole->role_dn, 'recursive' => $groupRole->recursive]));
+            }
+        }
         foreach ($deleted as [$committee, $roles]) {
             $log->recordEntry('committee.deleted', $this->realm_uid, $committee);
             foreach ($roles as $role) {

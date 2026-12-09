@@ -197,7 +197,7 @@ class ListRoles extends Component
         $this->deleteRoleCn = $cn;
         $this->deleteRoleName = $r->getFirstAttribute('description');
         $this->deleteConfirmText = '';
-        $this->deleteRoleHasGroups = GroupMembership::where('role_dn', $r->getDn())->exists();
+        $this->deleteRoleHasGroups = GroupMembership::covering((string) $this->committee()->getDn(), $cn)->isNotEmpty();
         Flux::modal('delete')->show();
     }
 

@@ -44,23 +44,28 @@ class RoleMembershipLdapSync
                 return true;
             }
 
-            $currentRoleDns = RoleMembership::active()
+            $currentRoles = RoleMembership::active()
                 ->where('realm', $realm)
                 ->where('username', $membership->username)
-                ->get()
+                ->get();
+            $currentRoleDns = $currentRoles
                 ->map(fn (RoleMembership $m): string => strtolower("cn={$m->role_cn},{$m->committee_dn}"))
                 ->unique();
 
             $this->setMember($role, Dn::of($user), $currentRoleDns->contains(strtolower((string) $role->getDn())));
 
-            $groupDns = GroupMembership::where('role_dn', $role->getDn())->pluck('group_dn')->unique()->values()->all();
+            $groupDns = GroupMembership::covering((string) $membership->committee_dn, (string) $membership->role_cn)
+                ->pluck('group_dn')->unique()->values()->all();
             foreach ($groupDns as $groupDn) {
                 $group = Group::find($groupDn);
                 if ($group === null) {
                     continue;
                 }
-                $groupRoleDns = GroupMembership::where('group_dn', $groupDn)->pluck('role_dn')->map(strtolower(...));
-                $this->setMember($group, Dn::of($user), $groupRoleDns->intersect($currentRoleDns)->isNotEmpty());
+                $groupRoles = GroupMembership::where('group_dn', $groupDn)->get();
+                $isMember = $currentRoles->contains(fn (RoleMembership $m): bool => $groupRoles->contains(
+                    fn (GroupMembership $groupRole): bool => $groupRole->coversRole((string) $m->committee_dn, (string) $m->role_cn)
+                ));
+                $this->setMember($group, Dn::of($user), $isMember);
             }
         } catch (LdapRecordException $e) {
             report($e);

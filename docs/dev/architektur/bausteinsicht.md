@@ -110,7 +110,7 @@ Wichtige Tabellen bzw. Modelle (`app/Models/`):
 | --- | --- | --- |
 | `User` | `user` | Spiegel eines LDAP-Kontos je `(username, realm)`, verknüpft über `uid` = `entryUUID` |
 | `RoleMembership` | `role_user_relation` | Person × Rolle mit `from`, `until`, `decided`, `comment`, optional `identity_provider_id` |
-| `GroupMembership` | `role_group_relation` | Rechtegruppe × Rolle (DNs) |
+| `GroupMembership` | `role_group_relation` | Rechtegruppe × Rolle (DNs); `cn=*,<Gremium>` steht für alle Rollen des Gremiums, mit `recursive` auch die der Gremien darunter |
 | `PassportClient` | `oauth_clients` | OIDC- und API-Clients, gebunden an `community_uid` |
 | `RealmIdentityProvider` | `realm_identity_providers` | externe Identity Provider; Secret verschlüsselt |
 | `IdentityProvider*Mapping`, `…GroupGrant`, `…Session` | | Zuordnungen und Sitzungen der Identity Provider |

@@ -34,6 +34,7 @@ return [
         'dn' => 'DN',
         'description' => 'Beschreibung',
         'groups' => 'Gruppen',
+        'recursive' => 'Einschließlich Untergremien',
         'name' => 'Name',
         'street' => 'Straße',
         'house_number' => 'Hausnummer',

@@ -87,6 +87,9 @@ class MoveCommittee extends Command
             }
         }
 
+        // before the move changes the loaded committee's DN
+        $oldAffectedDns = $affectedCommittees->map(fn (Committee $affected): string => Dn::of($affected))->all();
+
         $this->comment('> '.$oldCommitteeDn);
         $this->comment('  |-> moving to '.$newParentDn);
 
@@ -110,6 +113,11 @@ class MoveCommittee extends Command
 
             $updatedGroupRelations += GroupMembership::where('role_dn', $update['old_role_dn'])
                 ->update(['role_dn' => $newRoleDn]);
+        }
+
+        foreach ($oldAffectedDns as $oldDn) {
+            $updatedGroupRelations += GroupMembership::where('role_dn', GroupMembership::wildcardDn($oldDn))
+                ->update(['role_dn' => GroupMembership::wildcardDn($this->relocateDn($oldDn, $oldCommitteeDn, $newCommitteeDn))]);
         }
 
         // the committee's own DN covers everything below it

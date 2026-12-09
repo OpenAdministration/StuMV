@@ -72,12 +72,7 @@ class LdapSyncGroups extends Command
 
                 $desiredDns = collect();
                 foreach ($groupRoles as $groupRole) {
-                    $roleCn = str_replace('cn=', '', explode(',', (string) $groupRole->role_dn, 2)[0]);
-                    $committeeDn = strstr((string) $groupRole->role_dn, 'ou=');
-                    $key = $committeeDn.'|'.$roleCn;
-
-                    $roleMemberships = $membershipsByRole->get($key, collect());
-                    foreach ($roleMemberships as $membership) {
+                    foreach ($groupRole->membershipsFrom($membershipsByRole) as $membership) {
                         $user = $ldapUsersByUsername->get($membership->username);
                         if ($user === null) {
                             $this->warn("  |   |-> Unknown LDAP user: $membership->username");

@@ -2,11 +2,12 @@
 
 namespace App\Livewire\Group;
 
+use App\Ldap\Committee;
 use App\Ldap\Community;
 use App\Ldap\Group;
-use App\Ldap\Role;
 use App\Ldap\User;
 use App\Models\GroupMembership;
+use App\Models\RoleMembership;
 use Illuminate\Contracts\View\View;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Livewire\Attributes\Locked;
@@ -60,16 +61,14 @@ class ListGroupMembers extends Component
         $community = Community::findOrFailByUid($this->realm_uid);
         $group = Group::findOrFail(Group::dnFrom($this->realm_uid, $this->group_cn));
 
-        // A group's members are derived from the active memberships of every
-        // role assigned to it - fetch all of those roles and memberships in
-        // batch, rather than walking role-by-role per row.
-        $roleDns = GroupMembership::query()->where('group_dn', $group->getDn())->pluck('role_dn')->unique()->all();
-        $roles = empty($roleDns) ? collect() : Role::query()->findMany($roleDns);
-
-        $desiredMemberships = collect();
-        foreach ($roles as $role) {
-            $desiredMemberships = $desiredMemberships->concat($role->dbMemberships()->active(today())->get());
-        }
+        // A group's members are the active members of every role it covers.
+        $groupRoles = GroupMembership::query()->where('group_dn', $group->getDn())->get();
+        $desiredMemberships = $groupRoles->isEmpty()
+            ? collect()
+            : RoleMembership::active(today())->where('committee_dn', 'like', '%'.Committee::dnRootResolved($this->realm_uid))->get()
+                ->filter(fn (RoleMembership $m): bool => $groupRoles->contains(
+                    fn (GroupMembership $groupRole): bool => $groupRole->coversRole((string) $m->committee_dn, (string) $m->role_cn)
+                ));
 
         $usernames = $desiredMemberships->pluck('username')->unique()->filter()->all();
         $ldapUsersByUsername = empty($usernames)

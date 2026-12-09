@@ -52,12 +52,16 @@
                                     </flux:link>
                                 </flux:table.cell>
                                 <flux:table.cell>
-                                    <flux:link
-                                        wire:navigate
-                                        href="{{ route('committees.roles.members', ['realm' => $realm_uid, 'ou' => $committee?->getFirstAttribute('ou'), 'cn' => $role->getFirstAttribute('cn')]) }}"
-                                    >
-                                        {{ $role->getFirstAttribute('description') }}
-                                    </flux:link>
+                                    @if($role)
+                                        <flux:link
+                                            wire:navigate
+                                            href="{{ route('committees.roles.members', ['realm' => $realm_uid, 'ou' => $committee?->getFirstAttribute('ou'), 'cn' => $role->getFirstAttribute('cn')]) }}"
+                                        >
+                                            {{ $row['roleName'] }}
+                                        </flux:link>
+                                    @else
+                                        {{ $row['roleName'] }}
+                                    @endif
                                 </flux:table.cell>
                                 <flux:table.cell>
                                     <div class="flex justify-end items-center gap-2">
