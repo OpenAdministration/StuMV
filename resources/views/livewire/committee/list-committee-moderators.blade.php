@@ -24,6 +24,33 @@
 
     <div wire:loading.remove wire:target="loadModerators">
         @if(count($committee_moderators) > 0)
+            <div class="flex justify-end mb-6">
+                <x-person.layout-switch persist="committeeModerators.layout" size="base" />
+            </div>
+            @if($layout === 'tiles')
+                <div class="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+                    @foreach($committee_moderators as $moderator)
+                        <x-person.tile
+                            wire:key="tile-{{ $moderator->uid[0] }}"
+                            :name="$moderator->cn[0]"
+                            :photo="isset($moderator->jpegPhoto[0]) ? 'data:image/jpeg;base64,'.$moderator->jpegPhoto[0] : null"
+                        >
+                            @if($isModerator)
+                                <x-slot:menu>
+                                    <flux:dropdown>
+                                        <flux:button size="xs" icon="ellipsis-vertical" />
+                                        <flux:menu>
+                                            <flux:menu.item variant="danger" icon="user-minus" wire:click="deletePrepare('{{ $moderator->uid[0] }}')">
+                                                {{ __('common.remove_moderator') }}
+                                            </flux:menu.item>
+                                        </flux:menu>
+                                    </flux:dropdown>
+                                </x-slot:menu>
+                            @endif
+                        </x-person.tile>
+                    @endforeach
+                </div>
+            @else
             <flux:table>
             <flux:table.columns>
                 <flux:table.column class="w-[55px]"></flux:table.column>
@@ -70,6 +97,7 @@
             @endforeach
             </flux:table.rows>
         </flux:table>
+            @endif
         @else
             <flux:callout variant="warning" icon="circle-alert" heading="{{ __('committees.no_mods_found') }}" />
         @endif

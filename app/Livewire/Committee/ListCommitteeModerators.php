@@ -25,6 +25,9 @@ class ListCommitteeModerators extends Component
 
     public bool $ready = false;
 
+    /** 'tiles' or 'table', remembered in the browser */
+    public string $layout = 'tiles';
+
     public function mount(Community $realm, string $ou): void
     {
         $this->realm_uid = $realm->getFirstAttribute('ou');
