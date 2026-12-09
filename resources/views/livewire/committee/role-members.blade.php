@@ -46,7 +46,7 @@
         <div class="flex items-center justify-end gap-2">
             @if($layout === 'tiles')
                 <flux:select variant="listbox" wire:model.live="sortField" class="flex-1 sm:flex-none sm:w-44" :aria-label="__('common.sort_by')">
-                    <flux:select.option value="name">{{ __('common.user') }}</flux:select.option>
+                    <flux:select.option value="name">{{ __('common.name') }}</flux:select.option>
                     <flux:select.option value="from">{{ __('roles.membership_from') }}</flux:select.option>
                     <flux:select.option value="until">{{ __('roles.membership_until') }}</flux:select.option>
                     <flux:select.option value="decided">{{ __('roles.membership_decided') }}</flux:select.option>
