@@ -15,10 +15,13 @@ class ToolsDashboard extends Component
 
     public bool $unildapDataExists = false;
 
+    public bool $inactiveCleanup = false;
+
     public function mount(Community $realm): void
     {
         $this->uid = $realm->getFirstAttribute('ou');
         $this->unildapDataExists = filled(config('ldap.connections.uni.base_dn'));
+        $this->inactiveCleanup = config('accounts.inactive_after_days') !== null;
     }
 
     public function render(): Factory|View

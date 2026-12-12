@@ -61,6 +61,7 @@ use App\Livewire\Settings\Oidc\EditOidcClient;
 use App\Livewire\Settings\Oidc\ListOidcClients;
 use App\Livewire\Settings\Oidc\NewOidcClient;
 use App\Livewire\Settings\SettingsDashboard;
+use App\Livewire\Tools\AccountsMarkedForDeletion;
 use App\Livewire\Tools\CompareEmailList;
 use App\Livewire\Tools\ImportUsersFromUniLdap;
 use App\Livewire\Tools\InviteUser;
@@ -142,6 +143,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         Route::livewire('{realm}/tools/import-user-uni-ldap', ImportUsersFromUniLdap::class)->name('tools.import-user-uni-ldap');
         Route::livewire('{realm}/tools/users-not-in-uni-ldap', UsersNotInUniLdap::class)->name('tools.users-not-in-uni-ldap');
         Route::livewire('{realm}/tools/unused-roles', UnusedRoles::class)->name('tools.unused-roles');
+        Route::livewire('{realm}/tools/marked-for-deletion', AccountsMarkedForDeletion::class)->name('tools.marked-for-deletion');
         Route::livewire('{realm}/tools/invite-user', InviteUser::class)->name('tools.invite-user');
         Route::livewire('{realm}/tools/invitations', ListInvitations::class)->name('tools.invitations');
     });

@@ -58,3 +58,9 @@ Sucht Konten, die es in StuMV noch gibt, in der Mitgliederverwaltung der Hochsch
 ## Nicht verwendete Gremien und Rollen
 
 Listet Gremien und Rollen, in denen es weder aktuelle noch ehemalige Mitgliedschaften gibt. Das hilft beim Aufräumen, etwa nach Tests oder wenn Gremien vorsorglich angelegt, aber nie besetzt wurden.
+
+## Zur Löschung vorgemerkte Konten
+
+Zeigt die Konten, die wegen längerer Inaktivität zur Löschung vorgemerkt sind: Name, Anmeldename, E-Mail-Adresse, wann die Person benachrichtigt wurde und ab wann das Konto gelöscht wird. Meldet sich die Person vorher an, entfällt die Vormerkung.
+
+Administrator:innen gelangen über den Namen zu den Kontoeinstellungen und können ein System- oder Funktionskonto dort [von der Löschung ausnehmen](../mitglieder/profil). Die Seite erscheint nur, wenn die automatische Löschung inaktiver Konten eingeschaltet ist.

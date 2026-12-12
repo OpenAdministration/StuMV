@@ -30,6 +30,14 @@
             :heading="__('tools.unused_roles_headline')"
             :description="__('tools.unused_roles_explanation')"
         />
+        @if($inactiveCleanup)
+            <x-dashboard-tile
+                :href="route('tools.marked-for-deletion', $uid)"
+                icon="user-x"
+                :heading="__('tools.marked_for_deletion_headline')"
+                :description="__('tools.marked_for_deletion_tile')"
+            />
+        @endif
         <x-dashboard-tile
             :href="route('tools.invitations', $uid)"
             icon="mail"

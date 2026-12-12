@@ -265,6 +265,11 @@ Breadcrumbs::for('tools.unused-roles', function (BreadcrumbTrail $trail, Communi
     $trail->push(__('tools.unused_roles_headline'), route('tools.unused-roles', $realm), ['truncate' => true]);
 });
 
+Breadcrumbs::for('tools.marked-for-deletion', function (BreadcrumbTrail $trail, Community $realm): void {
+    $trail->parent('tools.dashboard', $realm);
+    $trail->push(__('tools.marked_for_deletion_headline'), route('tools.marked-for-deletion', $realm), ['truncate' => true]);
+});
+
 // Settings
 
 Breadcrumbs::for('settings.dashboard', function (BreadcrumbTrail $trail, Community $realm): void {
