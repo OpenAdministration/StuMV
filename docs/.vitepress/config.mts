@@ -75,6 +75,7 @@ export default withMermaid(defineConfig({
             { text: 'OIDC-Clients', link: '/user/administration/oidc-clients' },
             { text: 'Identity Provider', link: '/user/administration/identity-provider' },
             { text: 'API-Clients', link: '/user/administration/api-clients' },
+            { text: 'StuFiS anbinden', link: '/user/administration/stufis' },
             { text: 'Aktivitätsprotokoll', link: '/user/administration/aktivitaetsprotokoll' },
           ],
         },

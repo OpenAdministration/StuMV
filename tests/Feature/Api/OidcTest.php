@@ -52,7 +52,7 @@ function actingWithRealAccessToken(User $user, string $communityUid, array $scop
 /**
  * jeremy379/laravel-openid-connect adds these on top of the existing Passport
  * setup - App\Entities\IdentityEntity supplies the claims (from the local
- * user row plus LDAP, same data the legacy SocialiteUser endpoint reads),
+ * user row plus LDAP),
  * and the package's ClaimExtractor filters them down to what the token's
  * granted scopes permit. Every endpoint is realm-prefixed now (OIDC clients
  * are bound to the realm they were registered under).

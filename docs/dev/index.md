@@ -43,7 +43,7 @@ Die Architekturdokumentation folgt der Gliederung von [arc42](https://arc42.org/
 | `app/Support/` | fachliche Dienste, z. B. LDAP-Abgleich, Mailman, PDF, Protokoll |
 | `app/Services/Oidc/` | Anpassungen am OpenID-Connect-Provider |
 | `app/Console/Commands/` | Artisan-Befehle für Abgleich, Wartung und Migration |
-| `routes/` | `web.php` (Oberfläche, OIDC), `api.php` (Verzeichnis-API), `api-legacy.php` |
+| `routes/` | `web.php` (Oberfläche, OIDC), `api.php` (Verzeichnis-API) |
 | `resources/views/` | Blade-Views der Livewire-Komponenten |
 | `lang/de`, `lang/en` | Oberflächentexte |
 | `docker/` | Container für den Entwicklungsstack, u. a. das produktionsnahe OpenLDAP |

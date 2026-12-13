@@ -195,15 +195,14 @@ description: Mitglied
 uniqueMember: uid=demo-fsr,ou=People,ou=demo,ou=Communities,dc=stumv,dc=de
 
 # --- StuFiS permission groups (ou=Groups) -------------------------------
-# StuFiS consumes these via its "stumv" login: /api-legacy/my/groups returns
-# the DN of every ou=Groups entry the logged-in user belongs to
-# (App\Http\Controllers\Api\Groups), and StuFiS's StumvAuthService matches
-# those DNs against its STUMV_GROUP_* config to derive its own roles. The
-# global "admin" group (cn=super-admins in 00-base.ldif) already exists; these
-# are the four finance groups StuFiS additionally expects. Membership mirrors
-# the ThürStudFVO personas of the demo accounts above.
+# StuFiS reads these from the OIDC "groups" claim (the cn of every ou=Groups
+# entry the user belongs to) and matches them against its OIDC_GROUP_* config
+# to derive its own roles. The global "admin" group (cn=super-admins in
+# 00-base.ldif) already exists; these are the four finance groups StuFiS
+# additionally expects. Membership mirrors the ThürStudFVO personas of the
+# demo accounts above.
 #
-#   StuFiS role            group cn (STUMV_GROUP_*)      demo members
+#   StuFiS role            group cn (OIDC_GROUP_*)       demo members
 #   ---------------------  ---------------------------  ------------------------
 #   ref-finanzen           ref-finanzen (REVISION)      hhv, kv, revision
 #   ref-finanzen-hv        ref-finanzen-hhv (HV)        hhv

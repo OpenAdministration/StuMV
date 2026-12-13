@@ -16,6 +16,5 @@ Sortiert nach geschätzter Bedeutung.
 | # | Schuld | Folge | Vorschlag |
 | :-: | --- | --- | --- |
 | T1 | **Tests und Entwicklungsstack teilen sich das LDAP** (Port 13389). Globale Tests leeren z. B. die Mitglieder der Demo-Rollen; `TestLdap::makeUser($uid)` löscht ein gleichnamiges vorhandenes Konto. | Die Demo-Daten im Dev-Stack sind nach Testläufen beschädigt. | eigener LDAP-Container für Tests (wie in der CI) |
-| T2 | **Legacy-API** unter `/api-legacy` (`my/committees`, `my/groups`, `user`) mit Benutzer-Tokens, nicht in der OpenAPI-Spezifikation | Zweite, undokumentierte Schnittstelle | Nutzer ermitteln, auf die Verzeichnis-API bzw. OIDC-Claims migrieren, dann entfernen |
-| T3 | **PHPStan auf Level 8** (Level 9 meldet derzeit 517 weitere Fehler, überwiegend `mixed` aus Konfiguration, Requests und LDAP-Attributen) | Typfehler bei `mixed`-Werten bleiben unentdeckt | Level schrittweise anheben, Fehler an der Ursache beheben |
-| T4 | **Studierendenschaft als String ohne Fremdschlüssel** in den meisten Tabellen | Aufräumen beim Löschen muss jede Tabelle kennen (`RealmDataPurger`) | neue Tabellen dort eintragen; Tests für das Löschen einer Studierendenschaft |
+| T2 | **PHPStan auf Level 8** (Level 9 meldet derzeit 517 weitere Fehler, überwiegend `mixed` aus Konfiguration, Requests und LDAP-Attributen) | Typfehler bei `mixed`-Werten bleiben unentdeckt | Level schrittweise anheben, Fehler an der Ursache beheben |
+| T3 | **Studierendenschaft als String ohne Fremdschlüssel** in den meisten Tabellen | Aufräumen beim Löschen muss jede Tabelle kennen (`RealmDataPurger`) | neue Tabellen dort eintragen; Tests für das Löschen einer Studierendenschaft |

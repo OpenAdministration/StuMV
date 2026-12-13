@@ -36,7 +36,7 @@ class IdentityEntity implements IdentityEntityInterface
 
         // The local `user` table only holds full_name/email/username (synced
         // from LDAP on login) - the rest of the standard OIDC claims live
-        // only in LDAP, same as the legacy SocialiteUser endpoint reads them.
+        // only in LDAP.
         $ldapUser = $this->user->ldap();
         $picture = ProfilePicture::where('user', $this->user->username)->first();
 
