@@ -116,8 +116,6 @@ return [
     'two_factor_column' => '2FA',
     'never_logged_in' => 'Noch nie',
     'filter_all' => 'Alle',
-    'filter_logged_in' => 'Schon angemeldet',
-    'filter_not_logged_in' => 'Noch nicht angemeldet',
     'contact_legend' => 'Anschrift und Kontakt',
     'contact_street' => 'Straße',
     'contact_house_number' => 'Hausnummer',

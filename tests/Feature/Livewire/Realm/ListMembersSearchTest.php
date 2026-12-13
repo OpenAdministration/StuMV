@@ -374,32 +374,13 @@ test('a realm admin can filter members by two-factor authentication', function (
         ->assertDontSee('With Totp');
 });
 
-test('a realm admin can filter members by whether they ever logged in', function (): void {
-    $community = newCommunity();
-    $uid = $community->getShortCode();
-    realmMember($uid, 'Never Loggedin');
-    $loggedIn = realmMember($uid, 'Logged In');
-    User::where('username', $loggedIn)->update(['last_login_at' => now()->subDay()]);
-    actingAsAdmin($community);
-
-    Livewire::test(ListMembers::class, ['realm' => $community])
-        ->call('loadMembers')
-        ->set('login', 'never')
-        ->assertSee('Never Loggedin')
-        ->assertDontSee('Logged In')
-        ->set('login', 'ever')
-        ->assertSee('Logged In')
-        ->assertDontSee('Never Loggedin');
-});
-
-test('the filters are ignored for moderators', function (): void {
+test('the two-factor filter is ignored for moderators', function (): void {
     $community = newCommunity();
     realmMember($community->getShortCode(), 'Alice Wonder');
     actingAsModerator($community);
 
     Livewire::test(ListMembers::class, ['realm' => $community])
         ->set('twoFactor', 'enabled')
-        ->set('login', 'ever')
         ->call('loadMembers')
         ->assertSee('Alice Wonder')
         ->assertDontSeeHtml('wire:model.live="twoFactor"');

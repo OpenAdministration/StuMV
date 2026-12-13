@@ -26,10 +26,6 @@ class ListMembers extends Component
     #[Url]
     public string $twoFactor = '';
 
-    /** admin-only: '', 'ever' or 'never' */
-    #[Url]
-    public string $login = '';
-
     #[Url]
     public string $sortDirection = 'asc';
 
@@ -71,11 +67,6 @@ class ListMembers extends Component
     }
 
     public function updatedTwoFactor(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatedLogin(): void
     {
         $this->resetPage();
     }
@@ -130,9 +121,6 @@ class ListMembers extends Component
 
             if (in_array($this->twoFactor, ['enabled', 'disabled'], true)) {
                 $members = $members->filter(fn (User $user): bool => $user->hasTotp() === ($this->twoFactor === 'enabled'));
-            }
-            if (in_array($this->login, ['ever', 'never'], true)) {
-                $members = $members->filter(fn (User $user): bool => ($lastLogins[(string) $user->getFirstAttribute('uid')] !== null) === ($this->login === 'ever'));
             }
         }
 
