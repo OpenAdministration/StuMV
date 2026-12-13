@@ -24,12 +24,12 @@
             <flux:input icon="search" wire:model.live="search" />
         </flux:field>
         @if($isAdmin)
-            <flux:select variant="listbox" wire:model.live="twoFactor" class="sm:w-48" :label="__('realms.two_factor_column')">
+            <flux:select variant="listbox" wire:model.live="twoFactor" class="sm:w-56" :label="__('realms.two_factor_column')">
                 <flux:select.option value="">{{ __('realms.filter_all') }}</flux:select.option>
                 <flux:select.option value="enabled">{{ __('profile.two_factor.status_enabled') }}</flux:select.option>
                 <flux:select.option value="disabled">{{ __('profile.two_factor.status_disabled') }}</flux:select.option>
             </flux:select>
-            <flux:select variant="listbox" wire:model.live="login" class="sm:w-48" :label="__('realms.last_login')">
+            <flux:select variant="listbox" wire:model.live="login" class="sm:w-56" :label="__('realms.last_login')">
                 <flux:select.option value="">{{ __('realms.filter_all') }}</flux:select.option>
                 <flux:select.option value="ever">{{ __('realms.filter_logged_in') }}</flux:select.option>
                 <flux:select.option value="never">{{ __('realms.filter_not_logged_in') }}</flux:select.option>
