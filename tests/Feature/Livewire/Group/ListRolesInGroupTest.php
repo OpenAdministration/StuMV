@@ -162,6 +162,29 @@ test('roles are sorted by committee description ascending by default', function 
     expect(strpos($html, 'Alpha Committee'))->toBeLessThan(strpos($html, 'Zeta Committee'));
 });
 
+test('roles of the same committee are sorted by role description by default', function (): void {
+    $community = newCommunity();
+    $beta = TestLdap::makeCommittee($community);
+    $beta->fill(['description' => 'Beta Committee'])->save();
+    $alpha = TestLdap::makeCommittee($community);
+    $alpha->fill(['description' => 'Alpha Committee'])->save();
+    $group = TestLdap::makeGroup($community, 'newsletter');
+    actingAsAdmin($community);
+
+    foreach ([[$beta, 'Beta Second'], [$alpha, 'Alpha Zeta'], [$beta, 'Beta First'], [$alpha, 'Alpha Delta']] as [$committee, $description]) {
+        $role = TestLdap::makeRole($committee);
+        $role->fill(['description' => $description])->save();
+        GroupMembership::create(['group_dn' => $group->getDn(), 'role_dn' => $role->getDn()]);
+    }
+
+    $html = Livewire::test(ListRolesInGroup::class, ['realm' => $community, 'cn' => 'newsletter'])
+        ->call('loadRoles')
+        ->html();
+
+    $positions = array_map(fn (string $name): int|false => strpos($html, $name), ['Alpha Delta', 'Alpha Zeta', 'Beta First', 'Beta Second']);
+    expect($positions)->toBe(collect($positions)->sort()->values()->all());
+});
+
 test('sortBy toggles direction and re-sorts by committee description', function (): void {
     $community = newCommunity();
     $zeta = TestLdap::makeCommittee($community);

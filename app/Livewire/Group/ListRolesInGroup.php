@@ -124,13 +124,14 @@ class ListRolesInGroup extends Component
             })->values();
         }
 
-        $rows = $rows->sortBy(function (array $row): string {
-            $sortValue = $this->sortField === 'role'
-                ? $row['roleName']
-                : $row['committee']?->getFirstAttribute('description');
+        // the other column breaks ties, always ascending
+        $committeeName = fn (array $row): string => mb_strtolower((string) $row['committee']?->getFirstAttribute('description'));
+        $roleName = fn (array $row): string => mb_strtolower((string) $row['roleName']);
+        [$primary, $secondary] = $this->sortField === 'role' ? [$roleName, $committeeName] : [$committeeName, $roleName];
+        $direction = $this->sortDirection === 'desc' ? -1 : 1;
 
-            return mb_strtolower((string) $sortValue);
-        }, SORT_NATURAL, $this->sortDirection === 'desc')->values();
+        $rows = $rows->sort(fn (array $a, array $b): int => $direction * strnatcmp($primary($a), $primary($b))
+            ?: strnatcmp($secondary($a), $secondary($b)))->values();
 
         $perPage = 10;
         $page = $this->getPage();
