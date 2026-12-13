@@ -24,7 +24,7 @@
             <flux:input icon="search" wire:model.live="search" />
         </flux:field>
         @if($isAdmin)
-            <flux:select variant="listbox" wire:model.live="twoFactor" class="sm:w-56" :label="__('realms.two_factor_column')">
+            <flux:select variant="listbox" wire:model.live="twoFactor" class="sm:w-56" :label="__('profile.two_factor.title')">
                 <flux:select.option value="">{{ __('realms.filter_all') }}</flux:select.option>
                 <flux:select.option value="enabled">{{ __('profile.two_factor.status_enabled') }}</flux:select.option>
                 <flux:select.option value="disabled">{{ __('profile.two_factor.status_disabled') }}</flux:select.option>
