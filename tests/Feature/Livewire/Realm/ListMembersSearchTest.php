@@ -4,6 +4,7 @@ use App\Livewire\Realm\ListMembers;
 use App\Models\ActivityLog;
 use App\Models\User;
 use App\Support\LdapPassword;
+use App\Support\Totp;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use LdapRecord\Container;
 use Livewire\Livewire;
@@ -353,4 +354,53 @@ test('admin-only sort orders fall back to the name for everyone else', function 
 
     expect(strpos($html, 'Apple Person'))->toBeLessThan(strpos($html, 'Zebra Person'))
         ->and($html)->not->toContain(__('realms.username'));
+});
+
+test('a realm admin can filter members by two-factor authentication', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    $withTotp = realmMember($uid, 'With Totp');
+    realmMember($uid, 'Without Totp');
+    App\Ldap\User::findByUsername($withTotp)->enableTotp(Totp::generateSecret());
+    actingAsAdmin($community);
+
+    Livewire::test(ListMembers::class, ['realm' => $community])
+        ->call('loadMembers')
+        ->set('twoFactor', 'enabled')
+        ->assertSee('With Totp')
+        ->assertDontSee('Without Totp')
+        ->set('twoFactor', 'disabled')
+        ->assertSee('Without Totp')
+        ->assertDontSee('With Totp');
+});
+
+test('a realm admin can filter members by whether they ever logged in', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    realmMember($uid, 'Never Loggedin');
+    $loggedIn = realmMember($uid, 'Logged In');
+    User::where('username', $loggedIn)->update(['last_login_at' => now()->subDay()]);
+    actingAsAdmin($community);
+
+    Livewire::test(ListMembers::class, ['realm' => $community])
+        ->call('loadMembers')
+        ->set('login', 'never')
+        ->assertSee('Never Loggedin')
+        ->assertDontSee('Logged In')
+        ->set('login', 'ever')
+        ->assertSee('Logged In')
+        ->assertDontSee('Never Loggedin');
+});
+
+test('the filters are ignored for moderators', function (): void {
+    $community = newCommunity();
+    realmMember($community->getShortCode(), 'Alice Wonder');
+    actingAsModerator($community);
+
+    Livewire::test(ListMembers::class, ['realm' => $community])
+        ->set('twoFactor', 'enabled')
+        ->set('login', 'ever')
+        ->call('loadMembers')
+        ->assertSee('Alice Wonder')
+        ->assertDontSeeHtml('wire:model.live="twoFactor"');
 });

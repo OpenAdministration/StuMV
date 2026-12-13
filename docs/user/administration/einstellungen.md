@@ -38,7 +38,7 @@ Anmeldungen über einen externen [Identity Provider](./identity-provider) sind i
 
 Hat eine Person ihr Gerät verloren, öffnest du ihr Profil, wechselst zum Reiter **Konto** und klickst bei der Zwei-Faktor-Authentifizierung auf **Zurücksetzen**. Die Person wird dabei überall abgemeldet und per E-Mail informiert. Das Zurücksetzen steht im [Aktivitätsprotokoll](./aktivitaetsprotokoll).
 
-Wer die Zwei-Faktor-Authentifizierung eingerichtet hat, siehst du in der Mitgliederliste in der Spalte **2FA**.
+Wer die Zwei-Faktor-Authentifizierung eingerichtet hat, siehst du in der Mitgliederliste in der Spalte **2FA**. Mit dem Filter **2FA** über der Liste zeigst du nur Mitglieder mit oder ohne eingerichteten zweiten Faktor an.
 
 ## Erscheinungsbild
 

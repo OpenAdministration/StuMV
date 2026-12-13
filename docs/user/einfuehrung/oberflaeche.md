@@ -32,7 +32,7 @@ Oben zeigt die Brotkrumen-Navigation, wo du dich gerade befindest. Rechts findes
 
 ## Listen und Suche
 
-Fast alle Listen (Mitglieder, Rollen, Gremien, …) haben oben ein Suchfeld, das die Liste beim Tippen filtert. Viele Einträge haben rechts ein Menü mit weiteren Aktionen wie *Bearbeiten* oder *Löschen*.
+Fast alle Listen (Mitglieder, Rollen, Gremien, …) haben oben ein Suchfeld, das die Liste beim Tippen filtert. Administrator:innen können die Mitgliederliste außerdem nach **2FA** (eingerichtet oder nicht) und **Letzte Anmeldung** (schon oder noch nicht angemeldet) filtern. Viele Einträge haben rechts ein Menü mit weiteren Aktionen wie *Bearbeiten* oder *Löschen*.
 
 Personenlisten (Mitglieder, Moderator:innen, Administrator:innen und die Personen einer Rolle) kannst du oben rechts zwischen **Kacheln** mit Foto und einer **Liste** mit allen Details umschalten. Deine Wahl merkt sich der Browser.
 
