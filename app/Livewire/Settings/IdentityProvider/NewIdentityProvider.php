@@ -7,10 +7,12 @@ use App\Models\RealmIdentityProvider;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class NewIdentityProvider extends Component
 {
+    #[Locked]
     public string $uid = '';
 
     public string $name = '';
@@ -57,6 +59,7 @@ class NewIdentityProvider extends Component
 
     public function save(): RedirectResponse
     {
+        $this->authorize('admin', Community::findOrFailByUid($this->uid));
         $this->validate();
 
         $provider = RealmIdentityProvider::create([

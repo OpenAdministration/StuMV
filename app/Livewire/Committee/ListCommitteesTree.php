@@ -15,6 +15,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -27,6 +28,7 @@ class ListCommitteesTree extends Component
     #[Url]
     public string $search = '';
 
+    #[Locked]
     public string $realm_uid;
 
     public bool $ready = false;

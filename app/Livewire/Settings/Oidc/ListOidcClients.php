@@ -7,6 +7,7 @@ use App\Models\PassportClient;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -25,6 +26,7 @@ class ListOidcClients extends Component
     /** @var 'asc'|'desc' */
     public string $sortDirection = 'asc';
 
+    #[Locked]
     public string $uid;
 
     public string $revokeClientId = '';

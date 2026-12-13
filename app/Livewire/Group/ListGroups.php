@@ -10,6 +10,7 @@ use App\Support\ActivityLogger;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -27,6 +28,7 @@ class ListGroups extends Component
     #[Url]
     public string $sortDirection = 'asc';
 
+    #[Locked]
     public string $realm_uid;
 
     public string $deleteGroupDn = '';

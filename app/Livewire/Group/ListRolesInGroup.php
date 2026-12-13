@@ -12,6 +12,7 @@ use App\Support\ActivityLogger;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -29,10 +30,13 @@ class ListRolesInGroup extends Component
     #[Url]
     public string $sortDirection = 'asc';
 
+    #[Locked]
     public string $group_dn;
 
+    #[Locked]
     public string $group_cn;
 
+    #[Locked]
     public string $realm_uid;
 
     public ?int $deleteGroupRoleId = null;

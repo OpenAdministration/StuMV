@@ -8,6 +8,7 @@ use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use LdapRecord\LdapRecordException;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Rule;
 use Livewire\Component;
 
@@ -17,7 +18,7 @@ class NewAdmin extends Component
     #[Rule('required|array')]
     public array $dn = [];
 
-    #[Rule('required|string')]
+    #[Locked]
     public string $realm_uid = '';
 
     public function mount(Community $realm): void
@@ -45,10 +46,11 @@ class NewAdmin extends Component
     public function save()
     {
         $this->validate();
+        $realm = Community::findOrFailByUid($this->realm_uid);
+        $this->authorize('add_admin', $realm);
         foreach ($this->dn as $dn) {
             try {
                 $user = User::findOrFail($dn);
-                $realm = Community::findOrFailByUid($this->realm_uid);
                 $realm->adminsGroup()->members()->attach($user);
                 $user->recordAction('realm_admin.added', $realm->getShortCode());
 

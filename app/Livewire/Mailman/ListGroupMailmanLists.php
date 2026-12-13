@@ -13,6 +13,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -31,6 +32,7 @@ class ListGroupMailmanLists extends Component
     #[Url]
     public string $sortDirection = 'asc';
 
+    #[Locked]
     public string $uid;
 
     public ?int $deleteMappingId = null;

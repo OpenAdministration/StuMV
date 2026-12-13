@@ -4,10 +4,12 @@ namespace App\Livewire\Realm;
 
 use App\Ldap\Community;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class CommunityDashboard extends Component
 {
+    #[Locked]
     public string $uid;
 
     public function mount(Community $realm): void

@@ -11,6 +11,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use LdapRecord\LdapRecordException;
 use LdapRecord\Models\OpenLDAP\Group;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Rule;
 use Livewire\Component;
 
@@ -19,7 +20,7 @@ class NewGroup extends Component
     #[Rule('required|string|min:2|alpha_dash')]
     public string $cn = '';
 
-    #[Rule('required|string|min:2|alpha_dash')]
+    #[Locked]
     public string $realm_uid = '';
 
     #[Rule('required|min:6')]
@@ -38,6 +39,7 @@ class NewGroup extends Component
     /** @return false|RedirectResponse */
     public function save()
     {
+        $this->authorize('admin', Community::findOrFailByUid($this->realm_uid));
         $this->validate();
         try {
             $group = new Group([

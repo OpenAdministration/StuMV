@@ -6,6 +6,7 @@ use App\Ldap\Community;
 use App\Models\RealmIdentityProvider;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -14,6 +15,7 @@ class ListIdentityProviders extends Component
 {
     use WithPagination;
 
+    #[Locked]
     public string $uid;
 
     #[Url]

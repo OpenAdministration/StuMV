@@ -16,6 +16,7 @@ class EditApiClient extends Component
     #[Locked]
     public string $clientId;
 
+    #[Locked]
     public string $uid = '';
 
     public string $name = '';

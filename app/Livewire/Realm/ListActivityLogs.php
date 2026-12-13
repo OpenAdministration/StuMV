@@ -13,6 +13,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Lang;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -24,8 +25,10 @@ class ListActivityLogs extends Component
 {
     use WithPagination;
 
+    #[Locked]
     public string $uid;
 
+    #[Locked]
     public bool $allRealms = false;
 
     #[Url]

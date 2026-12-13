@@ -7,6 +7,7 @@ use App\Models\PassportClient;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
 use Laravel\Passport\ClientRepository;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class NewOidcClient extends Component
@@ -30,6 +31,7 @@ class NewOidcClient extends Component
 
     public string $postLogoutRedirectUris = '';
 
+    #[Locked]
     public string $uid = '';
 
     public bool $created = false;
@@ -114,6 +116,7 @@ class NewOidcClient extends Component
 
     public function save(ClientRepository $clients): void
     {
+        $this->authorize('admin', Community::findOrFailByUid($this->uid));
         $this->validate();
 
         /** @var PassportClient $client */

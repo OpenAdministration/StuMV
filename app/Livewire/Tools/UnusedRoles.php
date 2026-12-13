@@ -5,10 +5,12 @@ namespace App\Livewire\Tools;
 use App\Ldap\Committee;
 use App\Ldap\Community;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class UnusedRoles extends Component
 {
+    #[Locked]
     public string $realm_uid;
 
     public bool $ready = false;

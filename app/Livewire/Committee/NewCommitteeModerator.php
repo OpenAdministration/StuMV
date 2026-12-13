@@ -11,6 +11,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use LdapRecord\LdapRecordException;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Rule;
 use Livewire\Component;
 
@@ -20,10 +21,10 @@ class NewCommitteeModerator extends Component
     #[Rule('required')]
     public array $dn = [];
 
-    #[Rule('required|string')]
+    #[Locked]
     public string $realm_uid = '';
 
-    #[Rule('required|string')]
+    #[Locked]
     public string $ou = '';
 
     public function mount(Community $realm, string $ou): void

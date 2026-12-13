@@ -63,6 +63,7 @@ class Profile extends Component
     public $phone;
 
     /** @var string */
+    #[Locked]
     public $currentUsername;
 
     public function mount(Community $realm, string $username): void

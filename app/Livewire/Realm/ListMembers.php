@@ -8,6 +8,7 @@ use App\Support\AccountPurger;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -38,6 +39,7 @@ class ListMembers extends Component
     /** 'tiles' or 'table', remembered in the browser */
     public string $layout = 'tiles';
 
+    #[Locked]
     public string $community_name;
 
     public function mount(Community $realm): void

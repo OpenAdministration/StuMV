@@ -10,6 +10,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use LdapRecord\LdapRecordException;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Rule;
 use Livewire\Component;
 
@@ -19,7 +20,7 @@ class NewModerator extends Component
     #[Rule('required')]
     public array $dn = [];
 
-    #[Rule('required|string')]
+    #[Locked]
     public string $realm_uid = '';
 
     public function mount(Community $realm): void
@@ -48,10 +49,11 @@ class NewModerator extends Component
     public function save()
     {
         $this->validate();
+        $realm = Community::findOrFailByUid($this->realm_uid);
+        $this->authorize('add_moderator', $realm);
         foreach ($this->dn as $dn) {
             try {
                 $user = User::findOrFail($dn);
-                $realm = Community::findOrFailByUid($this->realm_uid);
                 $realm->moderatorsGroup()->members()->attach($user);
                 $user->recordAction('realm_moderator.added', $realm->getShortCode());
 

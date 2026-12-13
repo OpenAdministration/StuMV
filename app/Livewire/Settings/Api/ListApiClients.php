@@ -7,6 +7,7 @@ use App\Models\PassportClient;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -25,6 +26,7 @@ class ListApiClients extends Component
     /** @var 'asc'|'desc' */
     public string $sortDirection = 'asc';
 
+    #[Locked]
     public string $uid;
 
     public string $revokeClientId = '';
@@ -91,6 +93,7 @@ class ListApiClients extends Component
 
     public function revokeCommit(): void
     {
+        $this->authorize('admin', Community::findOrFailByUid($this->uid));
         $client = $this->scopeToRealmApiClients()->findOrFail($this->revokeClientId);
 
         $client->tokens()->with('refreshToken')->each(function ($token): void {
@@ -120,6 +123,7 @@ class ListApiClients extends Component
 
     public function deleteCommit(): void
     {
+        $this->authorize('admin', Community::findOrFailByUid($this->uid));
         $client = $this->scopeToRealmApiClients()->findOrFail($this->deleteClientId);
 
         $client->authCodes()->delete();

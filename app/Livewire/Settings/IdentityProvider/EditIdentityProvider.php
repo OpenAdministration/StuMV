@@ -20,6 +20,7 @@ class EditIdentityProvider extends Component
     #[Locked]
     public string $providerId;
 
+    #[Locked]
     public string $uid = '';
 
     public string $name = '';

@@ -13,6 +13,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\Rules\Password;
 use LdapRecord\LdapRecordException;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
 
@@ -44,6 +45,7 @@ class NewMember extends Component
     #[Validate]
     public string $password_confirmation = '';
 
+    #[Locked]
     public string $realm_uid = '';
 
     public function mount(Community $realm): void
@@ -77,9 +79,9 @@ class NewMember extends Component
     /** @return false|RedirectResponse */
     public function save()
     {
-        $this->validate();
-
         $realm = Community::findOrFailByUid($this->realm_uid);
+        $this->authorize('add_member', $realm);
+        $this->validate();
 
         $user = new User([
             'uid' => $this->username,
