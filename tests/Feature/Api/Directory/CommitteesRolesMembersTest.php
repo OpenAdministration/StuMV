@@ -170,6 +170,7 @@ test('a member with a profile picture gets its URL in the response', function ()
     Storage::disk('public')->put('avatars/some-file-id.webp', 'fake-image-contents');
     ProfilePicture::create([
         'user' => $member->getFirstAttribute('uid'),
+        'realm' => $uid,
         'file_id' => 'some-file-id',
     ]);
 

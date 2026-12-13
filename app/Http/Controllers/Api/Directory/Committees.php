@@ -161,7 +161,7 @@ class Committees extends Controller
         );
 
         return response()->json($sorted
-            ->map(fn (array $entry): array => $this->formatMember($entry['member'], $includeRoles ? $entry['roles'] : null))
+            ->map(fn (array $entry): array => $this->formatMember($realm, $entry['member'], $includeRoles ? $entry['roles'] : null))
             ->values());
     }
 
@@ -169,14 +169,12 @@ class Committees extends Controller
      * @param  ?Collection<int, array{ou: mixed, cn: mixed, role_name: mixed}>  $roles
      * @return array<string, mixed>
      */
-    private function formatMember(LdapModel $user, ?Collection $roles = null): array
+    private function formatMember(Community $realm, LdapModel $user, ?Collection $roles = null): array
     {
-        $picture = ProfilePicture::where('user', $user->getFirstAttribute('uid'))->first();
-
         $data = [
             'name' => $user->getFirstAttribute('cn'),
             'course' => $user->getFirstAttribute('description'),
-            'picture' => $picture ? asset('storage/avatars/'.$picture->file_id.'.webp') : null,
+            'picture' => ProfilePicture::urlFor((string) $user->getFirstAttribute('uid'), $realm->getShortCode()),
         ];
 
         if ($roles !== null) {

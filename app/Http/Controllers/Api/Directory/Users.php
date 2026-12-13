@@ -25,15 +25,13 @@ class Users extends Controller
 
         $user = $this->findMemberOrFail($realm, $uid);
 
-        $picture = ProfilePicture::where('user', $uid)->first();
-
         return response()->json([
             'uid' => $user->getFirstAttribute('uid'),
             'name' => $user->getFirstAttribute('cn'),
             'given_name' => $user->getFirstAttribute('givenName'),
             'family_name' => $user->getFirstAttribute('sn'),
             'course' => $user->getFirstAttribute('description'),
-            'picture' => $picture ? asset('storage/avatars/'.$picture->file_id.'.webp') : null,
+            'picture' => ProfilePicture::urlFor($uid, $realm->getShortCode()),
         ]);
     }
 

@@ -38,14 +38,13 @@ class IdentityEntity implements IdentityEntityInterface
         // from LDAP on login) - the rest of the standard OIDC claims live
         // only in LDAP.
         $ldapUser = $this->user->ldap();
-        $picture = ProfilePicture::where('user', $this->user->username)->first();
 
         $this->setClaims([
             'name' => $this->user->full_name,
             'given_name' => $ldapUser->getFirstAttribute('givenName'),
             'family_name' => $ldapUser->getFirstAttribute('sn'),
             'preferred_username' => $this->user->username,
-            'picture' => $picture ? asset('storage/avatars/'.$picture->file_id.'.webp') : null,
+            'picture' => ProfilePicture::urlFor($this->user->username, $this->user->realm),
 
             'email' => $this->user->email,
             'email_verified' => $this->user->email_verified_at !== null,

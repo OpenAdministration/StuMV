@@ -50,6 +50,7 @@ test('a user with a profile picture gets its URL in the response', function (): 
     Storage::disk('public')->put('avatars/some-file-id.webp', 'fake-image-contents');
     ProfilePicture::create([
         'user' => $target->username,
+        'realm' => $uid,
         'file_id' => 'some-file-id',
     ]);
 
@@ -60,6 +61,18 @@ test('a user with a profile picture gets its URL in the response', function (): 
     $response->assertOk()->assertJson([
         'picture' => asset('storage/avatars/some-file-id.webp'),
     ]);
+});
+
+test('the profile picture of the same username in another realm is not returned', function (): void {
+    $community = newCommunity();
+    $target = TestLdap::member($community);
+    ProfilePicture::create(['user' => $target->username, 'realm' => newCommunity()->getShortCode(), 'file_id' => 'other-realm']);
+
+    actingAsDirectoryClient($community, ['users']);
+
+    $this->getJson("/api/{$community->getShortCode()}/users/{$target->username}")
+        ->assertOk()
+        ->assertJson(['picture' => null]);
 });
 
 test('looking up a user requires its own users scope - committees and groups no longer suffice', function (): void {

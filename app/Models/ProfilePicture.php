@@ -12,4 +12,12 @@ use Illuminate\Database\Eloquent\Model;
     'file_id',
 ])]
 #[Table(name: 'profile_pictures')]
-class ProfilePicture extends Model {}
+class ProfilePicture extends Model
+{
+    public static function urlFor(string $username, ?string $realm): ?string
+    {
+        $picture = static::where('user', $username)->where('realm', $realm)->first();
+
+        return $picture ? asset('storage/avatars/'.$picture->file_id.'.webp') : null;
+    }
+}

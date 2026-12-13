@@ -2,6 +2,7 @@
 
 use App\Ldap\Community;
 use App\Models\PassportClient;
+use App\Models\ProfilePicture;
 use App\Models\User;
 use Defuse\Crypto\Crypto;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -228,6 +229,24 @@ test('granting the groups scope includes the groups claim', function (): void {
     $this->getJson('/'.$community->getShortCode().'/oauth/userinfo')
         ->assertOk()
         ->assertJson(['groups' => ['finance']]);
+});
+
+test('the picture claim only uses the profile picture of the account\'s own realm', function (): void {
+    $community = newCommunity();
+    $user = TestLdap::member($community);
+    ProfilePicture::create(['user' => $user->username, 'realm' => newCommunity()->getShortCode(), 'file_id' => 'other-realm']);
+
+    actingWithRealAccessToken($user, $community->getShortCode(), ['openid', 'profile']);
+
+    $this->getJson('/'.$community->getShortCode().'/oauth/userinfo')
+        ->assertOk()
+        ->assertJson(['picture' => null]);
+
+    ProfilePicture::create(['user' => $user->username, 'realm' => $community->getShortCode(), 'file_id' => 'own-realm']);
+
+    $this->getJson('/'.$community->getShortCode().'/oauth/userinfo')
+        ->assertOk()
+        ->assertJson(['picture' => asset('storage/avatars/own-realm.webp')]);
 });
 
 test('the groups claim is omitted without the groups scope', function (): void {
