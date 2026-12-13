@@ -21,6 +21,8 @@ trait EnrollsTwoFactor
 
     public string $code = '';
 
+    public int $enrollmentStep = 1;
+
     public function confirmEnrollment(): void
     {
         $this->ensureIsSelf();

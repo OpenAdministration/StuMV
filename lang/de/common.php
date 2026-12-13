@@ -3,6 +3,7 @@
 return [
     'about' => 'Über',
     'back' => 'Zurück',
+    'next' => 'Weiter',
     'based_on' => ':name basiert auf',
     'options' => 'Optionen',
     'password' => 'Passwort',

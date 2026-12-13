@@ -44,7 +44,7 @@ class Totp
     public static function qrCodeSvg(string $uri): string
     {
         return (new Barcode)
-            ->getBarcodeObj('QRCODE,M', $uri, -5, -5, 'black', [-4, -4, -4, -4])
+            ->getBarcodeObj('QRCODE,M', $uri, -5, -5, 'black', [0, 0, 0, 0])
             ->setBackgroundColor('white')
             ->getInlineSvgCode();
     }

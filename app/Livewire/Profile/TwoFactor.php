@@ -42,7 +42,7 @@ class TwoFactor extends Component
         abort_if($this->findLdapUser()->hasTotp(), 409);
 
         $this->createPendingSecret();
-        $this->reset('password', 'code');
+        $this->reset('password', 'code', 'enrollmentStep');
         $this->resetErrorBag();
         Flux::modal('set-up-two-factor')->show();
     }
@@ -50,7 +50,7 @@ class TwoFactor extends Component
     public function cancelEnrollment(): void
     {
         session()->forget($this->pendingSecretKey());
-        $this->reset('password', 'code');
+        $this->reset('password', 'code', 'enrollmentStep');
         $this->resetErrorBag();
     }
 

@@ -50,14 +50,14 @@ Mit der Zwei-Faktor-Authentifizierung brauchst du zum Anmelden außer deinem Pas
 #### Einrichten
 
 1. Klicke auf **Einrichten**. Es öffnet sich ein Dialog.
-2. Scanne den QR-Code mit deiner Authenticator-App. Klappt das nicht, gib den angezeigten Schlüssel von Hand ein.
+2. Scanne den QR-Code mit deiner Authenticator-App. Klappt das nicht, gib den angezeigten Schlüssel von Hand ein oder kopiere ihn mit dem Button daneben. Hast du noch keine App, findest du darunter Links zu FreeOTP für App Store, Google Play und F-Droid.
 
    ![Einrichtung mit QR-Code und Schlüssel](/screenshots/two-factor-setup.png)
 
    ::: tip Code wird nicht akzeptiert?
    Manche Apps lesen aus dem QR-Code nicht, dass SHA256 verwendet wird, und erzeugen deshalb falsche Codes. Nimm dann eine der oben genannten Apps oder stelle beim Eintragen von Hand *SHA256* als Algorithmus ein.
    :::
-3. Gib den Code aus der App und dein aktuelles Passwort ein und klicke auf **Aktivieren**.
+3. Klicke auf **Weiter**, gib dein aktuelles Passwort und den Code aus der App ein und klicke auf **Aktivieren**.
 
 Danach werden deine anderen Sitzungen beendet, und du bekommst eine Bestätigung per E-Mail. Ab sofort fragt StuMV bei jeder [Anmeldung](./registrierung-und-anmeldung#anmelden) nach dem Passwort zusätzlich nach dem Code.
 

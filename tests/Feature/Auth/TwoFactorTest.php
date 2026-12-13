@@ -252,7 +252,9 @@ describe('required for staff', function (): void {
         $this->actingAs($admin);
 
         Livewire::test(SetUpTwoFactor::class, ['realm' => $community])
-            ->assertSee(__($notice));
+            ->assertSee(__($notice))
+            ->assertSee(__('profile.two_factor.app_hint'))
+            ->assertSee('org.fedorahosted.freeotp', false);
     })->with([
         'staff' => [TwoFactorMode::RequiredForStaff, 'profile.two_factor.required_notice_staff'],
         'everyone' => [TwoFactorMode::Required, 'profile.two_factor.required_notice'],
@@ -417,6 +419,24 @@ describe('profile page edge cases', function (): void {
             ->assertSet('password', '');
 
         expect(session()->has($key))->toBeFalse();
+    });
+
+    test('the setup asks for password and code only in its second step', function (): void {
+        $community = newCommunity();
+        setTwoFactorMode($community, TwoFactorMode::Optional);
+        $user = memberWithPassword($community);
+        $this->actingAs($user);
+
+        Livewire::test(TwoFactor::class, ['realm' => $community, 'username' => $user->username])
+            ->call('startEnrollment')
+            ->assertSee(__('profile.two_factor.scan_instructions'))
+            ->assertDontSee(__('profile.two_factor.current_password'))
+            ->set('enrollmentStep', 2)
+            ->assertSee(__('profile.two_factor.current_password'))
+            ->assertDontSee(__('profile.two_factor.scan_instructions'))
+            ->call('cancelEnrollment')
+            ->call('startEnrollment')
+            ->assertSet('enrollmentStep', 1);
     });
 
     test('disabling needs the current code', function (): void {
