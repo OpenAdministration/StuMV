@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\ProfilePicture;
+use App\Models\Realm;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -15,6 +16,9 @@ beforeEach(function (): void {
 
 function storedPicture(string $user, ?string $realm, string $extension = 'webp'): ProfilePicture
 {
+    if ($realm !== null) {
+        Realm::ensure($realm);
+    }
     $picture = ProfilePicture::create(['user' => $user, 'realm' => $realm, 'file_id' => (string) Str::uuid()]);
     Storage::disk('public')->put(
         "avatars/{$picture->file_id}.$extension",

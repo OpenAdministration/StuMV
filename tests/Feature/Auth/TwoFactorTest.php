@@ -8,6 +8,7 @@ use App\Livewire\Profile\TwoFactor;
 use App\Livewire\Realm\ListMembers;
 use App\Livewire\Settings\EditRealm;
 use App\Models\ActivityLog;
+use App\Models\Realm;
 use App\Models\RealmSecuritySetting;
 use App\Models\User;
 use App\Notifications\TwoFactorChanged;
@@ -506,6 +507,7 @@ test('setting up a token ends the person\'s other sessions', function (): void {
 });
 
 test('the migration turns a realm that had it off into optional', function (): void {
+    Realm::ensure('legacy-off');
     DB::table('realm_security_settings')->insert(['realm' => 'legacy-off', 'two_factor_mode' => 'off']);
 
     (require database_path('migrations/2026_12_06_000001_drop_two_factor_mode_off.php'))->up();

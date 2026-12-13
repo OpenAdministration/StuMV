@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Realm;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\TestLdap;
@@ -80,10 +81,12 @@ test('a user with no matching LDAP entry is reported but does not fail the comma
 });
 
 test('a user whose realm no longer exists is skipped, not fatal', function (): void {
+    $realm = 'no-such-realm-'.uniqid();
+    Realm::ensure($realm);
     $user = User::factory()->create([
         'uid' => 'stale-guid-value',
         'username' => 'orphan-'.uniqid(),
-        'realm' => 'no-such-realm-'.uniqid(),
+        'realm' => $realm,
     ]);
 
     $this->artisan('app:sync-user-guids')->assertExitCode(0);

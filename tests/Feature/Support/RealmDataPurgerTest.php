@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\TwoFactorMode;
 use App\Models\AccountDeletionMark;
 use App\Models\GroupMailmanList;
 use App\Models\GroupMembership;
@@ -7,9 +8,14 @@ use App\Models\IdentityProviderRoleMapping;
 use App\Models\MailmanDomainRealm;
 use App\Models\PassportClient;
 use App\Models\ProfilePicture;
+use App\Models\Realm;
 use App\Models\RealmBranding;
 use App\Models\RealmIdentityProvider;
+use App\Models\RealmSecuritySetting;
+use App\Models\RealmTerms;
+use App\Models\RealmTermsVersion;
 use App\Models\RoleMembership;
+use App\Models\TermsAcceptance;
 use App\Models\User;
 use App\Support\RealmDataPurger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -87,6 +93,11 @@ test('purging a realm removes every DB row and file scoped to it', function (): 
 
     deletionMark($uid, $member->username);
 
+    RealmSecuritySetting::create(['realm' => $uid, 'two_factor_mode' => TwoFactorMode::Required]);
+    RealmTerms::create(['realm' => $uid, 'enabled' => true]);
+    $version = RealmTermsVersion::create(['realm' => $uid, 'content' => 'Nutzungsbedingungen']);
+    TermsAcceptance::create(['realm_terms_version_id' => $version->id, 'realm' => $uid, 'username' => $member->username]);
+
     DB::table('password_reset_tokens')->insert([
         'email' => 'reset@example.org',
         'realm' => $uid,
@@ -132,7 +143,12 @@ test('purging a realm removes every DB row and file scoped to it', function (): 
         ->and($client->authCodes()->find($authCode->id))->toBeNull()
         ->and(User::where('realm', $uid)->exists())->toBeFalse()
         ->and(DB::table('password_reset_tokens')->where('realm', $uid)->exists())->toBeFalse()
-        ->and(AccountDeletionMark::where('realm', $uid)->exists())->toBeFalse();
+        ->and(AccountDeletionMark::where('realm', $uid)->exists())->toBeFalse()
+        ->and(RealmSecuritySetting::forRealm($uid))->toBeNull()
+        ->and(RealmTerms::forRealm($uid))->toBeNull()
+        ->and(RealmTermsVersion::where('realm', $uid)->exists())->toBeFalse()
+        ->and(TermsAcceptance::where('realm', $uid)->exists())->toBeFalse()
+        ->and(Realm::find($uid))->toBeNull();
 
     expect(RoleMembership::where('realm', $otherUid)->exists())->toBeTrue()
         ->and(GroupMembership::where('group_dn', $otherGroup->getDn())->exists())->toBeTrue()

@@ -4,6 +4,7 @@ namespace App\Ldap;
 
 use App\Ldap\Traits\RoutableEntry;
 use App\Ldap\Traits\SearchScopeTrait;
+use App\Models\Realm;
 use Illuminate\Contracts\Routing\UrlRoutable;
 use Illuminate\Support\Facades\URL;
 use LdapRecord\Laravel\ImportableFromLdap;
@@ -182,6 +183,7 @@ class Community extends OrganizationalUnit implements LdapImportable, UrlRoutabl
     public function generateSkeleton(bool $full = true): void
     {
         $this->save();
+        Realm::ensure($this->getShortCode());
 
         $ous = $full
             ? ['People' => 'The People', 'Groups' => 'The Groups', 'Committees' => 'The Committees', 'Domains' => 'The Domains']

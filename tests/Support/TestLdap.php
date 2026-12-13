@@ -7,6 +7,7 @@ use App\Ldap\Community;
 use App\Ldap\Group;
 use App\Ldap\Role;
 use App\Ldap\User as LdapUser;
+use App\Models\Realm;
 use App\Models\User;
 use App\Support\LdapPassword;
 use LdapRecord\Models\Model as LdapModel;
@@ -135,6 +136,7 @@ class TestLdap
                 $community->generateSkeleton(full: false);
                 self::$entries[] = $community;
             });
+        Realm::ensure(Community::ADMIN_REALM_UID);
 
         $ldap = self::makeUser(community: $adminRealm);
 

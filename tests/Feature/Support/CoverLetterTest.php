@@ -6,6 +6,7 @@ use App\Enums\LetterSender;
 use App\Ldap\Community;
 use App\Ldap\User;
 use App\Models\MembershipExportTemplate;
+use App\Models\Realm;
 use App\Models\RealmContact;
 use App\Support\CoverLetter;
 use App\Support\LetterPlaceholders;
@@ -14,6 +15,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Date;
 
 uses(RefreshDatabase::class);
+
+beforeEach(fn () => Realm::ensure('stura'));
 
 function letterPerson(): User
 {

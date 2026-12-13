@@ -11,7 +11,7 @@ Jede Studierendenschaft ist ein eigener Mandant (im Code *Realm* bzw. *Community
 | **Anmeldung** | das globale Scope `ScopedToRealmPeople` beschränkt den LDAP-Auth-Provider auf `ou=People` der Studierendenschaft aus der Route, aus `RealmContext` (z. B. bei der Registrierung über die Domain) oder aus dem angemeldeten Konto |
 | **Konten** | ein Anmeldename kann in mehreren Studierendenschaften vorkommen und ist dann jeweils ein **eigenes Konto** (eigener LDAP-Eintrag, eigene `user`-Zeile je `(username, realm)`) |
 | **OAuth/OIDC** | jeder Client hat eine `community_uid`; `EnsureOidcClientMatchesRealm` lehnt Clients einer anderen Studierendenschaft ab |
-| **Datenbank** | Spalte `realm` an allen mandantenbezogenen Tabellen; `RealmDataPurger` räumt beim Löschen einer Studierendenschaft alle Tabellen ab |
+| **Datenbank** | Spalte `realm` an allen mandantenbezogenen Tabellen mit Fremdschlüssel auf `realms`; beim Löschen der Studierendenschaft entfernt `RealmDataPurger` die `realms`-Zeile (der Rest folgt per Kaskade) und räumt OAuth-Tokens, Sitzungen und Dateien ab |
 
 ## Berechtigungen
 

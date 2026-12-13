@@ -108,6 +108,7 @@ Wichtige Tabellen bzw. Modelle (`app/Models/`):
 
 | Modell | Tabelle | Inhalt |
 | --- | --- | --- |
+| `Realm` | `realms` | Gegenstück einer Studierendenschaft aus dem LDAP, Ziel der Fremdschlüssel |
 | `User` | `user` | Spiegel eines LDAP-Kontos je `(username, realm)`, verknüpft über `uid` = `entryUUID` |
 | `RoleMembership` | `role_user_relation` | Person × Rolle mit `from`, `until`, `decided`, `comment`, optional `identity_provider_id` |
 | `GroupMembership` | `role_group_relation` | Rechtegruppe × Rolle (DNs); `cn=*,<Gremium>` steht für alle Rollen des Gremiums, mit `recursive` auch die der Gremien darunter |
@@ -120,4 +121,4 @@ Wichtige Tabellen bzw. Modelle (`app/Models/`):
 | `RealmBranding`, `RealmContact`, `MembershipExportTemplate` | | Einstellungen je Studierendenschaft |
 | `AccountDeletionMark` | | zur Löschung vorgemerkte inaktive Konten |
 
-Die Studierendenschaft ist in der Datenbank meist eine einfache Spalte `realm` ohne Fremdschlüssel, denn die Studierendenschaften selbst liegen im LDAP.
+Die Studierendenschaften selbst liegen im LDAP. In der Datenbank hat jede eine Zeile in `realms` (Modell `Realm`), auf die die Spalten `realm` bzw. `community_uid` per Fremdschlüssel mit `ON DELETE CASCADE` verweisen. Ausnahme ist `activity_logs`, dessen Einträge die Studierendenschaft überdauern dürfen.

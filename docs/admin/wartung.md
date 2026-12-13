@@ -28,6 +28,8 @@ sudo -u www-data php artisan mailman:sync-lists stura
 
 `app:mark-inactive-accounts` und `app:delete-marked-accounts` kennen `--dry-run`, um vorab zu sehen, welche Konten betroffen wären.
 
+Legst du eine Studierendenschaft direkt im LDAP an statt über StuMV, führe danach `app:sync-realms` aus. Der Befehl listet auch Studierendenschaften, die nur noch in der Datenbank stehen. Mit `--prune` löscht er deren Daten.
+
 ## Updates
 
 ```bash
