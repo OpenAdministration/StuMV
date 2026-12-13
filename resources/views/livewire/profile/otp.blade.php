@@ -43,7 +43,7 @@
                             </div>
                             <x-two-factor-app-hint />
                         @endif
-                        <div class="flex justify-end gap-4">
+                        <div class="flex justify-between gap-4">
                             <flux:modal.close>
                                 <flux:button icon="ban">{{ __('common.cancel') }}</flux:button>
                             </flux:modal.close>
@@ -57,7 +57,7 @@
                             <flux:error name="password" />
                         </flux:field>
                         <flux:otp wire:model="code" length="6" autocomplete="one-time-code" :label="__('auth.two_factor_code')" />
-                        <div class="flex justify-end gap-4">
+                        <div class="flex justify-between gap-4">
                             <flux:button icon="arrow-left" wire:click="$set('enrollmentStep', 1)">{{ __('common.back') }}</flux:button>
                             <flux:button variant="primary" type="submit" icon="shield-check">{{ __('profile.two_factor.activate') }}</flux:button>
                         </div>
