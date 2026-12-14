@@ -147,7 +147,7 @@ class AuthenticatedSessionController extends Controller
 
         $endsSession->end();
 
-        return redirect($request->input('redirect_uri', $realmLoginUrl));
+        return redirect($this->localRedirect($request->input('redirect_uri'), $realmLoginUrl));
     }
 
     public function confirmLogout(Request $request, ?Community $realm = null): Factory|View
@@ -157,9 +157,22 @@ class AuthenticatedSessionController extends Controller
         return view('auth.logout-confirm', [
             'realm' => $realm,
             'branding' => RealmBranding::forRealm($realm?->getShortCode() ?? $user?->realm),
-            'redirect_uri' => $request->input('redirect_uri', $this->realmLoginUrl($realm, $user)),
+            'redirect_uri' => $this->localRedirect($request->input('redirect_uri'), $this->realmLoginUrl($realm, $user)),
             'shown_username' => "$user?->full_name ($user?->username)",
         ]);
+    }
+
+    /** Only targets within this app; clients send people elsewhere via the OIDC end-session endpoint. */
+    private function localRedirect(mixed $target, string $fallback): string
+    {
+        if (! is_string($target) || $target === '') {
+            return $fallback;
+        }
+
+        $isPath = str_starts_with($target, '/') && ! str_starts_with($target, '//') && ! str_starts_with($target, '/\\');
+        $isOwnUrl = str_starts_with($target, rtrim(url('/'), '/').'/');
+
+        return $isPath || $isOwnUrl ? $target : $fallback;
     }
 
     /**

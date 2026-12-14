@@ -85,6 +85,27 @@ test('the realm-less logout confirmation page defaults its redirect to that user
     );
 });
 
+test('logging out only redirects within this app', function (string $target, bool $kept): void {
+    $community = newCommunity();
+    actingAsMember($community);
+    $login = route('realm.login', ['realm' => $community->getShortCode()]);
+    $target = str_replace('{app}', rtrim(url('/'), '/'), $target);
+
+    $this->get('/'.$community->getShortCode().'/logout?redirect_uri='.urlencode($target))
+        ->assertSee(urlencode($kept ? $target : $login), false);
+
+    $this->post('/'.$community->getShortCode().'/logout?redirect_uri='.urlencode($target))
+        ->assertRedirect($kept ? $target : $login);
+})->with([
+    'a path' => ['/demo/profile', true],
+    'an address of this app' => ['{app}/demo/profile', true],
+    'another site' => ['https://phish.example/login', false],
+    'a lookalike host' => ['{app}.phish.example/login', false],
+    'protocol-relative' => ['//phish.example/login', false],
+    'backslash' => ['/\\phish.example/login', false],
+    'javascript' => ['javascript:alert(1)', false],
+]);
+
 test('after five failed attempts further logins are throttled', function (): void {
     $community = newCommunity();
     $user = TestLdap::member($community);
