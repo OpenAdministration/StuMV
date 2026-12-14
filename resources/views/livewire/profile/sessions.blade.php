@@ -10,7 +10,7 @@
                     </flux:text>
                 @endif
             </div>
-            @if($sessions->contains(fn ($session) => $session->id !== $currentSessionId))
+            @if($sessions->contains(fn ($session) => ! $session->current))
                 <div>
                     <flux:modal.trigger name="logout-other-sessions">
                         <flux:button variant="danger" icon="log-out">
@@ -31,11 +31,11 @@
                 </flux:table.columns>
                 <flux:table.rows>
                 @foreach($sessions as $session)
-                    <flux:table.row wire:key="session-{{ $session->id }}">
+                    <flux:table.row wire:key="session-{{ $session->key }}">
                         <flux:table.cell>
                             <div class="flex gap-4 items-center">
                                 <div class="max-w-md truncate" title="{{ $session->user_agent }}">{{ $session->device_description }}</div>
-                                @if($session->id === $currentSessionId)
+                                @if($session->current)
                                     <flux:badge>{{ __('profile.sessions_current_device') }}</flux:badge>
                                 @endif
                             </div>
@@ -46,7 +46,7 @@
                         </flux:table.cell>
                         <flux:table.cell>
                             <div class="flex justify-end items-center gap-2">
-                                @if($session->id === $currentSessionId)
+                                @if($session->current)
                                     <flux:button
                                         size="sm"
                                         variant="danger"
@@ -61,7 +61,7 @@
                                         size="sm"
                                         variant="danger"
                                         icon="log-out"
-                                        wire:click="logoutSession('{{ $session->id }}')"
+                                        wire:click="logoutSession('{{ $session->key }}')"
                                     >
                                         {{ __('profile.log_out_session') }}
                                     </flux:button>

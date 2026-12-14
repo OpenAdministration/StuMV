@@ -82,7 +82,7 @@ test('a user can log out one of their other sessions', function (): void {
     seedSession($user, $otherId);
 
     Livewire::test(Sessions::class, ['realm' => $community, 'username' => $user->username])
-        ->call('logoutSession', $otherId)
+        ->call('logoutSession', hash('sha256', $otherId))
         ->assertHasNoErrors();
 
     expect(DB::table('sessions')->where('id', $otherId)->exists())->toBeFalse();
@@ -95,7 +95,7 @@ test('a user cannot log out their own current session through this action', func
     seedSession($user, $currentId);
 
     Livewire::test(Sessions::class, ['realm' => $community, 'username' => $user->username])
-        ->call('logoutSession', $currentId)
+        ->call('logoutSession', hash('sha256', $currentId))
         ->assertForbidden();
 
     expect(DB::table('sessions')->where('id', $currentId)->exists())->toBeTrue();
@@ -110,7 +110,7 @@ test('a user cannot log out a session belonging to a different account', functio
     seedSession($otherUser, $foreignSessionId);
 
     Livewire::test(Sessions::class, ['realm' => $community, 'username' => $user->username])
-        ->call('logoutSession', $foreignSessionId)
+        ->call('logoutSession', hash('sha256', $foreignSessionId))
         ->assertStatus(404);
 
     expect(DB::table('sessions')->where('id', $foreignSessionId)->exists())->toBeTrue();
@@ -212,4 +212,21 @@ test('a login without an LDAP bind, e.g. via an identity provider, is shown as l
         ->viewData('lastLogin');
 
     expect($lastLogin?->timestamp)->toBe($user->last_login_at->timestamp);
+});
+
+test('the page shows only a hash of the session ids, and a raw id ends nothing', function (): void {
+    $community = newCommunity();
+    $user = actingAsMember($community);
+    seedSession($user, session()->getId());
+    $otherId = 'other-session-id-'.bin2hex(random_bytes(8));
+    seedSession($user, $otherId);
+
+    Livewire::test(Sessions::class, ['realm' => $community, 'username' => $user->username])
+        ->assertDontSeeHtml($otherId)
+        ->assertDontSeeHtml(session()->getId())
+        ->assertSeeHtml(hash('sha256', $otherId))
+        ->call('logoutSession', $otherId)
+        ->assertStatus(404);
+
+    expect(DB::table('sessions')->where('id', $otherId)->exists())->toBeTrue();
 });

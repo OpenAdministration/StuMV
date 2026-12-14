@@ -76,13 +76,16 @@ class Sessions extends Component
             ->get()
             ->map(function ($session) {
                 $session->device_description = UserAgentParser::describe($session->user_agent) ?? '—';
+                $session->current = $session->id === session()->getId();
+                // the page only ever sees a hash of the id
+                $session->key = self::keyOf($session->id);
+                unset($session->id, $session->payload);
 
                 return $session;
             });
 
         return view('livewire.profile.sessions', [
             'sessions' => $sessions,
-            'currentSessionId' => session()->getId(),
             'givenName' => $ldapUser->getFirstAttribute('givenName'),
             'sn' => $ldapUser->getFirstAttribute('sn'),
             'lastLogin' => $lastLogin,
@@ -95,24 +98,27 @@ class Sessions extends Component
      * down the auth guard and back-channel-notifies OIDC clients, not just
      * the session store - see App\Support\Auth\EndsAuthenticatedSession).
      */
-    public function logoutSession(string $sessionId): void
+    public function logoutSession(string $key): void
     {
         $this->authorize('manageProfile', [User::class, Community::findOrFailByUid($this->realm_uid), $this->currentUsername]);
 
-        abort_if($sessionId === session()->getId(), 403);
-
-        // Scoped to this user's own sessions - without this, the session id
-        // from the request could belong to an entirely different account.
-        $owned = DB::table('sessions')
-            ->where('id', $sessionId)
+        // only among this account's own sessions
+        $sessionId = DB::table('sessions')
             ->where('user_id', $this->eloquentUser()->id)
-            ->exists();
+            ->pluck('id')
+            ->first(fn (string $id): bool => hash_equals(self::keyOf($id), $key));
 
-        abort_unless($owned, 404);
+        abort_if($sessionId === null, 404);
+        abort_if($sessionId === session()->getId(), 403);
 
         resolve('session')->getHandler()->destroy($sessionId);
 
         Flux::toast(variant: 'success', text: __('profile.session_logged_out_success'));
+    }
+
+    private static function keyOf(string $sessionId): string
+    {
+        return hash('sha256', $sessionId);
     }
 
     /**
