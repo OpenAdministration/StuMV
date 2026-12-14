@@ -28,7 +28,7 @@
                 <x-person.layout-switch persist="committeeModerators.layout" size="base" />
             </div>
             @if($layout === 'tiles')
-                <div class="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+                <div class="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach($committee_moderators as $moderator)
                         <x-person.tile
                             wire:key="tile-{{ $moderator->uid[0] }}"

@@ -69,7 +69,7 @@
             <div wire:loading.remove wire:target="showOnlyActive">
                 @if(count($members) > 0)
                 @if($layout === 'tiles')
-                    <div class="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 mb-6">
+                    <div class="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 mb-6">
                         @foreach($members as $member)
                             @php
                                 $user = $userCache[$member->username] ?? null;
@@ -88,6 +88,10 @@
                                 :status="$status['isPending'] ? 'yellow' : ($status['isActive'] ? 'green' : 'gray')"
                                 :muted="! $status['isActive']"
                             >
+                                <x-slot:details>
+                                    <span class="whitespace-nowrap">{{ \Carbon\Carbon::parse($member->from)->format('Y-m-d') }} –</span>
+                                    <span class="whitespace-nowrap">{{ empty($member->until) ? __('profile.today') : \Carbon\Carbon::parse($member->until)->format('Y-m-d') }}</span>
+                                </x-slot:details>
                                 @if($isModerator)
                                     <x-slot:menu>
                                         <flux:dropdown>

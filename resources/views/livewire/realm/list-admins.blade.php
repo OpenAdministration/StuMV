@@ -46,7 +46,7 @@
     <div wire:loading.remove wire:target="loadAdmins">
         @if(count($realm_admins) > 0)
             @if($layout === 'tiles')
-                <div class="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 mb-6">
+                <div class="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 mb-6">
                     @foreach($realm_admins as $realm_admin)
                         <x-person.tile
                             wire:key="tile-{{ $realm_admin->uid[0] }}"
