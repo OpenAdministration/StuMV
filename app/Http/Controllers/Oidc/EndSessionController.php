@@ -7,10 +7,10 @@ use App\Ldap\Community;
 use App\Models\PassportClient;
 use App\Services\Oidc\SigningKeyFile;
 use App\Support\Auth\EndsAuthenticatedSession;
+use App\Support\Auth\PostLogoutRedirectPattern;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
 use Lcobucci\JWT\Configuration;
 use Lcobucci\JWT\Signer\Rsa\Sha256;
 use Lcobucci\JWT\UnencryptedToken;
@@ -104,10 +104,8 @@ class EndSessionController extends Controller
      * unknown client, no client at all, or any URI matching nothing means
      * falling back to the realm's own login page instead (see __invoke()),
      * since honoring an arbitrary post_logout_redirect_uri would be an open
-     * redirect. Unlike the OAuth redirect_uri (exact match only, enforced by
-     * league/oauth2-server itself), a registered entry may use `*` as a
-     * wildcard - Str::is() - since this comparison is entirely our own code,
-     * not governed by the OAuth2 spec's stricter redirect_uri rules.
+     * redirect. A registered entry may end in `*` after a path slash, see
+     * PostLogoutRedirectPattern.
      */
     private function validatedRedirectUri(Request $request, ?PassportClient $client): ?string
     {
@@ -117,7 +115,7 @@ class EndSessionController extends Controller
             return null;
         }
 
-        if (! Str::is($client->post_logout_redirect_uris ?? [], $requested)) {
+        if (! PostLogoutRedirectPattern::matchesAny($client->post_logout_redirect_uris ?? [], $requested)) {
             return null;
         }
 

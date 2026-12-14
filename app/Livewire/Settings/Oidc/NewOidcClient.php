@@ -4,6 +4,7 @@ namespace App\Livewire\Settings\Oidc;
 
 use App\Ldap\Community;
 use App\Models\PassportClient;
+use App\Support\Auth\PostLogoutRedirectPattern;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
 use Laravel\Passport\ClientRepository;
@@ -76,6 +77,12 @@ class NewOidcClient extends Component
         foreach ($uris as $uri) {
             if (! $allowWildcard && str_contains($uri, '*')) {
                 $fail(__('oidc_clients.redirect_uri_wildcard', ['uri' => $uri]));
+
+                return;
+            }
+
+            if ($allowWildcard && ! PostLogoutRedirectPattern::isValid($uri)) {
+                $fail(__('oidc_clients.post_logout_redirect_uri_invalid', ['uri' => $uri]));
 
                 return;
             }

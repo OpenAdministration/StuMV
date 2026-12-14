@@ -102,6 +102,26 @@ test('a wildcard post_logout_redirect_uri does not match a different host', func
     $this->assertGuest();
 });
 
+test('a wildcard right after the host does not match a lookalike host', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    $user = actingAsMember($community);
+
+    $client = resolve(ClientRepository::class)->createAuthorizationCodeGrantClient('My SSO App', ['https://app.example.com/callback']);
+    $client->forceFill([
+        'community_uid' => $uid,
+        'post_logout_redirect_uris' => ['https://app.example.com*'],
+    ])->save();
+
+    $response = $this->get(route('realm.openid.end_session', [
+        'realm' => $uid,
+        'id_token_hint' => makeIdTokenHint($client->id, $user),
+        'post_logout_redirect_uri' => 'https://app.example.com.evil.tld/steal-me',
+    ]));
+
+    $response->assertRedirect(route('realm.login', ['realm' => $uid]));
+});
+
 test('a post_logout_redirect_uri the client never registered is never honored', function (): void {
     $community = newCommunity();
     $uid = $community->getShortCode();

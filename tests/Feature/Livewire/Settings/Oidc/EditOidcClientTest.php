@@ -362,6 +362,11 @@ test('post-logout redirect URIs may use wildcards but must be URLs', function ()
         ->set('postLogoutRedirectUris', 'not a url')
         ->call('save')
         ->assertHasErrors('postLogoutRedirectUris')
+        ->set('postLogoutRedirectUris', 'https://app.example.com*')
+        ->call('save')
+        ->assertHasErrors('postLogoutRedirectUris')
+        ->tap(fn ($component) => expect($component->errors()->first('postLogoutRedirectUris'))
+            ->toBe(__('oidc_clients.post_logout_redirect_uri_invalid', ['uri' => 'https://app.example.com*'])))
         ->call('confirmRegenerateSecret')
         ->assertDispatched('modal-show');
 });

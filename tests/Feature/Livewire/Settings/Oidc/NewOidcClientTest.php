@@ -119,6 +119,21 @@ test('registering a client accepts a post-logout redirect URI containing a wildc
     expect($client->post_logout_redirect_uris)->toBe(['https://app.example.com/*']);
 });
 
+test('registering a client rejects a post-logout wildcard that leaves the host open', function (): void {
+    $community = newCommunity();
+    actingAsAdmin($community);
+
+    Livewire::test(NewOidcClient::class, ['realm' => $community])
+        ->set('name', 'My SSO App')
+        ->set('redirectUris', 'https://app.example.com/callback')
+        ->set('postLogoutRedirectUris', 'https://app.example.com*')
+        ->set('scopes', ['openid'])
+        ->call('save')
+        ->assertHasErrors('postLogoutRedirectUris');
+
+    expect(PassportClient::where('name', 'My SSO App')->exists())->toBeFalse();
+});
+
 test('registering a client requires at least one scope', function (): void {
     $community = newCommunity();
     actingAsAdmin($community);
