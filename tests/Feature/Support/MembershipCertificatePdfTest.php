@@ -232,6 +232,31 @@ test('a signature that no longer fits moves to the next page', function (): void
     expect($pages($render('<p>[signature;name=Helen Würflein]</p>')))->toBe($pages($render('<p>Helen Würflein</p>')) + 1);
 });
 
+test('a letter text running over a page keeps clear of the footer and the top margin', function (): void {
+    $pdf = (new MembershipCertificatePdf)->render('Tätigkeiten', 'Max Mustermann', null, [], new CoverLetter(
+        'Studierendenrat',
+        new RealmContact(['street' => 'Carl-Zeiss-Straße', 'house_number' => '3', 'postal_code' => '07743', 'city' => 'Jena', 'email' => 'stura@example.test', 'iban' => 'DE89370400440532013000']),
+        'Landtag',
+        str_repeat('<p>Ein langer Absatz, der umbrechen muss, damit der Brief über die erste Seite hinausläuft.</p>', 25),
+    ));
+
+    // text baselines per page, in points from the bottom edge
+    preg_match_all('#stream\r?\n(.*?)\r?\nendstream#s', $pdf, $streams);
+    $pages = [];
+    foreach ($streams[1] as $stream) {
+        $content = (string) @gzuncompress($stream);
+        if (preg_match_all('#[\d.]+ ([\d.]+) Td#', $content, $baselines) > 0) {
+            $pages[] = array_map(floatval(...), $baselines[1]);
+        }
+    }
+
+    $footerZone = fn (array $baselines): array => array_values(array_map(round(...), array_filter($baselines, fn (float $y): bool => $y < 120)));
+
+    expect(count($pages))->toBeGreaterThanOrEqual(3)
+        ->and($footerZone($pages[0]))->toEqualCanonicalizing($footerZone($pages[1]))
+        ->and(max($pages[1]))->toBeLessThan((297 - 20) * 72 / 25.4);
+});
+
 test('a committee heading never stays alone at the bottom of a page', function (): void {
     $memberships = array_merge(...array_map(
         fn (int $i): array => array_map(fn (int $r): array => fakeMembership('Rolle '.$r, 'Gremium '.$i), range(1, 3)),

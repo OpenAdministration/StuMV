@@ -79,7 +79,7 @@ final readonly class CoverLetterRenderer
     ) {}
 
     /**
-     * Draws the letter onto the current and as many following pages as it
+     * Draws the letter onto the first page and as many following pages as it
      * needs, and returns where their page numbers go: above the footer.
      */
     public function draw(CoverLetter $letter): float
@@ -90,6 +90,7 @@ final readonly class CoverLetterRenderer
         $pageNumberTop = $footerTop - self::FOOTER_RULE_GAP - PdfCanvas::SPACE - $this->canvas->measure('X', $this->canvas->contentWidth);
 
         $this->canvas->contentBottom = $pageNumberTop - self::DIN_LINE;
+        $this->canvas->renewPage();
         $this->drawLetter($letter);
         $this->drawFooter($footer, $footerTop);
         $this->canvas->contentBottom = null;

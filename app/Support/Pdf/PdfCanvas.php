@@ -90,10 +90,9 @@ final class PdfCanvas
         $this->pdf->setTitle($title);
         $this->pdf->setLanguage(str_replace('_', '-', app()->getLocale()));
 
-        $page = $this->pdf->addPage(['format' => 'A4']);
-        $this->pageWidth = $page['width'];
-        $this->pageHeight = $page['height'];
+        [$this->pageWidth, $this->pageHeight] = $this->pdf->page->getPageFormatSize('A4', 'P', 'mm');
         $this->contentWidth = $this->pageWidth - self::MARGIN_LEFT - self::MARGIN_RIGHT;
+        $this->newPage();
     }
 
     public function hasSpace(float $need): bool
@@ -101,10 +100,24 @@ final class PdfCanvas
         return $this->cursorY + $need <= ($this->contentBottom ?? $this->pageHeight - self::MARGIN_BOTTOM);
     }
 
+    /** Starts a page; its margins also bound the pages the HTML renderer adds after it. */
     public function newPage(): void
     {
-        $this->pdf->addPage(['format' => 'A4']);
+        $bottom = $this->contentBottom ?? $this->pageHeight - self::MARGIN_BOTTOM;
+        $this->pdf->addPage(['format' => 'A4', 'margin' => [
+            'PL' => self::MARGIN_LEFT,
+            'PR' => self::MARGIN_RIGHT,
+            'CT' => self::MARGIN_TOP,
+            'CB' => $this->pageHeight - $bottom,
+        ]]);
         $this->cursorY = self::MARGIN_TOP;
+    }
+
+    /** Swaps the last, still empty page for one with the current margins. */
+    public function renewPage(): void
+    {
+        $this->pdf->page->pop();
+        $this->newPage();
     }
 
     public function font(string $style, float $size, string $family = self::FONT): void
