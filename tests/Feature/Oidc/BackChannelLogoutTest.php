@@ -2,6 +2,7 @@
 
 use App\Livewire\Profile\Account;
 use App\Models\User;
+use App\Support\Auth\LdapPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -14,6 +15,7 @@ use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Signer\Rsa\Sha256;
 use Lcobucci\JWT\Validation\Constraint\SignedWith;
 use Livewire\Livewire;
+use Tests\Support\TestLdap;
 
 uses(RefreshDatabase::class);
 
@@ -189,8 +191,11 @@ test('changing the password revokes the account\'s tokens and notifies the clien
     $token = grantOidcToken($client->id, $user);
     $refreshToken = RefreshToken::create(['id' => Str::random(80), 'access_token_id' => $token->id, 'revoked' => false, 'expires_at' => now()->addDay()]);
     $password = 'Znew1!'.bin2hex(random_bytes(6));
+    $currentPassword = 'Zcur1!'.bin2hex(random_bytes(6));
+    TestLdap::findByUsername($user->username)->fill(['userPassword' => LdapPassword::hash($currentPassword)])->save();
 
     Livewire::test(Account::class, ['realm' => $community, 'username' => $user->username])
+        ->set('current_password', $currentPassword)
         ->set('password', $password)
         ->set('password_confirmation', $password)
         ->call('changePassword')

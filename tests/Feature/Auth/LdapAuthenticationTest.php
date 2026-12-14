@@ -3,6 +3,7 @@
 use App\Ldap\Community;
 use App\Models\User;
 use App\Providers\RouteServiceProvider;
+use App\Support\Accounts\RegistrationLock;
 use Livewire\Livewire;
 use Tests\Support\TestLdap;
 
@@ -17,7 +18,7 @@ const DOMAIN = 'example.test';
 
 /**
  * Register the per-test user through the RegisterUser Livewire component,
- * asserting the component reports no validation errors.
+ * asserting the component reports no validation errors, and confirm its email.
  */
 function registerLdapUser(string $username, string $password): void
 {
@@ -30,6 +31,11 @@ function registerLdapUser(string $username, string $password): void
         ->set('password_confirmation', $password)
         ->call('save')
         ->assertHasNoErrors();
+
+    // self-registrations stay locked until the email is confirmed
+    $user = User::where('username', $username)->where('realm', 'testcom')->firstOrFail();
+    $user->markEmailAsVerified();
+    RegistrationLock::release($user);
 }
 
 /** Remove the per-test user from LDAP. */

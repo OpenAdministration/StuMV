@@ -4,6 +4,7 @@ namespace App\Support\Auth;
 
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Laravel\Passport\RefreshToken;
 use Laravel\Passport\Token as PassportToken;
@@ -13,6 +14,11 @@ class EndsUserSessions
 {
     public function end(User $user, bool $keepCurrent = false): void
     {
+        // Other drivers keep sessions out of the table, so they would silently stay signed in
+        if (config('session.driver') !== 'database') {
+            Log::warning('Other sessions could not be ended: SESSION_DRIVER must be "database"', ['user_id' => $user->id]);
+        }
+
         $sessionIds = DB::table('sessions')
             ->where('user_id', $user->id)
             ->when($keepCurrent, fn ($query) => $query->where('id', '!=', session()->getId()))

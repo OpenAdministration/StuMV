@@ -162,7 +162,7 @@ Vergleiche deine `.env` mit der neuen `.env.example`. Die wichtigsten Änderunge
 | `LDAP_SSL`, `LDAP_TLS` | entfallen – es wird immer StartTLS verwendet. `LDAP_PORT` daher `389`. |
 | `LDAP_TLS_VERIFY`, `LDAP_TLS_CACERT` | neu – siehe [Konfiguration](./konfiguration#ldap) |
 | `DB_CONNECTION` | `mariadb` (oder weiterhin `mysql`) |
-| `SESSION_DRIVER` | `database` empfohlen |
+| `SESSION_DRIVER` | `database` erforderlich |
 | `PRIVACY_URL`, `SOURCE_CODE_URL`, `OPERATOR_NAME`, `HELP_CONTACT_MAIL` | neu |
 | `MAILMAN_*`, `ACCOUNT_*`, `ACTIVITY_LOG_*`, `CSP_ENABLED` | neu, optional |
 

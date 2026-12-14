@@ -66,7 +66,7 @@ Statt MariaDB kann auch PostgreSQL verwendet werden: `DB_CONNECTION=pgsql`, `DB_
 
 | Variable | Empfehlung | Hinweis |
 | --- | --- | --- |
-| `SESSION_DRIVER` | `database` | Nötig, damit Mitglieder unter *Profil → Sitzungen* ihre angemeldeten Geräte sehen und abmelden können. |
+| `SESSION_DRIVER` | `database` | **Erforderlich.** Nur so beendet StuMV beim Passwortwechsel, bei 2FA-Änderungen und beim Sperren eines Kontos auch die anderen Sitzungen, und Mitglieder sehen unter *Profil → Sitzungen* ihre angemeldeten Geräte. |
 | `SESSION_LIFETIME` | `120` | Minuten bis zum automatischen Abmelden bei Inaktivität |
 | `CACHE_DRIVER` | `file` | `redis` oder `memcached` sind möglich, aber nicht nötig. |
 | `QUEUE_CONNECTION` | `sync` | E-Mails werden direkt verschickt; kein Queue-Worker nötig. |
