@@ -16,6 +16,7 @@ use App\Services\Oidc\LoggingClientRepository;
 use App\Services\Oidc\ReuseDetectingRefreshTokenRepository;
 use App\Support\ActivityLogger;
 use App\Support\Auth\RealmContext;
+use App\Support\Http\SecurityHeaders;
 use App\Support\Mailman\MailmanClient;
 use App\Support\Sync\RoleMembershipLdapSync;
 use Illuminate\Auth\AuthenticationException;
@@ -221,7 +222,10 @@ class AppServiceProvider extends ServiceProvider
         // if it's off - checked here rather than by conditionally
         // registering this listener, so toggling it takes effect on the
         // next request, not just the next full restart.
-        Event::listen(fn (RequestHandled $event) => SetContentSecurityPolicy::apply($event->response));
+        Event::listen(function (RequestHandled $event): void {
+            SetContentSecurityPolicy::apply($event->response);
+            SecurityHeaders::apply($event->response);
+        });
 
         if ($this->app->hasDebugModeEnabled()) {
             Lang::handleMissingKeysUsing(function (string $key, array $replacements, string $locale): string {
