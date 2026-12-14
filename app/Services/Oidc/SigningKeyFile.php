@@ -11,16 +11,23 @@ final class SigningKeyFile
 {
     public static function private(): InMemory
     {
-        return self::load('oauth-private.key');
+        return self::load('private');
     }
 
     public static function public(): InMemory
     {
-        return self::load('oauth-public.key');
+        return self::load('public');
     }
 
-    private static function load(string $file): InMemory
+    /** Same order as Passport (and so the JWKS): PASSPORT_*_KEY from the config first, then the key file. */
+    private static function load(string $type): InMemory
     {
+        $configured = str_replace('\\n', "\n", (string) config("passport.{$type}_key"));
+        if (trim($configured) !== '') {
+            return InMemory::plainText($configured);
+        }
+
+        $file = "oauth-{$type}.key";
         $path = Passport::keyPath($file);
 
         if ($path === '') {

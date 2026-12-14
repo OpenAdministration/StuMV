@@ -30,6 +30,8 @@ class VerifyCsrfToken extends Middleware
      * logout_token here directly, server-to-server, when its own user logs
      * out - there's no browser/session/form involved on this end at all.
      *
+     * oauth/userinfo may be POSTed by a client with its bearer token (OIDC Core §5.3.1).
+     *
      * oauth/introspect and oauth/revoke are the same server-to-server story
      * as oauth/token: a resource server (or the client itself) calls them
      * directly with client credentials, never via a form this app rendered.
@@ -41,6 +43,7 @@ class VerifyCsrfToken extends Middleware
         '*/oauth/end-session',
         '*/oauth/introspect',
         '*/oauth/revoke',
+        '*/oauth/userinfo',
         '*/identity-provider/*/backchannel-logout',
     ];
 }

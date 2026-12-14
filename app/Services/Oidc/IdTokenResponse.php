@@ -4,6 +4,7 @@ namespace App\Services\Oidc;
 
 use App\Ldap\Community;
 use App\Models\PassportClient;
+use Laravel\Passport\Token;
 use Lcobucci\JWT\Builder;
 use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
 use OpenIDConnect\IdTokenResponse as BaseIdTokenResponse;
@@ -28,11 +29,10 @@ use Throwable;
  *   RealmDiscoveryController advertises backchannel_logout_session_supported:
  *   true, which per spec requires the id_token and the later logout_token
  *   (App\Services\Oidc\BackChannelLogoutTokenBuilder) to carry the same `sid`
- *   so a relying party can correlate which of a user's sessions ended. The
- *   access token identifier already equals the persisted Token::id
- *   (Laravel\Passport\Bridge\AccessTokenRepository::persistNewAccessToken()
- *   saves it as the row's primary key before this response is built), which is
- *   exactly the value BackChannelLogoutTokenBuilder is given at logout time.
+ *   so a relying party can correlate which of a user's sessions ended. It is
+ *   the id of the token issued at login (persisted as the row's primary key
+ *   before this response is built) and stays the same across refreshes via
+ *   the oidc_sid column, which App\Support\Auth\OidcLogoutNotifier reads.
  * - `auth_time`: required by spec whenever `max_age` was requested (see
  *   App\Http\Middleware\EnforceMaxAge) and useful even when it wasn't.
  *   App\Services\Oidc\CustomAuthCodeGrant stashed it into the auth code
@@ -45,13 +45,26 @@ use Throwable;
  */
 class IdTokenResponse extends BaseIdTokenResponse
 {
+    /** An ID token describes an end-user; a client_credentials token has none. */
+    #[\Override]
+    protected function getExtraParams(AccessTokenEntityInterface $accessToken): array
+    {
+        if (in_array($accessToken->getUserIdentifier(), [null, ''], true)) {
+            return ['scope' => implode(' ', array_map(fn ($scope): string => $scope->getIdentifier(), $accessToken->getScopes()))];
+        }
+
+        return parent::getExtraParams($accessToken);
+    }
+
     #[\Override]
     protected function getBuilder(
         AccessTokenEntityInterface $accessToken,
         IdentityEntityInterface $userEntity
     ): Builder {
+        $session = $this->loginSession($accessToken);
+
         $builder = parent::getBuilder($accessToken, $userEntity)
-            ->withClaim('sid', $accessToken->getIdentifier());
+            ->withClaim('sid', $session['sid']);
 
         $client = PassportClient::find($accessToken->getClient()->getIdentifier());
 
@@ -59,18 +72,74 @@ class IdTokenResponse extends BaseIdTokenResponse
             $builder = $builder->issuedBy(Community::issuerFor($client->community_uid));
         }
 
-        $payload = $this->authCodePayload();
-
-        if ($authTime = $payload['auth_time'] ?? null) {
-            $builder = $builder->withClaim('auth_time', $authTime);
+        if ($session['auth_time'] !== null) {
+            $builder = $builder->withClaim('auth_time', $session['auth_time']);
         }
 
         // RFC 8176 values, e.g. ["pwd", "otp"]; absent for identity provider logins.
-        if (is_array($amr = $payload['amr'] ?? null) && $amr !== []) {
-            $builder = $builder->withClaim('amr', array_values($amr));
+        if ($session['amr'] !== []) {
+            $builder = $builder->withClaim('amr', $session['amr']);
         }
 
         return $builder;
+    }
+
+    /**
+     * sid, auth_time and amr describe the login, so a refreshed token keeps
+     * those of the token it replaces; stored on the token row for the next
+     * refresh and for back-channel logout.
+     *
+     * @return array{sid: string, auth_time: ?int, amr: list<string>}
+     */
+    private function loginSession(AccessTokenEntityInterface $accessToken): array
+    {
+        $tokenId = $accessToken->getIdentifier();
+        $previous = $this->replacedToken();
+
+        if ($previous instanceof Token) {
+            $amr = json_decode((string) $previous->getAttribute('oidc_amr'), true);
+            $session = [
+                'sid' => (string) ($previous->getAttribute('oidc_sid') ?? $previous->getKey()),
+                'auth_time' => is_numeric($authTime = $previous->getAttribute('oidc_auth_time')) ? (int) $authTime : null,
+                'amr' => is_array($amr) ? array_values(array_filter($amr, is_string(...))) : [],
+            ];
+        } else {
+            $payload = $this->authCodePayload();
+            $amr = $payload['amr'] ?? null;
+            $session = [
+                'sid' => $tokenId,
+                'auth_time' => is_numeric($authTime = $payload['auth_time'] ?? null) ? (int) $authTime : null,
+                'amr' => is_array($amr) ? array_values(array_filter($amr, is_string(...))) : [],
+            ];
+        }
+
+        Token::whereKey($tokenId)->update([
+            'oidc_sid' => $session['sid'],
+            'oidc_auth_time' => $session['auth_time'],
+            'oidc_amr' => $session['amr'] === [] ? null : json_encode($session['amr']),
+        ]);
+
+        return $session;
+    }
+
+    /** The access token a refresh_token grant replaces, read from the refresh token itself. */
+    private function replacedToken(): ?Token
+    {
+        $body = resolve(LaravelCurrentRequestService::class)->getRequest()->getParsedBody();
+
+        if (! is_array($body) || ($body['grant_type'] ?? null) !== 'refresh_token' || ! is_string($body['refresh_token'] ?? null)) {
+            return null;
+        }
+
+        try {
+            $payload = json_decode($this->decrypt($body['refresh_token']), true, 512, JSON_THROW_ON_ERROR);
+        } catch (Throwable) {
+            return null;
+        }
+
+        $accessTokenId = is_array($payload) ? ($payload['access_token_id'] ?? null) : null;
+
+        return is_string($accessTokenId) ? Token::find($accessTokenId) : null;
     }
 
     /** @return array<string, mixed> */

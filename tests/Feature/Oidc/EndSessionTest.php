@@ -29,7 +29,7 @@ function makeIdTokenHint(string $clientId, User $user): string
 
     return $config->builder()
         ->permittedFor($clientId)
-        ->relatedTo((string) $user->id)
+        ->relatedTo((string) $user->uid)
         ->getToken($config->signer(), $config->signingKey())
         ->toString();
 }
@@ -325,7 +325,7 @@ test('an id_token_hint signed by another key does not name the client', function
     $client->forceFill(['community_uid' => $uid, 'post_logout_redirect_uris' => ['https://app.example.com/logged-out']])->save();
     [$foreignKey] = makeRsaKeyPairAndJwks();
     $config = Configuration::forAsymmetricSigner(new Sha256, InMemory::plainText($foreignKey), InMemory::file(Passport::keyPath('oauth-public.key')));
-    $hint = $config->builder()->permittedFor($client->id)->relatedTo((string) $user->id)->getToken($config->signer(), $config->signingKey())->toString();
+    $hint = $config->builder()->permittedFor($client->id)->relatedTo((string) $user->uid)->getToken($config->signer(), $config->signingKey())->toString();
 
     $this->get(route('realm.openid.end_session', [
         'realm' => $uid,

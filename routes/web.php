@@ -6,6 +6,8 @@ use App\Http\Controllers\Oidc\RealmDiscoveryController;
 use App\Http\Controllers\Oidc\RevocationController;
 use App\Http\Controllers\Oidc\UserInfoController;
 use App\Http\Controllers\ShowTermsController;
+use App\Http\Middleware\AuthenticateOidcBearer;
+use App\Http\Middleware\RedirectAuthorizationErrors;
 use App\Http\Middleware\SuperAdminMiddleware;
 use App\Livewire\Committee\AddUserToRole;
 use App\Livewire\Committee\EditCommittee;
@@ -215,13 +217,14 @@ Route::group([
 ], function (): void {
     require base_path('vendor/laravel/passport/routes/web.php');
 });
-Route::getRoutes()->getByName('realm.passport.authorizations.authorize')?->middleware(['oidcClientMatchesRealm', 'oidcUserMatchesRealm', 'enforceMaxAge', 'stashOidcNonce']);
+Route::getRoutes()->getByName('realm.passport.authorizations.authorize')?->middleware(['oidcClientMatchesRealm', RedirectAuthorizationErrors::class, 'oidcUserMatchesRealm', 'enforceMaxAge', 'stashOidcNonce']);
 Route::getRoutes()->getByName('realm.passport.token')?->middleware('oidcClientMatchesRealm');
 Route::getRoutes()->getByName('realm.passport.authorizations.approve')?->middleware('logOidcConsentDecision');
 Route::getRoutes()->getByName('realm.passport.authorizations.deny')?->middleware('logOidcConsentDecision');
 
 Route::get('{realm}/oauth/jwks', JwksController::class)->name('realm.openid.jwks');
-Route::get('{realm}/oauth/userinfo', UserInfoController::class)->middleware('auth:api')->name('realm.openid.userinfo');
+// OIDC Core §5.3.1: GET and POST, token in the header or (POST) the form body
+Route::match(['get', 'post'], '{realm}/oauth/userinfo', UserInfoController::class)->middleware(AuthenticateOidcBearer::class)->name('realm.openid.userinfo');
 Route::get('{realm}/.well-known/openid-configuration', RealmDiscoveryController::class)->name('realm.openid.discovery');
 // RP-Initiated Logout 1.0 - see App\Http\Controllers\Oidc\EndSessionController.
 // GET and POST: the spec allows either (some clients redirect via a form

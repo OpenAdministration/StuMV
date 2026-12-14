@@ -86,7 +86,7 @@ Nur nötig, wenn die Anwendung keine Discovery-URL kennt. Alle Adressen beginnen
 | --- | --- |
 | Autorisierung | `/oauth/authorize` |
 | Token | `/oauth/token` |
-| Benutzerinformationen | `/oauth/userinfo` |
+| Benutzerinformationen | `/oauth/userinfo` (GET oder POST) |
 | Schlüssel (JWKS) | `/oauth/jwks` |
 | Abmeldung | `/oauth/end-session` |
 | Token-Prüfung (Introspection) | `/oauth/introspect` |
@@ -94,7 +94,7 @@ Nur nötig, wenn die Anwendung keine Discovery-URL kennt. Alle Adressen beginnen
 
 ### Claims
 
-Welche Angaben zur Person die Anwendung erhält, hängt von den Berechtigungen ab. Die Claims stehen im ID-Token und in der Antwort der Benutzerinformationen. Ist eine Angabe nicht hinterlegt, ist ihr Wert `null`.
+Welche Angaben zur Person die Anwendung erhält, hängt von den Berechtigungen ab. Die Claims stehen im ID-Token und in der Antwort der Benutzerinformationen. Ist eine Angabe nicht hinterlegt, fehlt der Claim.
 
 | Berechtigung (Scope) | Claim | Inhalt |
 | --- | --- | --- |
@@ -119,7 +119,6 @@ Ein Beispiel für die Benutzerinformationen mit `openid profile email groups`:
   "given_name": "Lena",
   "family_name": "Haushalt",
   "preferred_username": "lhaushalt",
-  "picture": null,
   "email": "lena.haushalt@example.org",
   "email_verified": true,
   "groups": ["stufis", "ref-finanzen", "ref-finanzen-hv"]
@@ -136,12 +135,13 @@ Das ID-Token enthält außerdem:
 | `nonce` | der Wert aus der Anfrage, falls die Anwendung einen sendet |
 | `auth_time` | Zeitpunkt der Anmeldung bei StuMV |
 | `amr` | Anmeldeverfahren: `["pwd"]` mit Passwort, `["pwd", "otp"]` mit zweitem Faktor. Fehlt bei Anmeldung über einen [externen Identity Provider](./identity-provider). |
-| `sid` | Kennung der Sitzung, kommt beim Back-Channel-Logout wieder |
+| `sid` | Kennung der Sitzung, bleibt beim Refresh gleich und kommt beim Back-Channel-Logout wieder |
 
 ### Laufzeiten und erneute Anmeldung
 
 - Access-Token und ID-Token gelten eine Stunde, das Refresh-Token 30 Tage. Ein Refresh-Token gibt es bei jeder Anmeldung, ohne eigenen Scope.
 - Mit `prompt=login` oder `max_age` kann die Anwendung eine neue Anmeldung erzwingen, mit `prompt=none` prüfen, ob noch eine Sitzung besteht.
+- Bei `prompt=none` zeigt StuMV nie eine Seite an. Fehlt die Sitzung oder ist sie zu alt, kommt `login_required` zurück. Müsste die Person erst etwas tun (E-Mail bestätigen, Nutzungsbedingungen annehmen, zweiten Faktor einrichten), kommt `interaction_required`.
 
 ### Abmelden
 
@@ -149,7 +149,7 @@ Die Anwendung leitet zur Abmeldung auf `/oauth/end-session` weiter, mit `id_toke
 
 Ohne `id_token_hint` oder mit einem ID-Token, das nicht zur angemeldeten Person passt, fragt StuMV erst nach, ob sie sich wirklich abmelden will. Schickt die Anwendung `client_id` und `id_token_hint` zusammen, müssen beide denselben Client nennen.
 
-Ist eine **Back-Channel-Logout-URL** eingetragen, schickt StuMV beim Abmelden ein signiertes `logout_token` dorthin. Sein Claim `sid` gibt an, welche Sitzung die Anwendung beenden soll.
+Ist eine **Back-Channel-Logout-URL** eingetragen, schickt StuMV beim Abmelden ein signiertes `logout_token` (Header `typ: logout+jwt`, gültig zwei Minuten) dorthin. Sein Claim `sid` gibt an, welche Sitzung die Anwendung beenden soll.
 
 ## Client widerrufen oder löschen
 

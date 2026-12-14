@@ -47,6 +47,14 @@ class RealmDiscoveryController extends Controller
             'subject_types_supported' => ['public'],
             'id_token_signing_alg_values_supported' => ['RS256'],
             'scopes_supported' => $this->getSupportedScopes(),
+            'claims_supported' => [
+                'iss', 'sub', 'aud', 'exp', 'iat', 'auth_time', 'nonce', 'sid', 'amr',
+                'name', 'given_name', 'family_name', 'preferred_username', 'picture',
+                'email', 'email_verified', 'phone_number', 'address', 'groups',
+            ],
+            // the default for request_uri_parameter_supported is true; request objects are not supported
+            'request_parameter_supported' => false,
+            'request_uri_parameter_supported' => false,
             // client_secret_basic (Authorization: Basic ...) deliberately
             // isn't advertised, even though League OAuth2 Server's
             // AbstractGrant::getClientCredentials() still accepts it fine if
@@ -60,8 +68,10 @@ class RealmDiscoveryController extends Controller
             // sidestepping that whole class of infrastructure-dependent
             // failure ("invalid_client"/"Client authentication failed" with
             // no client_secret ever reaching the token endpoint).
+            // "none": public clients (PKCE only) can be registered
             'token_endpoint_auth_methods_supported' => [
                 'client_secret_post',
+                'none',
             ],
             // Same client_secret_post-only rationale as token_endpoint above.
             'introspection_endpoint_auth_methods_supported' => [

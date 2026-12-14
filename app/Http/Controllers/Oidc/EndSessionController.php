@@ -81,7 +81,10 @@ class EndSessionController extends Controller
     /** @param  array{aud: string, sub: ?string}|null  $hint */
     private function hintNamesCurrentUser(?array $hint, ?PassportClient $client): bool
     {
-        return $hint !== null && $client instanceof PassportClient && $hint['sub'] === (string) Auth::id();
+        // sub is the LDAP entryUUID, see App\Entities\IdentityEntity
+        $uid = Auth::user()?->uid;
+
+        return $hint !== null && $client instanceof PassportClient && is_string($uid) && $uid !== '' && $hint['sub'] === $uid;
     }
 
     /** The confirmation form posts back here; the route is CSRF-exempt for clients' own logout forms. */

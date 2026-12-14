@@ -30,21 +30,40 @@ class EnforceMaxAge
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $maxAge = $request->query('max_age');
+        if (self::requiresLogin($request)) {
+            Auth::guard()->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+            // a login after this moment satisfies max_age, however the seconds fall
+            $request->session()->put(self::REAUTH_REQUESTED_AT, time());
 
-        if ($maxAge !== null && Auth::check()) {
-            $authTime = $request->session()->get('auth_time');
-            $tooOld = $authTime === null || (time() - (int) $authTime) > (int) $maxAge;
-
-            if ($tooOld) {
-                Auth::guard()->logout();
-                $request->session()->invalidate();
-                $request->session()->regenerateToken();
-
-                throw new AuthenticationException;
-            }
+            throw new AuthenticationException;
         }
 
         return $next($request);
+    }
+
+    private const string REAUTH_REQUESTED_AT = 'oidc_reauth_requested_at';
+
+    /** Core §3.1.2.1: the last login is older than max_age allows. */
+    public static function requiresLogin(Request $request): bool
+    {
+        $maxAge = $request->query('max_age');
+
+        if (! is_numeric($maxAge) || ! Auth::check()) {
+            return false;
+        }
+
+        $authTime = $request->session()->get('auth_time');
+        if ($authTime === null) {
+            return true;
+        }
+
+        $requestedAt = $request->session()->get(self::REAUTH_REQUESTED_AT);
+        if (is_numeric($requestedAt) && (int) $authTime >= (int) $requestedAt) {
+            return false;
+        }
+
+        return time() - (int) $authTime > (int) $maxAge;
     }
 }

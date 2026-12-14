@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Oidc;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\AuthenticateOidcBearer;
 use App\Ldap\Community;
 use App\Models\PassportClient;
 use App\Models\User;
@@ -24,7 +25,9 @@ class UserInfoController extends Controller
     public function __invoke(Request $request, Community $realm, ClaimExtractor $claimExtractor): JsonResponse
     {
         $token = User::current()->token();
-        abort_unless($token instanceof AccessToken, 401);
+        if (! $token instanceof AccessToken) {
+            return AuthenticateOidcBearer::error('invalid_token');
+        }
 
         // 'auth:api' (applied on this route) only proves the token itself is
         // valid - not that it belongs to this realm. All access tokens are
@@ -32,7 +35,14 @@ class UserInfoController extends Controller
         // without this check, a token issued under realm A's client would
         // also resolve fine at realm B's own /oauth/userinfo URL.
         $client = PassportClient::find($token->oauth_client_id);
-        abort_unless($client && $client->community_uid === $realm->getShortCode(), 403);
+        if (! $client || $client->community_uid !== $realm->getShortCode()) {
+            return AuthenticateOidcBearer::error('invalid_token');
+        }
+
+        // OIDC Core §5.3: UserInfo is for tokens granted the openid scope
+        if (! in_array('openid', $token->oauth_scopes, true)) {
+            return AuthenticateOidcBearer::error('insufficient_scope', 403);
+        }
 
         $identity = resolve(config('openid.repositories.identity'))
             ->getByIdentifier((string) User::current()->getAuthIdentifier());

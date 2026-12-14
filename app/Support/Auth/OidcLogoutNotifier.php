@@ -41,7 +41,9 @@ class OidcLogoutNotifier
                 if (! $client instanceof PassportClient || blank($client->back_channel_logout_uri)) {
                     return;
                 }
-                dispatch(new SendBackChannelLogoutNotification($client, (string) $user->uid, $token->getKey()))->afterResponse();
+                // the sid the client got in its ID token, kept across refreshes
+                $sid = (string) ($token->getAttribute('oidc_sid') ?? $token->getKey());
+                dispatch(new SendBackChannelLogoutNotification($client, (string) $user->uid, $sid))->afterResponse();
             });
     }
 }

@@ -15,6 +15,7 @@ use App\Http\Middleware\EnsureOidcClientMatchesRealm;
 use App\Http\Middleware\EnsureOidcUserMatchesRealm;
 use App\Http\Middleware\EnsureTermsAccepted;
 use App\Http\Middleware\EnsureTwoFactorEnrolled;
+use App\Http\Middleware\HandleOidcPromptNone;
 use App\Http\Middleware\LogOidcConsentDecision;
 use App\Http\Middleware\PreventRequestsDuringMaintenance;
 use App\Http\Middleware\RedirectIfAuthenticated;
@@ -75,6 +76,8 @@ class Kernel extends HttpKernel
             SetLocale::class,
             VerifyCsrfToken::class,
             SubstituteBindings::class,
+            // ahead of the checks below, whose pages prompt=none must not show
+            HandleOidcPromptNone::class,
             EnsureAccountIsNotLocked::class,
             EnsureTermsAccepted::class,
             EnsureTwoFactorEnrolled::class,

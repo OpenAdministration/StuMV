@@ -5,16 +5,20 @@ use App\Ldap\Community;
 use App\Models\PassportClient;
 use App\Models\ProfilePicture;
 use App\Models\User;
+use App\Support\Auth\OidcLogoutNotifier;
 use Defuse\Crypto\Crypto;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
-use Laravel\Passport\AccessToken;
 use Laravel\Passport\ClientRepository;
 use Laravel\Passport\Passport;
 use Laravel\Passport\RefreshToken;
 use Laravel\Passport\Token;
+use Lcobucci\JWT\Configuration;
+use Lcobucci\JWT\Signer\Key\InMemory;
+use Lcobucci\JWT\Signer\Rsa\Sha256;
 use Tests\Support\TestLdap;
 
 /**
@@ -39,16 +43,21 @@ function actingWithRealAccessToken(User $user, string $communityUid, array $scop
         'expires_at' => now()->addHour(),
     ]);
 
-    $accessToken = new AccessToken([
-        'oauth_access_token_id' => $token->id,
-        'oauth_client_id' => $client->id,
-        'oauth_user_id' => (string) $user->id,
-        'oauth_scopes' => $scopes,
-    ]);
+    // signed like Passport's own access tokens, so the bearer middleware validates it for real
+    $config = Configuration::forAsymmetricSigner(new Sha256, InMemory::file(Passport::keyPath('oauth-private.key')), InMemory::file(Passport::keyPath('oauth-public.key')));
+    $now = new DateTimeImmutable('@'.time());
+    $jwt = $config->builder()
+        ->identifiedBy($token->id)
+        ->permittedFor($client->id)
+        ->relatedTo((string) $user->id)
+        ->issuedAt($now)
+        ->canOnlyBeUsedAfter($now)
+        ->expiresAt($now->modify('+1 hour'))
+        ->withClaim('scopes', $scopes)
+        ->getToken($config->signer(), $config->signingKey())
+        ->toString();
 
-    $user->withAccessToken($accessToken);
-    resolve('auth')->guard('api')->setUser($user);
-    resolve('auth')->shouldUse('api');
+    test()->withToken($jwt);
 }
 
 /**
@@ -84,8 +93,11 @@ test('the discovery document advertises the openid scopes and realm-prefixed end
         // conformant client picks client_secret_post instead, which League
         // OAuth2 Server's AbstractGrant::getClientCredentials() already
         // reads from the request body regardless.
-        ->assertJsonFragment(['token_endpoint_auth_methods_supported' => ['client_secret_post']])
-        ->assertJsonFragment(['introspection_endpoint_auth_methods_supported' => ['client_secret_post']]);
+        ->assertJsonFragment(['token_endpoint_auth_methods_supported' => ['client_secret_post', 'none']])
+        ->assertJsonFragment(['introspection_endpoint_auth_methods_supported' => ['client_secret_post']])
+        // the spec default for request_uri_parameter_supported is true
+        ->assertJsonFragment(['request_uri_parameter_supported' => false])
+        ->assertJsonPath('claims_supported', fn (array $claims): bool => in_array('sub', $claims, true) && in_array('email_verified', $claims, true));
 });
 
 test('the global discovery/jwks endpoints no longer resolve', function (): void {
@@ -141,7 +153,48 @@ test('a token issued under one realm is rejected at another realm\'s userinfo en
 
     actingWithRealAccessToken($user, $community->getShortCode(), ['openid', 'email']);
 
-    $this->getJson('/'.$otherCommunity->getShortCode().'/oauth/userinfo')->assertForbidden();
+    $this->getJson('/'.$otherCommunity->getShortCode().'/oauth/userinfo')
+        ->assertUnauthorized()
+        ->assertHeader('WWW-Authenticate', 'Bearer error="invalid_token"');
+});
+
+test('userinfo also answers POST, with the token in the header or the form body', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    $user = TestLdap::member($community);
+    actingWithRealAccessToken($user, $uid, ['openid']);
+
+    $this->post('/'.$uid.'/oauth/userinfo')->assertOk()->assertJson(['sub' => (string) $user->uid]);
+
+    $jwt = (string) str((string) $this->defaultHeaders['Authorization'])->after('Bearer ');
+    $this->withHeaders(['Authorization' => ''])
+        ->post('/'.$uid.'/oauth/userinfo', ['access_token' => $jwt])
+        ->assertOk()
+        ->assertJson(['sub' => (string) $user->uid]);
+});
+
+test('userinfo errors follow RFC 6750 instead of redirecting to the login page', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+
+    $this->get('/'.$uid.'/oauth/userinfo')
+        ->assertUnauthorized()
+        ->assertHeader('WWW-Authenticate', 'Bearer');
+
+    $this->withToken('not-a-token')->get('/'.$uid.'/oauth/userinfo')
+        ->assertUnauthorized()
+        ->assertHeader('WWW-Authenticate', 'Bearer error="invalid_token"')
+        ->assertJson(['error' => 'invalid_token']);
+});
+
+test('userinfo refuses a token without the openid scope', function (): void {
+    $community = newCommunity();
+    $user = TestLdap::member($community);
+    actingWithRealAccessToken($user, $community->getShortCode(), ['email']);
+
+    $this->get('/'.$community->getShortCode().'/oauth/userinfo')
+        ->assertForbidden()
+        ->assertHeader('WWW-Authenticate', 'Bearer error="insufficient_scope"');
 });
 
 test('granting the profile and phone scopes includes their claims', function (): void {
@@ -203,6 +256,18 @@ test('granting the address scope includes the address claim', function (): void 
         ->assertJsonMissing(['email' => $user->email]);
 });
 
+test('claims without a value are left out instead of being null', function (): void {
+    $community = newCommunity();
+    $user = TestLdap::member($community);
+    actingWithRealAccessToken($user, $community->getShortCode(), ['openid', 'profile', 'phone', 'address']);
+
+    $this->getJson('/'.$community->getShortCode().'/oauth/userinfo')
+        ->assertOk()
+        ->assertJsonMissingPath('phone_number')
+        ->assertJsonMissingPath('address')
+        ->assertJsonMissingPath('picture');
+});
+
 test('the address claim is omitted without the address scope', function (): void {
     $community = newCommunity();
     $user = TestLdap::member($community);
@@ -241,7 +306,7 @@ test('the picture claim only uses the profile picture of the account\'s own real
 
     $this->getJson('/'.$community->getShortCode().'/oauth/userinfo')
         ->assertOk()
-        ->assertJson(['picture' => null]);
+        ->assertJsonMissingPath('picture');
 
     ProfilePicture::create(['user' => $user->username, 'realm' => $community->getShortCode(), 'file_id' => 'own-realm']);
 
@@ -1081,7 +1146,7 @@ test('introspection rejects an unknown client_id', function (): void {
         'client_id' => (string) Str::uuid(),
         'client_secret' => 'whatever',
         'token' => 'irrelevant',
-    ])->assertStatus(401);
+    ])->assertStatus(401)->assertJson(['error' => 'invalid_client']);
 });
 
 test('a client cannot introspect through a realm it is not bound to', function (): void {
@@ -1094,7 +1159,21 @@ test('a client cannot introspect through a realm it is not bound to', function (
         'client_id' => $client->id,
         'client_secret' => $client->plainSecret,
         'token' => $accessToken,
-    ])->assertForbidden();
+    ])->assertUnauthorized()->assertJson(['error' => 'invalid_client']);
+});
+
+test('the token endpoint answers an unknown client in RFC 6749 form, with a Basic challenge when Basic was tried', function (): void {
+    $uid = newCommunity()->getShortCode();
+
+    $this->post(route('realm.passport.token', ['realm' => $uid]), ['grant_type' => 'client_credentials', 'client_id' => (string) Str::uuid()])
+        ->assertUnauthorized()
+        ->assertExactJson(['error' => 'invalid_client'])
+        ->assertHeaderMissing('WWW-Authenticate');
+
+    $this->withHeaders(['Authorization' => 'Basic '.base64_encode(Str::uuid().':secret')])
+        ->post(route('realm.passport.token', ['realm' => $uid]), ['grant_type' => 'client_credentials'])
+        ->assertUnauthorized()
+        ->assertHeader('WWW-Authenticate', 'Basic');
 });
 
 test('introspecting a token whose own client belongs to a different realm returns active=false', function (): void {
@@ -1348,6 +1427,52 @@ test('replaying an already-rotated refresh token revokes every token for that us
     ])->assertOk()->assertJson(['active' => false]);
 });
 
+test('a refreshed id_token keeps the sid and auth_time of the login, and back-channel logout uses that sid', function (): void {
+    Http::fake();
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    $user = TestLdap::member($community);
+    $this->withSession(['auth_time' => 1700000000, 'auth_methods' => ['pwd', 'otp']]);
+    [$client, , $refreshToken] = issueRealAccessTokenWithRefreshToken($community, $user);
+    $client->forceFill(['back_channel_logout_uri' => 'https://example.test/backchannel'])->save();
+    $claims = fn (string $jwt): array => json_decode(base64_decode(strtr(explode('.', $jwt)[1], '-_', '+/')), true);
+    $login = Token::where('client_id', $client->id)->sole();
+
+    $refreshed = $this->post(route('realm.passport.token', ['realm' => $uid]), [
+        'grant_type' => 'refresh_token',
+        'client_id' => $client->id,
+        'client_secret' => $client->plainSecret,
+        'refresh_token' => $refreshToken,
+    ])->assertOk();
+    $idToken = $claims((string) $refreshed->json('id_token'));
+
+    expect($idToken['sid'])->toBe($login->id)
+        ->and($idToken['auth_time'] ?? null)->toBe(1700000000)
+        ->and($idToken['amr'] ?? null)->toBe(['pwd', 'otp']);
+
+    resolve(OidcLogoutNotifier::class)->notify($user);
+    app()->terminate();
+
+    Http::assertSent(fn ($request): bool => $claims((string) $request['logout_token'])['sid'] === $login->id);
+    Http::assertSentCount(1);
+});
+
+test('a client_credentials token with the openid scope comes without an id_token instead of failing', function (): void {
+    $uid = newCommunity()->getShortCode();
+    $client = resolve(ClientRepository::class)->createClientCredentialsGrantClient('Machine Client');
+    $client->forceFill(['community_uid' => $uid])->save();
+
+    $response = $this->post(route('realm.passport.token', ['realm' => $uid]), [
+        'grant_type' => 'client_credentials',
+        'client_id' => $client->id,
+        'client_secret' => $client->plainSecret,
+        'scope' => 'openid',
+    ]);
+
+    $response->assertOk()->assertJsonMissingPath('id_token');
+    expect($response->json('access_token'))->toBeString();
+});
+
 test('the discovery document only advertises S256 for PKCE, not plain', function (): void {
     $community = newCommunity();
     $uid = $community->getShortCode();
@@ -1376,10 +1501,56 @@ test('an authorize request with code_challenge_method=plain is rejected', functi
         'code_challenge_method' => 'plain',
     ]));
 
-    $response->assertStatus(400)->assertJson([
-        'error' => 'invalid_request',
-        'hint' => 'Code challenge method must be one of `S256`',
-    ]);
+    // RFC 6749 §4.1.2.1: the redirect_uri is valid, so the error goes back to the client
+    parse_str((string) parse_url((string) $response->headers->get('Location'), PHP_URL_QUERY), $query);
+    expect((string) $response->headers->get('Location'))->toStartWith('https://example.test/callback?')
+        ->and($query['error'] ?? null)->toBe('invalid_request')
+        ->and($query['hint'] ?? null)->toBe('Code challenge method must be one of `S256`');
+});
+
+test('authorize errors after a valid redirect_uri go back to the client with state', function (array $params, string $error): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    $this->actingAs(TestLdap::member($community));
+    $client = resolve(ClientRepository::class)->createAuthorizationCodeGrantClient('Error Client', ['https://example.test/callback']);
+    $client->forceFill(['community_uid' => $uid, 'requires_consent' => false])->save();
+
+    $response = $this->get(route('realm.passport.authorizations.authorize', [
+        'realm' => $uid,
+        'client_id' => $client->id,
+        'redirect_uri' => 'https://example.test/callback',
+        'response_type' => 'code',
+        'scope' => 'openid',
+        'state' => 'st4te',
+        ...$params,
+    ]));
+
+    parse_str((string) parse_url((string) $response->headers->get('Location'), PHP_URL_QUERY), $query);
+    expect((string) $response->headers->get('Location'))->toStartWith('https://example.test/callback?')
+        ->and($query['error'] ?? null)->toBe($error)
+        ->and($query['state'] ?? null)->toBe('st4te');
+})->with([
+    'response_type' => [['response_type' => 'token'], 'unsupported_response_type'],
+    'request object' => [['request' => 'eyJ...'], 'request_not_supported'],
+    'request_uri' => [['request_uri' => 'https://example.test/req'], 'request_uri_not_supported'],
+    'bad code_challenge' => [['code_challenge' => 'short', 'code_challenge_method' => 'S256'], 'invalid_request'],
+]);
+
+test('an authorize error for an unregistered redirect_uri is never redirected', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    $this->actingAs(TestLdap::member($community));
+    $client = resolve(ClientRepository::class)->createAuthorizationCodeGrantClient('Error Client', ['https://example.test/callback']);
+    $client->forceFill(['community_uid' => $uid])->save();
+
+    $response = $this->get(route('realm.passport.authorizations.authorize', [
+        'realm' => $uid,
+        'client_id' => $client->id,
+        'redirect_uri' => 'https://evil.example/callback',
+        'response_type' => 'token',
+    ]));
+
+    expect((string) $response->headers->get('Location'))->not->toContain('evil.example');
 });
 
 test('an authorize request with code_challenge_method=S256 still completes the code flow', function (): void {

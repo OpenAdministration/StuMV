@@ -65,7 +65,8 @@ test('logging out sends a signed back-channel logout notification to a client th
         // App\Services\Oidc\BackChannelLogoutTokenBuilder) - a relying party
         // that requires an exact 'kid' match to select a signing key can't
         // verify this token's signature without it.
-        expect($token->headers()->get('kid'))->toBe(config('openid.token_headers.kid'));
+        expect($token->headers()->get('kid'))->toBe(config('openid.token_headers.kid'))
+            ->and($token->headers()->get('typ'))->toBe('logout+jwt');
 
         $claims = $token->claims();
         expect((string) $claims->get('iss'))->toBe(rtrim(url('/'.$uid), '/'))
@@ -84,7 +85,8 @@ test('logging out sends a signed back-channel logout notification to a client th
         // config('openid.use_microseconds')'s doc comment).
         [, $rawPayload] = explode('.', (string) $request['logout_token']);
         $rawClaims = json_decode(base64_decode(strtr($rawPayload, '-_', '+/')), true);
-        expect($rawClaims['iat'])->toBeInt();
+        expect($rawClaims['iat'])->toBeInt()
+            ->and($rawClaims['exp'])->toBeInt()->toBeGreaterThan($rawClaims['iat']);
 
         return true;
     });

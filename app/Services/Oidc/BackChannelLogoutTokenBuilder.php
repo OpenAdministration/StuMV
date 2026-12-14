@@ -21,12 +21,9 @@ class BackChannelLogoutTokenBuilder
      * so it verifies against the same JWKS StuMV already publishes at
      * {realm}/oauth/jwks.
      *
-     * $sid is the Laravel\Passport\Token::id of the specific token/grant that
-     * ended - the same value App\Services\Oidc\IdTokenResponse put in the
-     * `sid` claim of the id_token that client originally received for this
-     * session (both derive from the access token's identifier, which Passport
-     * persists as the token row's own primary key), so the client can tell
-     * which of a user's sessions this logout_token is for.
+     * $sid is the same value App\Services\Oidc\IdTokenResponse put in the
+     * `sid` claim of this session's id_tokens (the login token's id, kept
+     * across refreshes), so the client can tell which session ended.
      */
     public function build(PassportClient $client, string $userId, string $sid): UnencryptedToken
     {
@@ -51,6 +48,9 @@ class BackChannelLogoutTokenBuilder
         foreach (config('openid.token_headers', []) as $key => $value) {
             $builder = $builder->withHeader($key, $value);
         }
+        // Back-Channel Logout §2.4: explicit type, so it can't pass for an ID token
+        $builder = $builder->withHeader('typ', 'logout+jwt');
+        $issuedAt = new DateTimeImmutable('@'.time());
 
         return $builder
             ->issuedBy(Community::issuerFor($realm))
@@ -61,7 +61,9 @@ class BackChannelLogoutTokenBuilder
             // serializes a fractional-second claim as a JSON float, which
             // some relying-party JWT libraries fail to validate at all (see
             // config('openid.use_microseconds')'s doc comment).
-            ->issuedAt(new DateTimeImmutable('@'.time()))
+            ->issuedAt($issuedAt)
+            // exp is REQUIRED (§2.4); the token is delivered right away
+            ->expiresAt($issuedAt->modify('+2 minutes'))
             ->identifiedBy((string) Str::uuid())
             ->withClaim('sid', $sid)
             ->withClaim('events', [
