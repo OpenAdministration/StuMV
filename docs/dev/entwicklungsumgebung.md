@@ -78,7 +78,7 @@ Ein Superadmin-Konto (`admin` / `admin-not-production`) legt `10-sample.ldif` in
 
 ## Ohne Container für die Anwendung
 
-Du kannst die Anwendung auch direkt auf dem Host starten und nur LDAP und Datenbank aus dem Stack nutzen. Setze dazu in der `.env` die Ports des Stacks (`DB_PORT=13306`, `LDAP_PORT=13389`, `LDAP_TLS_VERIFY=false`) und starte:
+Du kannst die Anwendung auch direkt auf dem Host starten und nur LDAP und Datenbank aus dem Stack nutzen. Setze dazu in der `.env` `APP_ENV=local`, `APP_DEBUG=true` und die Ports des Stacks (`DB_PORT=13306`, `LDAP_PORT=13389`, `LDAP_TLS_VERIFY=false`) und starte:
 
 ```bash
 php artisan serve
