@@ -12,6 +12,10 @@ jobs:
       matrix:
         php: ['8.4', '8.5', '8.6']
         db: [mariadb, pgsql]
+        include:
+          - php: '8.4'
+            db: mariadb
+            coverage: pcov
 
     services:
       # MariaDB for the Eloquent side (RefreshDatabase migrates stumv_testing).
@@ -56,34 +60,15 @@ jobs:
           docker build -t stumv-openldap ./docker/openldap
           docker run -d --name ldap -p 13389:1389 stumv-openldap
 
-      - name: Set up PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: ${{ matrix.php }}
-          extensions: ldap, gd, pdo_mysql, pdo_pgsql, zip, mbstring, intl, bcmath, curl
-          coverage: none
-
       - name: Prepare environment file
         run: cp .env.testing .env
 
-      - name: Get Composer cache directory
-        id: composer-cache
-        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Composer packages
-        uses: actions/cache@v6
+      - name: Set up PHP and Composer
+        uses: ./.github/actions/setup-php
         with:
-          path: ${{ steps.composer-cache.outputs.dir }}
-          key: composer-${{ hashFiles('composer.lock') }}
-          restore-keys: composer-
-
-      - name: Install PHP dependencies
-        # COMPOSER_AUTH carries the credentials for the commercial livewire/flux-pro
-        # package. Add a repository secret named COMPOSER_AUTH containing JSON, e.g.
-        # {"http-basic":{"composer.fluxui.dev":{"username":"<email>","password":"<license-key>"}}}
-        env:
-          COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
-        run: composer install --no-ansi --no-interaction --no-scripts --prefer-dist --no-progress
+          php-version: ${{ matrix.php }}
+          coverage: ${{ matrix.coverage || 'none' }}
+          composer-auth: ${{ secrets.COMPOSER_AUTH }}
 
       - name: Generate Passport encryption keys
         run: php artisan passport:keys
@@ -127,7 +112,23 @@ jobs:
         run: mysql -h 127.0.0.1 -P 13306 -u root -e "GRANT ALL PRIVILEGES ON \`stumv\\_testing%\`.* TO 'stumv'@'%'"
 
       - name: Run tests in parallel
+        if: ${{ !matrix.coverage }}
         run: ./vendor/bin/pest --no-coverage --parallel --exclude-group=ldap-global
+
+      - name: Run tests in parallel, with coverage
+        # the ldap-global group below is left out of the report
+        if: ${{ matrix.coverage }}
+        shell: bash
+        run: |
+          ./vendor/bin/pest --parallel --exclude-group=ldap-global --coverage --coverage-clover=coverage.xml | tee coverage.txt
+          grep -E 'Total:' coverage.txt | sed 's/\x1b\[[0-9;]*m//g' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report
+        if: ${{ matrix.coverage }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: coverage.xml
 
       - name: Run tests that work on every realm
         # these see other processes' fixtures, so they run on their own

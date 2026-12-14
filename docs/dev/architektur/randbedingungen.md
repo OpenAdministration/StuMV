@@ -16,7 +16,7 @@
 
 | Randbedingung | Erläuterung |
 | --- | --- |
-| **Lizenz** | GNU AGPL v3. Wer StuMV verändert als Dienst anbietet, muss den Quellcode bereitstellen (Link im Footer: `SOURCE_CODE_URL`). |
+| **Lizenz** | GNU AGPL v3 oder später (`AGPL-3.0-or-later`). Wer StuMV verändert als Dienst anbietet, muss den Quellcode bereitstellen (Link im Footer: `SOURCE_CODE_URL`). |
 | **Zielgruppe Ehrenamt** | Nutzer:innen wechseln häufig (Amtszeiten von etwa einem Jahr); die Oberfläche muss ohne Schulung verständlich sein. |
 | **Mehrmandantenbetrieb** | Eine Installation betreut viele Studierendenschaften; Betreiber:innen und Studierendenschaften sind verschiedene Organisationen. |
 | **Datenschutz (DSGVO)** | Löschfristen für inaktive Konten und Protokolle müssen einstellbar sein. |
