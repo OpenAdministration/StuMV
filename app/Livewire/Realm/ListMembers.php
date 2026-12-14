@@ -27,6 +27,10 @@ class ListMembers extends Component
     #[Url]
     public string $twoFactor = '';
 
+    /** admin-only: '', 'active' or 'inactive' */
+    #[Url]
+    public string $active = '';
+
     #[Url]
     public string $sortDirection = 'asc';
 
@@ -73,6 +77,11 @@ class ListMembers extends Component
         $this->resetPage();
     }
 
+    public function updatedActive(): void
+    {
+        $this->resetPage();
+    }
+
     public function render(): View
     {
         $community = Community::findOrFailByUid($this->community_name);
@@ -97,15 +106,16 @@ class ListMembers extends Component
                     'isModerator' => $isModerator,
                     'canRemoveMember' => $canRemoveMember,
                     'showTwoFactor' => false,
+                    'showActive' => false,
                     'lastLogins' => [],
                     'photos' => [],
                 ]
             )->title(__('realms.members_title', ['name' => $community->getLongName(), 'uid' => $community->getShortCode()]));
         }
 
-        // photos follow for the shown page only; pwdLastSuccess is operational and only for admins
+        // photos follow for the shown page only; pwdLastSuccess and pwdAccountLockedTime are operational and only for admins
         $query = User::query()->in($community->peopleDn())
-            ->select(['cn', 'uid', 'objectclass', 'entryuuid', ...($isAdmin ? ['pwdLastSuccess'] : [])]);
+            ->select(['cn', 'uid', 'objectclass', 'entryuuid', ...($isAdmin ? ['pwdLastSuccess', 'pwdAccountLockedTime'] : [])]);
         if ($this->search !== '') {
             $query->orFilter(fn ($filter) => $filter->whereContains('cn', $this->search)->whereContains('uid', $this->search));
         }
@@ -122,6 +132,10 @@ class ListMembers extends Component
 
             if (in_array($this->twoFactor, ['enabled', 'disabled'], true)) {
                 $members = $members->filter(fn (User $user): bool => $user->hasTotp() === ($this->twoFactor === 'enabled'));
+            }
+
+            if (in_array($this->active, ['active', 'inactive'], true)) {
+                $members = $members->filter(fn (User $user): bool => $user->isLocked() === ($this->active === 'inactive'));
             }
         }
 
@@ -157,6 +171,7 @@ class ListMembers extends Component
                 'isModerator' => $isModerator,
                 'canRemoveMember' => $canRemoveMember,
                 'showTwoFactor' => $isAdmin,
+                'showActive' => $isAdmin,
                 'lastLogins' => $lastLogins,
                 'photos' => $photos,
             ]

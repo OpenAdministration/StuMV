@@ -29,6 +29,11 @@
                 <flux:select.option value="enabled">{{ __('profile.two_factor.status_enabled') }}</flux:select.option>
                 <flux:select.option value="disabled">{{ __('profile.two_factor.status_disabled') }}</flux:select.option>
             </flux:select>
+            <flux:select variant="listbox" wire:model.live="active" class="sm:w-56" :label="__('realms.active_column')">
+                <flux:select.option value="">{{ __('realms.filter_all') }}</flux:select.option>
+                <flux:select.option value="active">{{ __('realms.status_active') }}</flux:select.option>
+                <flux:select.option value="inactive">{{ __('realms.status_inactive') }}</flux:select.option>
+            </flux:select>
         @endif
         <div class="flex items-center justify-end gap-2">
             @if($layout === 'tiles')
@@ -102,6 +107,9 @@
                     @if($showTwoFactor)
                         <flux:table.column>{{ __('realms.two_factor_column') }}</flux:table.column>
                     @endif
+                    @if($showActive)
+                        <flux:table.column>{{ __('realms.active_column') }}</flux:table.column>
+                    @endif
                     <flux:table.column></flux:table.column>
                 </flux:table.columns>
                 <flux:table.rows>
@@ -139,9 +147,22 @@
                     @if($showTwoFactor)
                         <flux:table.cell>
                             @if($realm_member->hasTotp())
-                                <flux:badge size="sm" color="green" icon="shield-check">{{ __('profile.two_factor.status_enabled') }}</flux:badge>
+                                <flux:icon name="check" class="text-green-600 dark:text-green-500" />
+                                <span class="sr-only">{{ __('profile.two_factor.status_enabled') }}</span>
                             @else
-                                <flux:badge size="sm" color="zinc" icon="shield-off">{{ __('profile.two_factor.status_disabled') }}</flux:badge>
+                                <flux:icon name="x-mark" class="text-red-600 dark:text-red-300" />
+                                <span class="sr-only">{{ __('profile.two_factor.status_disabled') }}</span>
+                            @endif
+                        </flux:table.cell>
+                    @endif
+                    @if($showActive)
+                        <flux:table.cell>
+                            @if($realm_member->isLocked())
+                                <flux:icon name="x-mark" class="text-red-600 dark:text-red-300" />
+                                <span class="sr-only">{{ __('realms.status_inactive') }}</span>
+                            @else
+                                <flux:icon name="check" class="text-green-600 dark:text-green-500" />
+                                <span class="sr-only">{{ __('realms.status_active') }}</span>
                             @endif
                         </flux:table.cell>
                     @endif

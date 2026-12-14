@@ -386,6 +386,45 @@ test('the two-factor filter is ignored for moderators', function (): void {
         ->assertDontSeeHtml('wire:model.live="twoFactor"');
 });
 
+test('a realm admin sees whether members are active and can filter by it', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    realmMember($uid, 'Active Person');
+    $locked = TestLdap::findByUsername(realmMember($uid, 'Locked Person'));
+    $locked->setAttribute('pwdAccountLockedTime', '00000101000000Z');
+    $locked->save();
+    actingAsAdmin($community);
+
+    Livewire::test(ListMembers::class, ['realm' => $community])
+        ->set('layout', 'table')
+        ->call('loadMembers')
+        ->assertSee(__('realms.active_column'))
+        ->assertSee(__('realms.status_inactive'))
+        ->set('active', 'active')
+        ->assertSee('Active Person')
+        ->assertDontSee('Locked Person')
+        ->set('active', 'inactive')
+        ->assertSee('Locked Person')
+        ->assertDontSee('Active Person');
+});
+
+test('the active filter and column are hidden from moderators', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    $locked = TestLdap::findByUsername(realmMember($uid, 'Locked Person'));
+    $locked->setAttribute('pwdAccountLockedTime', '00000101000000Z');
+    $locked->save();
+    actingAsModerator($community);
+
+    Livewire::test(ListMembers::class, ['realm' => $community])
+        ->set('layout', 'table')
+        ->set('active', 'active')
+        ->call('loadMembers')
+        ->assertSee('Locked Person')
+        ->assertDontSee(__('realms.status_inactive'))
+        ->assertDontSeeHtml('wire:model.live="active"');
+});
+
 test('the search ignores case and finds usernames too', function (): void {
     $community = newCommunity();
     $uid = $community->getShortCode();

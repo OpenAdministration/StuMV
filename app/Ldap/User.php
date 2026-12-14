@@ -127,6 +127,12 @@ class User extends \LdapRecord\Models\OpenLDAP\User
      * Whether OpenLDAP's otp overlay demands a TOTP code appended to this
      * account's password on every bind.
      */
+    /** pwdAccountLockedTime is operational, so it has to be selected explicitly. */
+    public function isLocked(): bool
+    {
+        return $this->hasAttribute('pwdAccountLockedTime');
+    }
+
     public function hasTotp(): bool
     {
         return in_array('oathtotpuser', array_map(strtolower(...), (array) $this->getAttribute('objectClass')), true);
