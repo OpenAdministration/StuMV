@@ -59,6 +59,8 @@ return [
     'breadcrumb' => 'Profil',
     'change_password_title' => 'Passwort ändern',
     'password_confirm_label' => 'Passwort wiederholen',
+    'current_password' => 'Aktuelles Passwort',
+    'current_password_unknown' => 'Kennst du es nicht, z. B. weil du dich über einen Identity Provider registriert hast? Melde dich ab und nutze „Passwort vergessen“.',
     'emails_add' => 'Weitere Adresse hinzufügen',
     'emails_remove' => 'Adresse entfernen',
     'emails_unverified' => 'Unbestätigt',

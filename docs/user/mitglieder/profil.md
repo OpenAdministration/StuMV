@@ -41,7 +41,7 @@ Zeigt alle Rollen, die du innehast oder innehattest – siehe [Mitgliedschaften 
 
 ### Passwort ändern
 
-Über **Passwort ändern** gibst du dein neues Passwort zweimal ein. Es gelten dieselben [Anforderungen](./registrierung-und-anmeldung#anforderungen-an-das-passwort) wie bei der Registrierung.
+Über **Passwort ändern** gibst du zuerst dein aktuelles Passwort ein, mit eingerichteter Zwei-Faktor-Authentifizierung auch den Einmalcode, und dann zweimal das neue. Es gelten dieselben [Anforderungen](./registrierung-und-anmeldung#anforderungen-an-das-passwort) wie bei der Registrierung. Kennst du dein aktuelles Passwort nicht, etwa weil du dich über einen Identity Provider registriert hast, melde dich ab und nutze **Passwort vergessen**.
 
 ### Zwei-Faktor-Authentifizierung
 

@@ -13,6 +13,7 @@ use App\Support\Auth\EndsUserSessions;
 use App\Support\Auth\LdapPassword;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -35,6 +36,10 @@ class Account extends Component
 
     public string $password_confirmation = '';
 
+    public string $current_password = '';
+
+    public string $current_code = '';
+
     public function mount(Community $realm, string $username): void
     {
         $this->authorize('manageProfile', [User::class, $realm, $username]);
@@ -55,6 +60,8 @@ class Account extends Component
             'canToggleActive' => DbUser::current()->can('admin', $this->community()),
             'inactiveCleanup' => config('accounts.inactive_after_days') !== null,
             'canDelete' => $this->canDelete(),
+            'confirmsCurrentPassword' => $this->isOwnAccount(),
+            'confirmsCurrentCode' => $this->isOwnAccount() && $user->hasTotp(),
             'community' => $this->community(),
         ])->title(__('profile.account'));
     }
@@ -107,6 +114,9 @@ class Account extends Component
         $this->validate(['password' => ['required', Password::default(), 'confirmed']]);
 
         $user = $this->findUserWithLockStatus();
+        if ($this->isOwnAccount() && ! $this->currentPasswordConfirmed($user)) {
+            return;
+        }
         $user->setAttribute('userPassword', LdapPassword::hash($this->password));
         $user->save();
         $user->recordAction('profile.password_changed', $this->realm_uid);
@@ -116,7 +126,7 @@ class Account extends Component
             resolve(EndsUserSessions::class)->end($account, keepCurrent: $this->isOwnAccount());
         }
 
-        $this->reset('password', 'password_confirmation');
+        $this->reset('password', 'password_confirmation', 'current_password', 'current_code');
         Flux::modal('change-password')->close();
         Flux::toast(variant: 'success', text: __('profile.password_changed'));
     }
@@ -143,6 +153,28 @@ class Account extends Component
         Flux::toast(variant: 'success', text: __('profile.delete_account_success'));
 
         $this->redirect(route('realms.members', ['realm' => $this->realm_uid]), navigate: true);
+    }
+
+    // A taken-over session alone must not be enough to lock the owner out; the otp overlay expects password and code together
+    private function currentPasswordConfirmed(User $user): bool
+    {
+        $throttleKey = 'password-change:'.$this->realm_uid.'|'.$this->currentUsername;
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $this->addError('current_password', __('profile.two_factor.throttle', ['seconds' => RateLimiter::availableIn($throttleKey)]));
+
+            return false;
+        }
+
+        if (! $user->checkPassword($this->current_password.($user->hasTotp() ? $this->current_code : ''))) {
+            RateLimiter::hit($throttleKey);
+            $this->addError('current_password', __($user->hasTotp() ? 'auth.two_factor_failed' : 'auth.password'));
+
+            return false;
+        }
+
+        RateLimiter::clear($throttleKey);
+
+        return true;
     }
 
     private function canDelete(): bool

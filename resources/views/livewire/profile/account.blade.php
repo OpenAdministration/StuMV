@@ -46,6 +46,17 @@
         <flux:modal name="change-password" class="md:w-lg">
             <div class="space-y-6">
                 <flux:heading size="lg" class="modal-header">{{ __('profile.change_password_title') }}</flux:heading>
+                @if($confirmsCurrentPassword)
+                    <flux:field>
+                        <flux:label>{{ __('profile.current_password') }}</flux:label>
+                        <flux:description>{{ __('profile.current_password_unknown') }}</flux:description>
+                        <flux:input type="password" wire:model="current_password" autocomplete="current-password" />
+                        <flux:error name="current_password" />
+                    </flux:field>
+                    @if($confirmsCurrentCode)
+                        <flux:otp wire:model="current_code" length="6" autocomplete="one-time-code" :label="__('auth.two_factor_code')" />
+                    @endif
+                @endif
                 <flux:field>
                     <flux:label>{{ __('common.password') }}</flux:label>
                     <flux:description>{{ __('user.help.password') }}</flux:description>

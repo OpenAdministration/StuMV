@@ -4,6 +4,8 @@ use App\Livewire\Profile\Account;
 use App\Models\ActivityLog;
 use App\Models\User;
 use App\Providers\RouteServiceProvider;
+use App\Support\Auth\LdapPassword;
+use App\Support\Auth\Totp;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -16,12 +18,23 @@ function seedSessionFor(User $user, string $id): void
     DB::table('sessions')->insert(['id' => $id, 'user_id' => $user->id, 'payload' => '', 'last_activity' => now()->timestamp]);
 }
 
+/** Test accounts get a random password; changing one's own needs the current one. */
+function givePassword(User $user): string
+{
+    $password = 'Zcur1!'.bin2hex(random_bytes(6));
+    TestLdap::findByUsername($user->username)->fill(['userPassword' => LdapPassword::hash($password)])->save();
+
+    return $password;
+}
+
 test('a user can change their own password and log in with it', function (): void {
     $community = newCommunity();
     $user = actingAsMember($community);
+    $currentPassword = givePassword($user);
     $newPassword = 'Znew1!'.bin2hex(random_bytes(6));
 
     Livewire::test(Account::class, ['realm' => $community, 'username' => $user->username])
+        ->set('current_password', $currentPassword)
         ->set('password', $newPassword)
         ->set('password_confirmation', $newPassword)
         ->call('changePassword')
@@ -107,12 +120,14 @@ test('the new password must meet the policy and be confirmed', function (): void
 test('changing the own password ends the other sessions, but keeps the current one', function (): void {
     $community = newCommunity();
     $user = actingAsMember($community);
+    $currentPassword = givePassword($user);
     seedSessionFor($user, session()->getId());
     seedSessionFor($user, 'other-'.bin2hex(random_bytes(8)));
     $rememberToken = $user->fresh()->remember_token;
     $newPassword = 'Znew1!'.bin2hex(random_bytes(6));
 
     Livewire::test(Account::class, ['realm' => $community, 'username' => $user->username])
+        ->set('current_password', $currentPassword)
         ->set('password', $newPassword)
         ->set('password_confirmation', $newPassword)
         ->call('changePassword')
@@ -138,4 +153,41 @@ test('an admin changing someone\'s password ends all of that person\'s sessions'
 
     expect(DB::table('sessions')->where('user_id', $target->id)->exists())->toBeFalse()
         ->and(DB::table('sessions')->where('user_id', $admin->id)->exists())->toBeTrue();
+});
+
+test('changing the own password requires the current one', function (): void {
+    $community = newCommunity();
+    $user = actingAsMember($community);
+    $currentPassword = givePassword($user);
+    $newPassword = 'Znew1!'.bin2hex(random_bytes(6));
+
+    Livewire::test(Account::class, ['realm' => $community, 'username' => $user->username])
+        ->set('current_password', 'wrong')
+        ->set('password', $newPassword)
+        ->set('password_confirmation', $newPassword)
+        ->call('changePassword')
+        ->assertHasErrors('current_password');
+
+    expect(TestLdap::findByUsername($user->username)->checkPassword($currentPassword))->toBeTrue()
+        ->and(ActivityLog::count())->toBe(0);
+});
+
+test('with two-factor authentication the current password needs the code too', function (): void {
+    $community = newCommunity();
+    $user = actingAsMember($community);
+    $currentPassword = givePassword($user);
+    $secret = Totp::generateSecret();
+    TestLdap::findByUsername($user->username)->enableTotp($secret);
+    $newPassword = 'Znew1!'.bin2hex(random_bytes(6));
+
+    $component = Livewire::test(Account::class, ['realm' => $community, 'username' => $user->username])
+        ->set('current_password', $currentPassword)
+        ->set('password', $newPassword)
+        ->set('password_confirmation', $newPassword)
+        ->call('changePassword')
+        ->assertHasErrors('current_password');
+
+    $component->set('current_code', Totp::code($secret))
+        ->call('changePassword')
+        ->assertHasNoErrors();
 });

@@ -59,6 +59,8 @@ return [
     'breadcrumb' => 'Profile',
     'change_password_title' => 'Change Password',
     'password_confirm_label' => 'Password confirm',
+    'current_password' => 'Current password',
+    'current_password_unknown' => 'Don\'t know it, e.g. because you signed up via an identity provider? Log out and use “Forgot password”.',
     'emails_add' => 'Add another address',
     'emails_remove' => 'Remove address',
     'emails_unverified' => 'Unconfirmed',
