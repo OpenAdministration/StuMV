@@ -268,3 +268,17 @@ test('a crop box reaching beyond the picture is cut to the picture', function ()
     $file = ProfilePicture::where('user', $user->username)->where('realm', $community->getShortCode())->value('file_id');
     expect(getimagesizefromstring(Storage::disk('public')->get("avatars/$file.webp")))->toMatchArray([0 => 400, 1 => 400]);
 });
+
+test('an uploaded svg gets no preview url, a raster image does', function (string $name, string $content, bool $preview): void {
+    $community = newCommunity();
+    $user = actingAsMember($community);
+
+    $html = Livewire::test(Picture::class, ['realm' => $community, 'username' => $user->username])
+        ->set('upload', UploadedFile::fake()->createWithContent($name, $content))
+        ->html();
+
+    expect(str_contains($html, 'preview-file'))->toBe($preview);
+})->with([
+    'svg' => ['x.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>', false],
+    'png' => ['x.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='), true],
+]);
