@@ -123,6 +123,8 @@ class NewCommittee extends Component
     {
 
         $this->validate();
+        // parent_dn is client state; only an existing committee of this realm may be the parent
+        abort_unless($this->parent_dn === '' || Committee::findInRealm($this->realm_uid, $this->parent_dn), 404);
 
         $dn = Committee::dnFrom($this->realm_uid, $this->ou, parentDn: $this->parent_dn);
         $c = new Committee([

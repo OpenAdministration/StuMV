@@ -28,6 +28,38 @@ test('a moderator can create a committee with its default roles', function (): v
         ->and($committee->roles()->where('cn', 'leitung')->exists())->toBeTrue();
 });
 
+test('a committee can be created below a committee of the same realm', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    $parent = TestLdap::makeCommittee($community);
+    actingAsModerator($community);
+
+    Livewire::test(NewCommittee::class, ['realm' => $community])
+        ->set('ou', 'sub')
+        ->set('description', 'Unterausschuss')
+        ->set('parent_dn', $parent->getDn())
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(Committee::findByName($uid, 'sub')?->getDn())->toEndWith(','.$parent->getDn());
+});
+
+test('a committee cannot be created below a committee of another realm', function (): void {
+    $community = newCommunity();
+    $otherCommunity = newCommunity();
+    $foreignParent = TestLdap::makeCommittee($otherCommunity);
+    actingAsModerator($community);
+
+    Livewire::test(NewCommittee::class, ['realm' => $community])
+        ->set('ou', 'smuggled')
+        ->set('description', 'Smuggled')
+        ->set('parent_dn', $foreignParent->getDn())
+        ->call('save')
+        ->assertNotFound();
+
+    expect(Committee::findByName($otherCommunity->getShortCode(), 'smuggled'))->toBeNull();
+});
+
 test('committee short names are validated', function (): void {
     $community = newCommunity();
     actingAsModerator($community);
