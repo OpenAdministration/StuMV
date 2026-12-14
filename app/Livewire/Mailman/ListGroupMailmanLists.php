@@ -7,6 +7,7 @@ use App\Ldap\Group;
 use App\Models\GroupMailmanList;
 use App\Models\GroupMailmanListGroup;
 use App\Models\MailmanDomainRealm;
+use App\Support\Like;
 use App\Support\Mailman\MailmanListSyncStatus;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
@@ -113,8 +114,8 @@ class ListGroupMailmanLists extends Component
         return GroupMailmanList::where('realm', $this->uid)
             ->with('groups')
             ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query
-                ->whereLike('mailman_list_id', "%{$search}%")
-                ->orWhereHas('groups', fn ($groups) => $groups->whereLike('group_dn', "cn=%{$search}%,ou=Groups,%"))))
+                ->whereLike('mailman_list_id', Like::contains($search))
+                ->orWhereHas('groups', fn ($groups) => $groups->whereLike('group_dn', 'cn=%'.Like::escape($search).'%,ou=Groups,%'))))
             ->when(
                 $this->sortField === 'group',
                 fn ($query) => $query->orderBy(GroupMailmanListGroup::select('group_dn')

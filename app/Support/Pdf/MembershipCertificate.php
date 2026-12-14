@@ -8,6 +8,7 @@ use App\Ldap\Community;
 use App\Ldap\Role;
 use App\Ldap\User;
 use App\Models\RoleMembership;
+use App\Support\Like;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -27,7 +28,7 @@ class MembershipCertificate
         // in addition to username, since the same username can now
         // independently exist in more than one realm.
         $query = RoleMembership::where('username', $username)
-            ->where('committee_dn', 'like', '%'.Committee::dnRootResolved($realmUid));
+            ->where('committee_dn', 'like', Like::endsWith(Committee::dnRootResolved($realmUid)));
         if ($onlyActive) {
             $query->whereNull('until');
         }

@@ -4,6 +4,7 @@ namespace App\Livewire\Settings\Api;
 
 use App\Ldap\Community;
 use App\Models\PassportClient;
+use App\Support\Like;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -75,7 +76,7 @@ class ListApiClients extends Component
     public function render(): View
     {
         $clients = $this->scopeToRealmApiClients()
-            ->when($this->search !== '', fn ($query) => $query->whereLike('name', '%'.$this->search.'%'))
+            ->when($this->search !== '', fn ($query) => $query->whereLike('name', Like::contains($this->search)))
             ->orderBy($this->sortField, $this->sortDirection === 'desc' ? 'desc' : 'asc')
             ->paginate(10);
 

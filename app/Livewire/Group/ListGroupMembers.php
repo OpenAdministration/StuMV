@@ -8,6 +8,7 @@ use App\Ldap\Group;
 use App\Ldap\User;
 use App\Models\GroupMembership;
 use App\Models\RoleMembership;
+use App\Support\Like;
 use Illuminate\Contracts\View\View;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Livewire\Attributes\Locked;
@@ -65,7 +66,7 @@ class ListGroupMembers extends Component
         $groupRoles = GroupMembership::query()->where('group_dn', $group->getDn())->get();
         $desiredMemberships = $groupRoles->isEmpty()
             ? collect()
-            : RoleMembership::active(today())->where('committee_dn', 'like', '%'.Committee::dnRootResolved($this->realm_uid))->get()
+            : RoleMembership::active(today())->where('committee_dn', 'like', Like::endsWith(Committee::dnRootResolved($this->realm_uid)))->get()
                 ->filter(fn (RoleMembership $m): bool => $groupRoles->contains(
                     fn (GroupMembership $groupRole): bool => $groupRole->coversRole((string) $m->committee_dn, (string) $m->role_cn)
                 ));

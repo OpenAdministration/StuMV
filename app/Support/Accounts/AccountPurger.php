@@ -14,6 +14,7 @@ use App\Models\RoleMembership;
 use App\Models\TermsAcceptance;
 use App\Models\User;
 use App\Models\UserAdditionalEmail;
+use App\Support\Like;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Passport\AuthCode;
@@ -34,7 +35,7 @@ class AccountPurger
         DB::transaction(function () use ($realm, $username, $email): void {
             // username columns have no realm of their own, committee_dn scopes them
             RoleMembership::where('username', $username)
-                ->where('committee_dn', 'like', '%'.Committee::dnRootResolved($realm))
+                ->where('committee_dn', 'like', Like::endsWith(Committee::dnRootResolved($realm)))
                 ->delete();
             UserAdditionalEmail::where('username', $username)->where('realm', $realm)->delete();
             AccountDeletionMark::where('username', $username)->where('realm', $realm)->delete();

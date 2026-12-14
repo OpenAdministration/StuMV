@@ -28,7 +28,7 @@ class RealmDataPurger
     {
         DB::transaction(function () use ($uid): void {
             // group_dn encodes the realm, there is no realm column
-            GroupMembership::where('group_dn', 'like', '%,'.Group::dnRoot($uid))->delete();
+            GroupMembership::where('group_dn', 'like', Like::endsWith(','.Group::dnRoot($uid)))->delete();
 
             // with a retention period the entries expire on their own
             if (config('activity_log.retention_days') === null) {
