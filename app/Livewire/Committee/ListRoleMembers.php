@@ -5,6 +5,7 @@ namespace App\Livewire\Committee;
 use App\Ldap\Committee;
 use App\Ldap\Community;
 use App\Ldap\User;
+use App\Livewire\Concerns\SortsColumns;
 use App\Models\RoleMembership;
 use App\Support\Sync\RoleMembershipLdapSync;
 use Flux\Flux;
@@ -18,6 +19,7 @@ use Livewire\WithPagination;
 
 class ListRoleMembers extends Component
 {
+    use SortsColumns;
     use WithPagination;
 
     #[Url]
@@ -66,15 +68,9 @@ class ListRoleMembers extends Component
         $this->ready = true;
     }
 
-    public function sortBy(string $field): void
+    protected function sortableColumns(): array
     {
-        if ($this->sortField === $field) {
-            // toggle direction
-            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
-        } else {
-            $this->sortDirection = 'asc';
-            $this->sortField = $field;
-        }
+        return ['name', 'decided', 'from', 'until'];
     }
 
     public function updatedSearch(): void
@@ -138,9 +134,9 @@ class ListRoleMembers extends Component
             $members = $members->filter(fn ($member): bool => str_contains(mb_strtolower((string) $displayName($member)), $search))->values();
         }
 
-        $sorted = (match ($this->sortField) {
-            'name' => $members->sortBy(fn ($member): string => mb_strtolower((string) $displayName($member)), SORT_NATURAL, $this->sortDirection === 'desc'),
-            default => $members->sortBy($this->sortField, SORT_REGULAR, $this->sortDirection === 'desc'),
+        $sorted = (match ($this->sortColumn()) {
+            'name' => $members->sortBy(fn ($member): string => mb_strtolower((string) $displayName($member)), SORT_NATURAL, $this->sortDescending()),
+            default => $members->sortBy($this->sortColumn(), SORT_REGULAR, $this->sortDescending()),
         })->values();
 
         // 12 fills the tile grid at every column count

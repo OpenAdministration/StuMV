@@ -4,6 +4,7 @@ namespace App\Livewire\Realm;
 
 use App\Ldap\Community;
 use App\Ldap\User;
+use App\Livewire\Concerns\SortsColumns;
 use App\Support\Accounts\AccountPurger;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
@@ -15,6 +16,7 @@ use Livewire\WithPagination;
 
 class ListMembers extends Component
 {
+    use SortsColumns;
     use WithPagination;
 
     #[Url]
@@ -56,15 +58,9 @@ class ListMembers extends Component
         $this->ready = true;
     }
 
-    public function sortBy(string $field): void
+    protected function sortableColumns(): array
     {
-        if ($this->sortField === $field) {
-            // toggle direction
-            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
-        } else {
-            $this->sortDirection = 'asc';
-            $this->sortField = $field;
-        }
+        return ['cn', 'uid', 'last_login'];
     }
 
     public function updatedSearch(): void
@@ -95,7 +91,7 @@ class ListMembers extends Component
         $canRemoveMember = \App\Models\User::current()->can('remove_member', $community);
 
         // Username and last login are admin-only columns, so are their sort orders.
-        $sortField = in_array($this->sortField, $isAdmin ? ['cn', 'uid', 'last_login'] : ['cn'], true) ? $this->sortField : 'cn';
+        $sortField = $isAdmin ? $this->sortColumn() : 'cn';
 
         if (! $this->ready) {
             return view(
@@ -140,8 +136,8 @@ class ListMembers extends Component
         }
 
         $sorted = ($sortField === 'last_login'
-            ? $members->sortBy(fn ($user): int => $lastLogins[(string) $user->getFirstAttribute('uid')]?->getTimestamp() ?? 0, SORT_NUMERIC, $this->sortDirection === 'desc')
-            : $members->sortBy(fn ($user): string => mb_strtolower((string) $user->getFirstAttribute($sortField)), SORT_NATURAL, $this->sortDirection === 'desc')
+            ? $members->sortBy(fn ($user): int => $lastLogins[(string) $user->getFirstAttribute('uid')]?->getTimestamp() ?? 0, SORT_NUMERIC, $this->sortDescending())
+            : $members->sortBy(fn ($user): string => mb_strtolower((string) $user->getFirstAttribute($sortField)), SORT_NATURAL, $this->sortDescending())
         )->values();
 
         // 12 fills the tile grid at every column count

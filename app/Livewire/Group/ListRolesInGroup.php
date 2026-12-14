@@ -7,6 +7,7 @@ use App\Ldap\Community;
 use App\Ldap\Dn;
 use App\Ldap\Group;
 use App\Ldap\Role;
+use App\Livewire\Concerns\SortsColumns;
 use App\Models\GroupMembership;
 use App\Support\ActivityLogger;
 use Flux\Flux;
@@ -19,6 +20,7 @@ use Livewire\WithPagination;
 
 class ListRolesInGroup extends Component
 {
+    use SortsColumns;
     use WithPagination;
 
     #[Url]
@@ -58,15 +60,9 @@ class ListRolesInGroup extends Component
         $this->ready = true;
     }
 
-    public function sortBy(string $field): void
+    protected function sortableColumns(): array
     {
-        if ($this->sortField === $field) {
-            // toggle direction
-            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
-        } else {
-            $this->sortDirection = 'asc';
-            $this->sortField = $field;
-        }
+        return ['committee', 'role'];
     }
 
     public function updatedSearch(): void
@@ -131,8 +127,8 @@ class ListRolesInGroup extends Component
         // the other column breaks ties, always ascending
         $committeeName = fn (array $row): string => mb_strtolower((string) $row['committee']?->getFirstAttribute('description'));
         $roleName = fn (array $row): string => mb_strtolower((string) $row['roleName']);
-        [$primary, $secondary] = $this->sortField === 'role' ? [$roleName, $committeeName] : [$committeeName, $roleName];
-        $direction = $this->sortDirection === 'desc' ? -1 : 1;
+        [$primary, $secondary] = $this->sortColumn() === 'role' ? [$roleName, $committeeName] : [$committeeName, $roleName];
+        $direction = $this->sortDescending() ? -1 : 1;
 
         $rows = $rows->sort(fn (array $a, array $b): int => $direction * strnatcmp($primary($a), $primary($b))
             ?: strnatcmp($secondary($a), $secondary($b)))->values();

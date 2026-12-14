@@ -5,6 +5,7 @@ namespace App\Livewire\Mailman;
 use App\Ldap\Community;
 use App\Ldap\Group;
 use App\Ldap\User as LdapUser;
+use App\Livewire\Concerns\SortsColumns;
 use App\Models\GroupMailmanList;
 use App\Support\Mailman\MailmanClient;
 use App\Support\Mailman\MailmanDesiredMembers;
@@ -21,6 +22,7 @@ use Throwable;
 
 class ListMailmanListMembers extends Component
 {
+    use SortsColumns;
     use WithPagination;
 
     #[Url]
@@ -48,14 +50,9 @@ class ListMailmanListMembers extends Component
         $this->mailmanListId = $listId;
     }
 
-    public function sortBy(string $field): void
+    protected function sortableColumns(): array
     {
-        if ($this->sortField === $field) {
-            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
-        } else {
-            $this->sortDirection = 'asc';
-            $this->sortField = $field;
-        }
+        return ['display_name'];
     }
 
     public function updatedSearch(): void
@@ -185,7 +182,7 @@ class ListMailmanListMembers extends Component
         }
 
         $sorted = $rows
-            ->sortBy(fn (array $row): string => mb_strtolower((string) $row[$this->sortField]), SORT_NATURAL, $this->sortDirection === 'desc')
+            ->sortBy(fn (array $row): string => mb_strtolower((string) $row[$this->sortColumn()]), SORT_NATURAL, $this->sortDescending())
             ->values();
 
         $perPage = 10;

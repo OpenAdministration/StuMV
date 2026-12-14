@@ -4,6 +4,7 @@ namespace App\Livewire\Settings\Domain;
 
 use App\Ldap\Community;
 use App\Ldap\Domain;
+use App\Livewire\Concerns\SortsColumns;
 use App\Support\ActivityLogger;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
@@ -16,6 +17,7 @@ use Livewire\WithPagination;
 
 class ListDomains extends Component
 {
+    use SortsColumns;
     use WithPagination;
 
     #[Url]
@@ -43,15 +45,9 @@ class ListDomains extends Component
         return Community::findOrFailByUid($this->uid);
     }
 
-    public function sortBy(string $field): void
+    protected function sortableColumns(): array
     {
-        if ($this->sortField === $field) {
-            // toggle direction
-            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
-        } else {
-            $this->sortDirection = 'asc';
-            $this->sortField = $field;
-        }
+        return ['dc'];
     }
 
     public function updatedSearch(): void
@@ -64,7 +60,7 @@ class ListDomains extends Component
         $sorted = Domain::fromCommunity($this->uid)
             ->searchFor('dc', $this->search)
             ->get()
-            ->sortBy(fn ($domain): string => mb_strtolower((string) $domain->getFirstAttribute($this->sortField)), SORT_NATURAL, $this->sortDirection === 'desc')
+            ->sortBy(fn ($domain): string => mb_strtolower((string) $domain->getFirstAttribute($this->sortColumn())), SORT_NATURAL, $this->sortDescending())
             ->values();
 
         $perPage = 10;

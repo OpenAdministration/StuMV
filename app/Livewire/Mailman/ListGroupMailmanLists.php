@@ -4,6 +4,7 @@ namespace App\Livewire\Mailman;
 
 use App\Ldap\Community;
 use App\Ldap\Group;
+use App\Livewire\Concerns\SortsColumns;
 use App\Models\GroupMailmanList;
 use App\Models\GroupMailmanListGroup;
 use App\Models\MailmanDomainRealm;
@@ -22,6 +23,7 @@ use Throwable;
 
 class ListGroupMailmanLists extends Component
 {
+    use SortsColumns;
     use WithPagination;
 
     #[Url]
@@ -49,14 +51,9 @@ class ListGroupMailmanLists extends Component
         $this->uid = $realm->getShortCode();
     }
 
-    public function sortBy(string $field): void
+    protected function sortableColumns(): array
     {
-        if ($this->sortField === $field) {
-            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
-        } else {
-            $this->sortDirection = 'asc';
-            $this->sortField = $field;
-        }
+        return ['mailman_list_id', 'group'];
     }
 
     public function updatedSearch(): void
@@ -108,7 +105,7 @@ class ListGroupMailmanLists extends Component
     private function currentPage(): LengthAwarePaginator
     {
         $search = trim($this->search);
-        $direction = $this->sortDirection === 'desc' ? 'desc' : 'asc';
+        $direction = $this->sortOrder();
 
         // group_dn starts with "cn=<short name>,", so it sorts and searches by the group's short name.
         return GroupMailmanList::where('realm', $this->uid)
@@ -117,7 +114,7 @@ class ListGroupMailmanLists extends Component
                 ->whereLike('mailman_list_id', Like::contains($search))
                 ->orWhereHas('groups', fn ($groups) => $groups->whereLike('group_dn', 'cn=%'.Like::escape($search).'%,ou=Groups,%'))))
             ->when(
-                $this->sortField === 'group',
+                $this->sortColumn() === 'group',
                 fn ($query) => $query->orderBy(GroupMailmanListGroup::select('group_dn')
                     ->whereColumn('group_mailman_list_id', 'group_mailman_lists.id')
                     ->where('role', 'member')

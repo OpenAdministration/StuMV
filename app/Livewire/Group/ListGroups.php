@@ -4,6 +4,7 @@ namespace App\Livewire\Group;
 
 use App\Ldap\Community;
 use App\Ldap\Group;
+use App\Livewire\Concerns\SortsColumns;
 use App\Models\GroupMailmanListGroup;
 use App\Models\GroupMembership;
 use App\Support\ActivityLogger;
@@ -17,6 +18,7 @@ use Livewire\WithPagination;
 
 class ListGroups extends Component
 {
+    use SortsColumns;
     use WithPagination;
 
     #[Url]
@@ -37,15 +39,9 @@ class ListGroups extends Component
 
     public string $deleteConfirmText = '';
 
-    public function sortBy(string $field): void
+    protected function sortableColumns(): array
     {
-        if ($this->sortField === $field) {
-            // toggle direction
-            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
-        } else {
-            $this->sortDirection = 'asc';
-            $this->sortField = $field;
-        }
+        return ['cn', 'description'];
     }
 
     public function updatedSearch(): void
@@ -67,7 +63,7 @@ class ListGroups extends Component
                 ->orWhereContains('description', $search);
         }
         $sorted = $groupsQuery->get()
-            ->sortBy(fn ($group): string => mb_strtolower((string) $group->getFirstAttribute($this->sortField)), SORT_NATURAL, $this->sortDirection === 'desc')
+            ->sortBy(fn ($group): string => mb_strtolower((string) $group->getFirstAttribute($this->sortColumn())), SORT_NATURAL, $this->sortDescending())
             ->values();
 
         // LdapRecord collections aren't Eloquent builders, so pagination is

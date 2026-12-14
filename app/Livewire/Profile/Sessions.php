@@ -4,6 +4,7 @@ namespace App\Livewire\Profile;
 
 use App\Ldap\Community;
 use App\Ldap\User;
+use App\Livewire\Concerns\SortsColumns;
 use App\Models\User as EloquentUser;
 use App\Support\Auth\UserAgentParser;
 use Flux\Flux;
@@ -16,6 +17,8 @@ use Livewire\Component;
 
 class Sessions extends Component
 {
+    use SortsColumns;
+
     #[Locked]
     public string $realm_uid;
 
@@ -35,14 +38,9 @@ class Sessions extends Component
         $this->currentUsername = $username;
     }
 
-    public function sortBy(string $field): void
+    protected function sortableColumns(): array
     {
-        if ($this->sortField === $field) {
-            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
-        } else {
-            $this->sortDirection = 'asc';
-            $this->sortField = $field;
-        }
+        return ['last_activity', 'device', 'ip_address'];
     }
 
     private function eloquentUser(): EloquentUser
@@ -70,11 +68,11 @@ class Sessions extends Component
         // (UserAgentParser), but sorted by the raw user_agent column it's
         // derived from - same grouping in practice, without needing to sort
         // the collection in PHP after the map() below.
-        $sortColumn = $this->sortField === 'device' ? 'user_agent' : $this->sortField;
+        $sortColumn = $this->sortColumn() === 'device' ? 'user_agent' : $this->sortColumn();
 
         $sessions = DB::table('sessions')
             ->where('user_id', $this->eloquentUser()->id)
-            ->orderBy($sortColumn, $this->sortDirection)
+            ->orderBy($sortColumn, $this->sortOrder())
             ->get()
             ->map(function ($session) {
                 $session->device_description = UserAgentParser::describe($session->user_agent) ?? '—';

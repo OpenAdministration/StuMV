@@ -4,6 +4,7 @@ namespace App\Livewire\Realm;
 
 use App\Ldap\Community;
 use App\Ldap\User;
+use App\Livewire\Concerns\SortsColumns;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -16,6 +17,7 @@ use Livewire\WithPagination;
 
 class ListAdmins extends Component
 {
+    use SortsColumns;
     use WithPagination;
 
     #[Url]
@@ -49,15 +51,9 @@ class ListAdmins extends Component
         $this->ready = true;
     }
 
-    public function sortBy(string $field): void
+    protected function sortableColumns(): array
     {
-        if ($this->sortField === $field) {
-            // toggle direction
-            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
-        } else {
-            $this->sortDirection = 'asc';
-            $this->sortField = $field;
-        }
+        return ['cn'];
     }
 
     public function updatedSearch(): void
@@ -165,7 +161,7 @@ class ListAdmins extends Component
     protected function sortUsers(Collection $users): Collection
     {
         return $users
-            ->sortBy(fn ($user): string => mb_strtolower((string) $user->getFirstAttribute($this->sortField)), SORT_NATURAL, $this->sortDirection === 'desc')
+            ->sortBy(fn ($user): string => mb_strtolower((string) $user->getFirstAttribute($this->sortColumn())), SORT_NATURAL, $this->sortDescending())
             ->values();
     }
 }

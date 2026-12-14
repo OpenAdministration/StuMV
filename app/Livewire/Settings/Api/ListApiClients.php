@@ -3,6 +3,7 @@
 namespace App\Livewire\Settings\Api;
 
 use App\Ldap\Community;
+use App\Livewire\Concerns\SortsColumns;
 use App\Models\PassportClient;
 use App\Support\Like;
 use Flux\Flux;
@@ -15,6 +16,7 @@ use Livewire\WithPagination;
 
 class ListApiClients extends Component
 {
+    use SortsColumns;
     use WithPagination;
 
     #[Url]
@@ -44,15 +46,9 @@ class ListApiClients extends Component
         $this->uid = $realm->getFirstAttribute('ou');
     }
 
-    public function sortBy(string $field): void
+    protected function sortableColumns(): array
     {
-        if ($this->sortField === $field) {
-            // toggle direction
-            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
-        } else {
-            $this->sortDirection = 'asc';
-            $this->sortField = $field;
-        }
+        return ['name', 'revoked'];
     }
 
     public function updatedSearch(): void
@@ -77,7 +73,7 @@ class ListApiClients extends Component
     {
         $clients = $this->scopeToRealmApiClients()
             ->when($this->search !== '', fn ($query) => $query->whereLike('name', Like::contains($this->search)))
-            ->orderBy($this->sortField, $this->sortDirection === 'desc' ? 'desc' : 'asc')
+            ->orderBy($this->sortColumn(), $this->sortOrder())
             ->paginate(10);
 
         return view('livewire.settings.api.list-api-clients', ['clients' => $clients])

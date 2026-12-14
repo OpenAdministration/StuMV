@@ -3,6 +3,7 @@
 namespace App\Livewire\Settings\IdentityProvider;
 
 use App\Ldap\Community;
+use App\Livewire\Concerns\SortsColumns;
 use App\Models\RealmIdentityProvider;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
@@ -13,6 +14,7 @@ use Livewire\WithPagination;
 
 class ListIdentityProviders extends Component
 {
+    use SortsColumns;
     use WithPagination;
 
     #[Locked]
@@ -35,20 +37,15 @@ class ListIdentityProviders extends Component
         $this->uid = $realm->getShortCode();
     }
 
-    public function sortBy(string $field): void
+    protected function sortableColumns(): array
     {
-        if ($this->sortField === $field) {
-            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
-        } else {
-            $this->sortDirection = 'asc';
-            $this->sortField = $field;
-        }
+        return ['name', 'enabled'];
     }
 
     public function render(): View
     {
         $providers = RealmIdentityProvider::where('realm', $this->uid)
-            ->orderBy($this->sortField, $this->sortDirection === 'desc' ? 'desc' : 'asc')
+            ->orderBy($this->sortColumn(), $this->sortOrder())
             ->paginate(10);
 
         return view('livewire.settings.identity-provider.list-identity-providers', ['providers' => $providers])

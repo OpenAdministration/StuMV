@@ -379,8 +379,7 @@ test('clicking the sorted column reverses the order', function (): void {
 
     $component->call('sortBy', $field)
         ->assertSet('sortDirection', 'desc')
-        ->call('sortBy', 'email')
-        ->assertSet('sortField', 'email')
+        ->call('sortBy', $field)
         ->assertSet('sortDirection', 'asc');
 });
 

@@ -4,6 +4,7 @@ namespace App\Livewire\Realm;
 
 use App\Ldap\Community;
 use App\Ldap\User;
+use App\Livewire\Concerns\SortsColumns;
 use App\Support\ActivityLogger;
 use App\Support\RealmDataPurger;
 use Flux\Flux;
@@ -19,6 +20,7 @@ use Livewire\WithPagination;
 class ListRealms extends Component
 {
     use AuthorizesRequests;
+    use SortsColumns;
     use WithPagination;
 
     #[Url]
@@ -36,15 +38,9 @@ class ListRealms extends Component
 
     public bool $showOnlyMine = false;
 
-    public function sortBy(string $field): void
+    protected function sortableColumns(): array
     {
-        if ($this->sortField === $field) {
-            // toggle direction
-            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
-        } else {
-            $this->sortDirection = 'asc';
-            $this->sortField = $field;
-        }
+        return ['description', 'ou'];
     }
 
     public function updatedSearch(): void
@@ -94,7 +90,7 @@ class ListRealms extends Component
         }
 
         $sorted = $communityQuery->get()
-            ->sortBy(fn (Community $community): string => mb_strtolower((string) $community->getFirstAttribute($this->sortField)), SORT_NATURAL, $this->sortDirection === 'desc')
+            ->sortBy(fn (Community $community): string => mb_strtolower((string) $community->getFirstAttribute($this->sortColumn())), SORT_NATURAL, $this->sortDescending())
             ->values();
 
         $ldapUser = \App\Models\User::current()->ldap();
