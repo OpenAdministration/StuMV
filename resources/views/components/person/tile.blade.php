@@ -3,14 +3,10 @@
     'photo' => null,
     'href' => null,
     'status' => null,
-    'muted' => false,
 ])
 
 {{-- A person as a card: photo left, name top right; $menu is an optional actions dropdown, $details an optional line below the name. --}}
-<div {{ $attributes->class([
-    'flex gap-3 p-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 shadow-xs',
-    'opacity-60' => $muted,
-]) }}>
+<div {{ $attributes->class('flex gap-3 p-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 shadow-xs') }}>
     <flux:avatar
         size="xl"
         :badge="$status !== null"

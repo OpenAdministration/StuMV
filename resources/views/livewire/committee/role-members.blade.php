@@ -86,10 +86,9 @@
                                 :photo="$jpegPhoto"
                                 :href="$isAdmin ? route('profile', ['realm' => $uid, 'username' => $member->username]) : null"
                                 :status="$status['isPending'] ? 'yellow' : ($status['isActive'] ? 'green' : 'gray')"
-                                :muted="! $status['isActive']"
                             >
                                 <x-slot:details>
-                                    <span class="whitespace-nowrap">{{ \Carbon\Carbon::parse($member->from)->format('Y-m-d') }} –</span>
+                                    <span class="whitespace-nowrap">{{ \Carbon\Carbon::parse($member->from)->format('Y-m-d') }} {{ __('profile.until') }}</span>
                                     <span class="whitespace-nowrap">{{ empty($member->until) ? __('profile.today') : \Carbon\Carbon::parse($member->until)->format('Y-m-d') }}</span>
                                 </x-slot:details>
                                 @if($isModerator)
