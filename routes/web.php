@@ -204,7 +204,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
 // AppServiceProvider) and the OpenID Connect package's global
 // discovery/jwks/userinfo routes (disabled via config/openid.php) - only
 // accounts authenticating through a client's own bound realm may use it,
-// see EnsureOidcClientMatchesRealm. Not nested in the auth+verified group
+// see EnsureOidcClientMatchesRealm and EnsureOidcUserMatchesRealm. Not nested in the auth+verified group
 // above: these must stay reachable by guests (the token endpoint, the
 // initial authorize redirect-to-login, discovery, jwks).
 Route::group([
@@ -215,7 +215,7 @@ Route::group([
 ], function (): void {
     require base_path('vendor/laravel/passport/routes/web.php');
 });
-Route::getRoutes()->getByName('realm.passport.authorizations.authorize')?->middleware(['oidcClientMatchesRealm', 'enforceMaxAge', 'stashOidcNonce']);
+Route::getRoutes()->getByName('realm.passport.authorizations.authorize')?->middleware(['oidcClientMatchesRealm', 'oidcUserMatchesRealm', 'enforceMaxAge', 'stashOidcNonce']);
 Route::getRoutes()->getByName('realm.passport.token')?->middleware('oidcClientMatchesRealm');
 Route::getRoutes()->getByName('realm.passport.authorizations.approve')?->middleware('logOidcConsentDecision');
 Route::getRoutes()->getByName('realm.passport.authorizations.deny')?->middleware('logOidcConsentDecision');

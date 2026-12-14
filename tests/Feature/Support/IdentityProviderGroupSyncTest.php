@@ -184,3 +184,22 @@ test('a person missing from LDAP is skipped', function (): void {
 
     expect(IdentityProviderGroupGrant::count())->toBe(0);
 });
+
+test('a stored mapping to a group outside the realm\'s groups grants nothing', function (callable $target): void {
+    $community = newCommunity();
+    $user = TestLdap::member($community);
+    $group = $target($community);
+    $provider = makeIdentityProvider($community->getShortCode());
+    $provider->groupMappings()->create([
+        'external_group' => 'stura-member',
+        'group_dn' => $group->getDn(),
+    ]);
+
+    resolve(IdentityProviderGroupSync::class)->apply($provider, $user->username, ['groups' => ['stura-member']]);
+
+    expect($group->fresh()->getAttribute('uniqueMember'))->not->toContain($user->ldap()->getDn())
+        ->and(IdentityProviderGroupGrant::exists())->toBeFalse();
+})->with([
+    'the realm admins' => [fn ($community) => $community->adminsGroup()],
+    'another realm\'s group' => [fn () => TestLdap::makeGroup(newCommunity())],
+]);

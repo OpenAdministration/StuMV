@@ -280,6 +280,25 @@ test('authorizing against a client bound to a different realm is rejected', func
     ]))->assertForbidden();
 });
 
+test('an account of another realm has to sign in again before authorizing', function (bool $superadmin): void {
+    $community = newCommunity();
+    $user = $superadmin ? TestLdap::superAdmin() : TestLdap::member(newCommunity());
+    $this->actingAs($user);
+
+    $client = resolve(ClientRepository::class)->createAuthorizationCodeGrantClient('SSO App', ['https://example.test/callback']);
+    $client->forceFill(['community_uid' => $community->getShortCode(), 'requires_consent' => false])->save();
+
+    $this->get(route('realm.passport.authorizations.authorize', [
+        'realm' => $community->getShortCode(),
+        'client_id' => $client->id,
+        'redirect_uri' => 'https://example.test/callback',
+        'response_type' => 'code',
+        'scope' => 'openid',
+    ]))->assertRedirect(Community::loginUrlFor($community->getShortCode()));
+
+    $this->assertGuest();
+})->with(['member' => false, 'superadmin' => true]);
+
 test('a client configured to skip consent completes the code flow without a prompt', function (): void {
     // requires_consent defaults to true (see the next test for that default
     // path) - this client explicitly opts out via
