@@ -5,7 +5,7 @@
             'max-w-[48rem]!' => count($headings) < 2,
             'max-w-[64rem]!' => count($headings) >= 2,
         ])>
-            <div class="p-6">
+            <div class="px-6 py-8">
                 <x-auth-logo :branding="$branding" />
             </div>
 
