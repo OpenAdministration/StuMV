@@ -74,7 +74,7 @@ class LoginRequest extends FormRequest
 
         try {
             $auth = Auth::attempt($credentials);
-        } catch (LdapRecordException) {
+        } catch (LdapRecordException) { // @phpstan-ignore catch.neverThrown (thrown through the Auth facade)
             // this should not be needed, but it is for bad credentials right now -> TLS Error :/
             $auth = false;
         }
