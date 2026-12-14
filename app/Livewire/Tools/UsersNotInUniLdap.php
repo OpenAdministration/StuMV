@@ -7,7 +7,9 @@ use App\Ldap\Domain;
 use App\Ldap\Uni\User as UniLdapUser;
 use App\Ldap\User;
 use App\Models\RoleMembership;
+use App\Models\User as DbUser;
 use App\Support\Accounts\AccountPurger;
+use App\Support\Auth\EndsUserSessions;
 use Flux\Flux;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -53,7 +55,7 @@ class UsersNotInUniLdap extends Component
             'filteredResults' => $filteredResults,
             // Same check for every row - it only depends on the realm - and
             // it hits LDAP, so it's computed once here rather than per row.
-            'isAdmin' => \App\Models\User::current()->can('admin', Community::findOrFailByUid($this->uid)),
+            'isAdmin' => DbUser::current()->can('admin', Community::findOrFailByUid($this->uid)),
         ]);
     }
 
@@ -153,6 +155,12 @@ class UsersNotInUniLdap extends Component
             $user->setAttribute('pwdAccountLockedTime', '00000101000000Z');
             $user->save();
             $user->recordAction('member.locked', $this->uid);
+
+            // sessions and tokens issued before the lock would otherwise keep working
+            $account = DbUser::where('uid', $user->getConvertedGuid())->first();
+            if ($account !== null) {
+                resolve(EndsUserSessions::class)->end($account);
+            }
         }
 
         $this->results = array_map(

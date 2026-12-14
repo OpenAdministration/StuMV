@@ -75,6 +75,12 @@ class Account extends Component
         }
         $user->save();
 
+        // sessions and tokens issued before the lock would otherwise keep working
+        $account = $this->userIsActive ? null : DbUser::where('uid', $user->getConvertedGuid())->first();
+        if ($account !== null) {
+            resolve(EndsUserSessions::class)->end($account);
+        }
+
         $user->recordAction($this->userIsActive ? 'member.unlocked' : 'member.locked', $this->realm_uid);
         Flux::toast(variant: 'success', text: __('common.saved'));
     }

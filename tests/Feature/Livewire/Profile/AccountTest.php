@@ -5,6 +5,9 @@ use App\Livewire\Profile\Account;
 use App\Models\ActivityLog;
 use App\Models\User as DbUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Laravel\Passport\ClientRepository;
+use Laravel\Passport\Token;
 use Livewire\Livewire;
 use Tests\Support\TestLdap;
 
@@ -45,6 +48,29 @@ test('a realm admin sees the account-active switch and can disable a user', func
         ->first();
     expect($ldap->getFirstAttribute('pwdAccountLockedTime'))->toBe('00000101000000Z')
         ->and(ActivityLog::sole()->only(['action', 'subject_id']))->toBe(['action' => 'member.locked', 'subject_id' => $target->uid]);
+});
+
+test('locking a user ends their sessions and revokes their tokens', function (): void {
+    $community = newCommunity();
+    $target = TestLdap::member($community);
+    DB::table('sessions')->insert(['id' => 'target-'.bin2hex(random_bytes(8)), 'user_id' => $target->id, 'payload' => '', 'last_activity' => now()->timestamp]);
+    $client = resolve(ClientRepository::class)->createAuthorizationCodeGrantClient('SSO App', ['https://example.test/callback']);
+    $token = Token::forceCreate([
+        'id' => bin2hex(random_bytes(40)),
+        'user_id' => $target->id,
+        'client_id' => $client->id,
+        'scopes' => [],
+        'revoked' => false,
+        'expires_at' => now()->addHour(),
+    ]);
+    actingAsAdmin($community);
+
+    Livewire::test(Account::class, ['realm' => $community, 'username' => $target->username])
+        ->set('userIsActive', false)
+        ->assertHasNoErrors();
+
+    expect(DB::table('sessions')->where('user_id', $target->id)->exists())->toBeFalse()
+        ->and($token->fresh()->revoked)->toBeTrue();
 });
 
 test('a realm admin can re-enable a previously disabled user', function (): void {
