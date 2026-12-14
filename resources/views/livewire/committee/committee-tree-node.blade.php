@@ -7,7 +7,7 @@
                     <flux:button
                         size="sm"
                         icon="chevron-down"
-                        wire:click="toggleChildren('{{ $committee->getDn() }}')"
+                        wire:click="toggleChildren({{ Js::from($committee->getDn()) }})"
                         class="cursor-pointer"
                         title="{{ __('committees.fold_sub_items', ['committee' => $committee->getFirstAttribute('description')]) }}"
                     />
@@ -15,7 +15,7 @@
                     <flux:button
                         size="sm"
                         icon="chevron-right"
-                        wire:click="toggleChildren('{{ $committee->getDn() }}')"
+                        wire:click="toggleChildren({{ Js::from($committee->getDn()) }})"
                         class="cursor-pointer"
                         title="{{ __('committees.unfold_sub_items', ['committee' => $committee->getFirstAttribute('description')]) }}"
                     />
@@ -80,7 +80,7 @@
                         <flux:menu.item
                             variant="danger"
                             icon="trash-2"
-                            wire:click="confirmDeleteCommittee('{{ $committee->getDn() }}')"
+                            wire:click="confirmDeleteCommittee({{ Js::from($committee->getDn()) }})"
                         >
                             {{ __('common.delete') }}
                         </flux:menu.item>

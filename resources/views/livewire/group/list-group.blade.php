@@ -73,7 +73,7 @@
                                         <flux:menu.item
                                             variant="danger"
                                             icon="trash-2"
-                                            wire:click="deletePrepare('{{ $realm_uid }}', '{{ $group->getFirstAttribute('cn')}}')"
+                                            wire:click="deletePrepare({{ Js::from($realm_uid) }}, {{ Js::from($group->getFirstAttribute('cn')) }})"
                                         >
                                             {{ __('common.delete') }}
                                         </flux:menu.item>

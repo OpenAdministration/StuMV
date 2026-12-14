@@ -48,7 +48,7 @@
                                             <flux:button
                                                 size="sm"
                                                 icon="lock"
-                                                wire:click="confirmLockUser('{{ $user['uid'] }}')"
+                                                wire:click="confirmLockUser({{ Js::from($user['uid']) }})"
                                             >
                                                 {{ __('tools.lock') }}
                                             </flux:button>
@@ -57,7 +57,7 @@
                                             size="sm"
                                             variant="danger"
                                             icon="trash-2"
-                                            wire:click="confirmDeleteUser('{{ $user['uid'] }}')"
+                                            wire:click="confirmDeleteUser({{ Js::from($user['uid']) }})"
                                         >
                                             {{ __('tools.delete') }}
                                         </flux:button>

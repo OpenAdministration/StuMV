@@ -53,7 +53,7 @@
                         <flux:table.cell>
                             @if($canEnter === true || Arr::has($canEnter, $realm->getShortCode()))
                                 <flux:link
-                                    wire:click="enter('{{ $realm->getShortCode() }}')"
+                                    wire:click="enter({{ Js::from($realm->getShortCode()) }})"
                                     class="cursor-pointer"
                                 >
                                     {{ $realm->getLongName() }}
@@ -70,7 +70,7 @@
                                         size="sm"
                                         variant="primary"
                                         icon="log-in"
-                                        wire:click="enter('{{ $realm->getShortCode() }}')"
+                                        wire:click="enter({{ Js::from($realm->getShortCode()) }})"
                                     >
                                         {{ __('realms.enter_button') }}
                                     </flux:button>
@@ -92,7 +92,7 @@
                                                 <flux:menu.item
                                                     variant="danger"
                                                     icon="trash-2"
-                                                    wire:click="deletePrepare('{{ $realm->getShortCode() }}')">
+                                                    wire:click="deletePrepare({{ Js::from($realm->getShortCode()) }})">
                                                     {{ __('common.delete') }}
                                                 </flux:menu.item>
                                             @endcan

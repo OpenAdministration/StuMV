@@ -139,7 +139,7 @@
                                                 size="sm"
                                                 variant="danger"
                                                 icon="trash-2"
-                                                wire:click="deleteMappingPrepare('{{ $mapping->id }}')"
+                                                wire:click="deleteMappingPrepare({{ Js::from($mapping->id) }})"
                                             >
                                                 {{ __('common.delete') }}
                                             </flux:button>
@@ -224,7 +224,7 @@
                                                 size="sm"
                                                 variant="danger"
                                                 icon="trash-2"
-                                                wire:click="deleteGroupMappingPrepare('{{ $mapping->id }}')"
+                                                wire:click="deleteGroupMappingPrepare({{ Js::from($mapping->id) }})"
                                             >
                                                 {{ __('common.delete') }}
                                             </flux:button>

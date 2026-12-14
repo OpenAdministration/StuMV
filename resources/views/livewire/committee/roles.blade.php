@@ -139,7 +139,7 @@
                                             <flux:menu.item
                                                 variant="danger"
                                                 icon="trash-2"
-                                                wire:click="deletePrepare('{{ $role->getFirstAttribute('cn') }}')">
+                                                wire:click="deletePrepare({{ Js::from($role->getFirstAttribute('cn')) }})">
                                                 {{ __('common.delete') }}
                                             </flux:menu.item>
                                         @endif

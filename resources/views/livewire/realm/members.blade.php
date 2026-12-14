@@ -84,7 +84,7 @@
                                                 </flux:menu.item>
                                             @endif
                                             @if($canRemoveMember)
-                                                <flux:menu.item variant="danger" icon="user-minus" wire:click="removePrepare('{{ $username }}')">
+                                                <flux:menu.item variant="danger" icon="user-minus" wire:click="removePrepare({{ Js::from($username) }})">
                                                     {{ __('realms.remove_member') }}
                                                 </flux:menu.item>
                                             @endif
@@ -196,7 +196,7 @@
                                             <flux:menu.item
                                                 variant="danger"
                                                 icon="user-minus"
-                                                wire:click="removePrepare('{{ $realm_member->getFirstAttribute('uid') }}')"
+                                                wire:click="removePrepare({{ Js::from($realm_member->getFirstAttribute('uid')) }})"
                                             >
                                                 {{ __('realms.remove_member') }}
                                             </flux:menu.item>

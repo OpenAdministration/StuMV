@@ -60,7 +60,7 @@
                                         <flux:menu.item
                                             variant="danger"
                                             icon="trash-2"
-                                            wire:click="deletePrepare('{{ $provider->id }}')"
+                                            wire:click="deletePrepare({{ Js::from($provider->id) }})"
                                         >
                                             {{ __('identity_providers.delete') }}
                                         </flux:menu.item>

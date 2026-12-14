@@ -84,7 +84,7 @@
                                 size="sm"
                                 variant="ghost"
                                 icon="trash-2"
-                                wire:click="removeRoleSelection('{{ $key }}')"
+                                wire:click="removeRoleSelection({{ Js::from($key) }})"
                             />
                         </li>
                     @endforeach

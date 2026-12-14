@@ -67,7 +67,7 @@
                                             <flux:menu.item
                                                 variant="danger"
                                                 icon="ban"
-                                                wire:click="revokePrepare('{{ $client->id }}')"
+                                                wire:click="revokePrepare({{ Js::from($client->id) }})"
                                             >
                                                 {{ __('api_clients.revoke') }}
                                             </flux:menu.item>
@@ -75,7 +75,7 @@
                                             <flux:menu.item
                                                 variant="danger"
                                                 icon="trash-2"
-                                                wire:click="deletePrepare('{{ $client->id }}')"
+                                                wire:click="deletePrepare({{ Js::from($client->id) }})"
                                             >
                                                 {{ __('api_clients.delete') }}
                                             </flux:menu.item>

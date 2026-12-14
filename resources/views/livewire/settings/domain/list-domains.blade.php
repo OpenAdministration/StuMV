@@ -43,7 +43,7 @@
                                         size="sm"
                                         variant="danger"
                                         icon="trash-2"
-                                        wire:click="deletePrepare('{{ $domain->getFirstAttribute('dc') }}')"
+                                        wire:click="deletePrepare({{ Js::from($domain->getFirstAttribute('dc')) }})"
                                     >
                                         {{ __('common.delete') }}
                                     </flux:button>

@@ -61,7 +61,7 @@
                                         size="sm"
                                         variant="danger"
                                         icon="log-out"
-                                        wire:click="logoutSession('{{ $session->key }}')"
+                                        wire:click="logoutSession({{ Js::from($session->key) }})"
                                     >
                                         {{ __('profile.log_out_session') }}
                                     </flux:button>

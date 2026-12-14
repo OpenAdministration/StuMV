@@ -59,7 +59,7 @@
                                     <flux:dropdown>
                                         <flux:button size="xs" icon="ellipsis-vertical" />
                                         <flux:menu>
-                                            <flux:menu.item variant="danger" icon="user-minus" wire:click="deletePrepare('{{ $realm_admin->uid[0] }}')">
+                                            <flux:menu.item variant="danger" icon="user-minus" wire:click="deletePrepare({{ Js::from($realm_admin->uid[0]) }})">
                                                 {{ __('common.delete') }}
                                             </flux:menu.item>
                                         </flux:menu>
@@ -112,7 +112,7 @@
                                         <flux:menu.item
                                             variant="danger"
                                             icon="user-minus"
-                                            wire:click="deletePrepare('{{ $realm_admin->uid[0] }}')"
+                                            wire:click="deletePrepare({{ Js::from($realm_admin->uid[0]) }})"
                                         >
                                             {{ __('common.delete') }}
                                         </flux:menu.item>

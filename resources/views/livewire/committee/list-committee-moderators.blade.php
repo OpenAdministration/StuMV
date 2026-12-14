@@ -41,7 +41,7 @@
                                     <flux:dropdown>
                                         <flux:button size="xs" icon="ellipsis-vertical" />
                                         <flux:menu>
-                                            <flux:menu.item variant="danger" icon="user-minus" wire:click="deletePrepare('{{ $moderator->uid[0] }}')">
+                                            <flux:menu.item variant="danger" icon="user-minus" wire:click="deletePrepare({{ Js::from($moderator->uid[0]) }})">
                                                 {{ __('common.remove_moderator') }}
                                             </flux:menu.item>
                                         </flux:menu>
@@ -94,7 +94,7 @@
                                         <flux:menu.item
                                             variant="danger"
                                             icon="user-minus"
-                                            wire:click="deletePrepare('{{ $moderator->uid[0] }}')"
+                                            wire:click="deletePrepare({{ Js::from($moderator->uid[0]) }})"
                                         >
                                             {{ __('common.remove_moderator') }}
                                         </flux:menu.item>
