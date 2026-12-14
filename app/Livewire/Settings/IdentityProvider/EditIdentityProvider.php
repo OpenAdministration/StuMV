@@ -4,6 +4,7 @@ namespace App\Livewire\Settings\IdentityProvider;
 
 use App\Ldap\Committee;
 use App\Ldap\Community;
+use App\Ldap\Dn;
 use App\Ldap\Group;
 use App\Ldap\Role;
 use App\Models\IdentityProviderGroupMapping;
@@ -114,8 +115,7 @@ class EditIdentityProvider extends Component
         $roles = collect();
 
         if (! empty($this->new_committee_dn)) {
-            $committee = Committee::findOrFail($this->new_committee_dn);
-            $roles = $committee->roles()->get();
+            $roles = Committee::findInRealm($this->uid, $this->new_committee_dn)?->roles()->get() ?? collect();
         }
 
         $mappingRows = $this->provider()->roleMappings()->orderBy('external_group')->get()
@@ -176,10 +176,17 @@ class EditIdentityProvider extends Component
             'new_role_cn' => 'required|string',
         ]);
 
+        $role = Committee::findRoleInRealm($this->uid, $this->new_committee_dn, $this->new_role_cn);
+        if ($role === null) {
+            $this->addError('new_role_cn', __('tools.invalid_role_selection'));
+
+            return;
+        }
+
         $mapping = $this->provider()->roleMappings()->create([
             'external_group' => $this->new_external_group,
-            'committee_dn' => $this->new_committee_dn,
-            'role_cn' => $this->new_role_cn,
+            'committee_dn' => Dn::parentOf($role),
+            'role_cn' => (string) $role->getFirstAttribute('cn'),
         ]);
         $this->provider()->recordAction('role_mapping_added', $mapping->only('external_group', 'committee_dn', 'role_cn'));
 
@@ -219,9 +226,16 @@ class EditIdentityProvider extends Component
             'new_group_dn' => 'required|string',
         ]);
 
+        $group = Group::findInRealm($this->uid, $this->new_group_dn);
+        if ($group === null) {
+            $this->addError('new_group_dn', __('tools.invalid_role_selection'));
+
+            return;
+        }
+
         $mapping = $this->provider()->groupMappings()->create([
             'external_group' => $this->new_group_external_group,
-            'group_dn' => $this->new_group_dn,
+            'group_dn' => Dn::of($group),
         ]);
         $this->provider()->recordAction('group_mapping_added', $mapping->only('external_group', 'group_dn'));
 

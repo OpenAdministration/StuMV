@@ -1,6 +1,8 @@
 <?php
 
 use App\Jobs\SyncPeopleToMailmanLists;
+use App\Ldap\Committee;
+use App\Ldap\Community;
 use App\Livewire\Committee\AddUserToRole;
 use App\Livewire\Committee\ListRoleMembers;
 use App\Models\GroupMembership;
@@ -271,7 +273,28 @@ test('removing the last member leaves the empty placeholder', function (): void 
 test('an LDAP error is reported and the sync fails', function (): void {
     $community = newCommunity();
     $member = TestLdap::member($community);
-    $membership = membershipFor($community->getShortCode(), 'not a dn', 'mitglied', $member->username);
+    $membership = membershipFor($community->getShortCode(), 'not a dn,'.Committee::dnRootResolved($community->getShortCode()), 'mitglied', $member->username);
 
     expect(resolve(RoleMembershipLdapSync::class)->sync($membership))->toBeFalse();
 });
+
+test('a membership pointing outside the realm\'s roles is never written to LDAP', function (callable $target): void {
+    $community = newCommunity();
+    $member = TestLdap::member($community);
+    [$committeeDn, $roleCn, $group] = $target($community);
+
+    expect(resolve(RoleMembershipLdapSync::class)->sync(membershipFor($community->getShortCode(), $committeeDn, $roleCn, $member->username)))->toBeTrue()
+        ->and($group->fresh()->getAttribute('uniqueMember'))->not->toContain($member->ldap()->getDn());
+})->with([
+    'the realm admins' => [fn (Community $community): array => [$community->getDn(), 'admins', $community->adminsGroup()]],
+    'another realm\'s role' => [function (): array {
+        $role = TestLdap::makeRole(TestLdap::makeCommittee(newCommunity()));
+
+        return [$role->getParentDn(), $role->getFirstAttribute('cn'), $role];
+    }],
+    'a committee\'s moderators' => [function (Community $community): array {
+        $committee = TestLdap::makeCommittee($community);
+
+        return [$committee->getDn(), 'moderators', $committee->moderatorsGroup()];
+    }],
+]);

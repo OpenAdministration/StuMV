@@ -4,6 +4,7 @@ use App\Livewire\Tools\InviteUser;
 use App\Models\ActivityLog;
 use App\Models\Invitation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Tests\Support\TestLdap;
 
@@ -218,4 +219,32 @@ test('adding a role selection without committee and role queues nothing', functi
     Livewire::test(InviteUser::class, ['realm' => $community])
         ->call('addRoleSelection')
         ->assertSet('queuedRoleSelections', []);
+});
+
+test('the queued role selections cannot be set from the browser', function (): void {
+    $community = newCommunity();
+    actingAsModerator($community);
+    $other = newCommunity();
+
+    Livewire::test(InviteUser::class, ['realm' => $community])
+        ->set('queuedRoleSelections', ['x' => ['committee_dn' => $other->getDn(), 'role_cn' => 'admins', 'label' => 'x']]);
+})->throws(CannotUpdateLockedPropertyException::class);
+
+test('a queued role that is gone by the time of sending is rejected', function (): void {
+    $community = newCommunity();
+    actingAsAdmin($community);
+    $committee = TestLdap::makeCommittee($community);
+    $role = TestLdap::makeRole($committee);
+    $email = 'invitee-'.uniqid().'@not-a-registerable-domain.invalid';
+
+    $component = Livewire::test(InviteUser::class, ['realm' => $community])
+        ->set('email', $email)
+        ->set('selected_committee_dn', $committee->getDn())
+        ->set('selected_role_dn', $role->getDn())
+        ->call('addRoleSelection');
+    $role->delete();
+
+    $component->call('save')->assertHasErrors('selected_role_dn');
+
+    expect(Invitation::where('email', $email)->exists())->toBeFalse();
 });

@@ -301,3 +301,44 @@ test('a group mapping is scoped to its own provider - another provider\'s mappin
     Livewire::test(EditIdentityProvider::class, ['realm' => $community, 'provider' => $provider])
         ->instance()->deleteGroupMappingPrepare($mapping->id);
 })->throws(ModelNotFoundException::class);
+
+test('a role mapping only accepts roles of the realm\'s own committees', function (callable $target): void {
+    $community = newCommunity();
+    $provider = makeIdentityProvider($community->getShortCode());
+    actingAsAdmin($community);
+    [$committeeDn, $roleCn] = $target($community);
+
+    Livewire::test(EditIdentityProvider::class, ['realm' => $community, 'provider' => $provider])
+        ->set('new_external_group', 'stura-member')
+        ->set('new_committee_dn', $committeeDn)
+        ->set('new_role_cn', $roleCn)
+        ->call('addMapping')
+        ->assertHasErrors('new_role_cn');
+
+    expect(IdentityProviderRoleMapping::where('provider_id', $provider->id)->exists())->toBeFalse();
+})->with([
+    'the realm admins' => [fn ($community): array => [$community->getDn(), 'admins']],
+    'another realm\'s role' => [function (): array {
+        $role = TestLdap::makeRole(TestLdap::makeCommittee(newCommunity()));
+
+        return [$role->getParentDn(), $role->getFirstAttribute('cn')];
+    }],
+    'a committee\'s moderators' => [fn ($community): array => [TestLdap::makeCommittee($community)->getDn(), 'moderators']],
+]);
+
+test('a group mapping only accepts the realm\'s own groups', function (callable $target): void {
+    $community = newCommunity();
+    $provider = makeIdentityProvider($community->getShortCode());
+    actingAsAdmin($community);
+
+    Livewire::test(EditIdentityProvider::class, ['realm' => $community, 'provider' => $provider])
+        ->set('new_group_external_group', 'stura-member')
+        ->set('new_group_dn', $target($community))
+        ->call('addGroupMapping')
+        ->assertHasErrors('new_group_dn');
+
+    expect(IdentityProviderGroupMapping::where('provider_id', $provider->id)->exists())->toBeFalse();
+})->with([
+    'the realm admins' => [fn ($community): string => $community->adminsGroup()->getDn()],
+    'another realm\'s group' => [fn (): string => TestLdap::makeGroup(newCommunity())->getDn()],
+]);

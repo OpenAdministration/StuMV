@@ -3,10 +3,10 @@
 namespace App\Support\Sync;
 
 use App\Jobs\SyncPeopleToMailmanLists;
+use App\Ldap\Committee;
 use App\Ldap\Community;
 use App\Ldap\Dn;
 use App\Ldap\Group;
-use App\Ldap\Role;
 use App\Ldap\User as LdapUser;
 use App\Models\GroupMembership;
 use App\Models\RoleMembership;
@@ -39,7 +39,7 @@ class RoleMembershipLdapSync
 
         try {
             $user = LdapUser::query()->in(Community::peopleDnFor($realm))->where('uid', '=', $membership->username)->first();
-            $role = Role::find("cn={$membership->role_cn},{$membership->committee_dn}");
+            $role = Committee::findRoleInRealm($realm, (string) $membership->committee_dn, (string) $membership->role_cn);
             if ($user === null || $role === null) {
                 return true;
             }

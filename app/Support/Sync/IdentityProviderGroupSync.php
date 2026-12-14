@@ -82,7 +82,7 @@ class IdentityProviderGroupSync
     private function grantMappedGroups(RealmIdentityProvider $provider, string $username, LdapUser $ldapUser, Collection $desiredGroupDns): void
     {
         foreach ($desiredGroupDns as $groupDn) {
-            $group = Group::find($groupDn);
+            $group = Group::findInRealm((string) $provider->realm, $groupDn);
 
             if ($group === null) {
                 continue;

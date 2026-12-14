@@ -37,6 +37,7 @@ class InviteUser extends Component
     public int $roleFieldKey = 0;
 
     /** @var array<string, array{committee_dn: string, role_cn: string, label: string}> keyed by "{committee_dn}|{role_cn}" */
+    #[Locked]
     public array $queuedRoleSelections = [];
 
     public function mount(Community $realm): void
@@ -65,7 +66,7 @@ class InviteUser extends Component
 
         $roles = collect();
         if (! empty($this->selected_committee_dn)) {
-            $roles = $this->findRealmCommittee($this->selected_committee_dn)?->roles()->get() ?? collect();
+            $roles = Committee::findInRealm($this->uid, $this->selected_committee_dn)?->roles()->get() ?? collect();
         }
 
         return view('livewire.tools.invite-user', [
@@ -92,7 +93,7 @@ class InviteUser extends Component
             return;
         }
 
-        $committee = $this->findRealmCommittee($this->selected_committee_dn);
+        $committee = Committee::findInRealm($this->uid, $this->selected_committee_dn);
 
         if (! $committee) {
             $this->reset('selected_committee_dn', 'selected_role_dn');
@@ -138,28 +139,25 @@ class InviteUser extends Component
         unset($this->queuedRoleSelections[$key]);
     }
 
-    /**
-     * Resolves a committee DN submitted from the form. The DN suffix check
-     * has to happen before Committee::find() is ever called with it -
-     * Committee has no global scope limiting reads to one realm's own
-     * branch (unlike App\Ldap\Community), so find() would otherwise happily
-     * resolve a DN belonging to a different realm's committees, or an
-     * unrelated LDAP entry entirely, if a tampered value were trusted as-is.
-     */
-    private function findRealmCommittee(string $committeeDn): ?Committee
-    {
-        if (! str_ends_with($committeeDn, ','.Committee::dnRootResolved($this->uid))) {
-            return null;
-        }
-
-        return Committee::find($committeeDn);
-    }
-
-    public function save(): RedirectResponse
+    public function save(): ?RedirectResponse
     {
         $this->validate();
 
         $community = Community::findOrFailByUid($this->uid);
+        $this->authorize('tools', $community);
+
+        // resolved again, as a role may have gone since it was queued
+        $selections = [];
+        foreach ($this->queuedRoleSelections as $selection) {
+            $role = Committee::findRoleInRealm($this->uid, $selection['committee_dn'], $selection['role_cn']);
+            if ($role === null) {
+                $this->addError('selected_role_dn', __('tools.invalid_role_selection'));
+
+                return null;
+            }
+
+            $selections[] = ['committee_dn' => Dn::parentOf($role), 'role_cn' => (string) $role->getFirstAttribute('cn')];
+        }
 
         $invitation = Invitation::create([
             'realm' => $this->uid,
@@ -168,12 +166,8 @@ class InviteUser extends Component
             'expires_at' => Invitation::freshExpiry(),
         ]);
 
-        foreach ($this->queuedRoleSelections as $selection) {
-            InvitationRoleSelection::create([
-                'invitation_id' => $invitation->id,
-                'committee_dn' => $selection['committee_dn'],
-                'role_cn' => $selection['role_cn'],
-            ]);
+        foreach ($selections as $selection) {
+            InvitationRoleSelection::create(['invitation_id' => $invitation->id, ...$selection]);
         }
 
         $invitation->recordAction('created', $invitation->activityLogAttributes());

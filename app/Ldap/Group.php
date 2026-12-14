@@ -29,6 +29,17 @@ class Group extends \LdapRecord\Models\OpenLDAP\Group
         return "ou=Groups,ou=$uid,ou=Communities,".config('ldap.connections.default.base_dn');
     }
 
+    /** Whether the DN lies within the realm's groups; checked before any lookup, as find() is not realm-scoped. */
+    public static function isInRealm(string $uid, string $dn): bool
+    {
+        return str_ends_with(strtolower($dn), strtolower(','.self::dnRoot($uid)));
+    }
+
+    public static function findInRealm(string $uid, string $dn): ?self
+    {
+        return self::isInRealm($uid, $dn) ? self::find($dn) : null;
+    }
+
     /** @param Builder<Group> $query */
     public function scopeFromCommunity(Builder $query, string $uid): void
     {

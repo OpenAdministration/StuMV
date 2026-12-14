@@ -48,6 +48,23 @@ class Committee extends OrganizationalUnit
         return "ou=Committees,ou=$uid,".Community::rootDn();
     }
 
+    /** Whether the DN lies within the realm's committees; checked before any lookup, as find() is not realm-scoped. */
+    public static function isInRealm(string $uid, string $dn): bool
+    {
+        return str_ends_with(strtolower($dn), strtolower(','.self::dnRootResolved($uid)));
+    }
+
+    public static function findInRealm(string $uid, string $dn): ?self
+    {
+        return self::isInRealm($uid, $dn) ? self::find($dn) : null;
+    }
+
+    /** One of the committee's assignable roles, never its moderators group or anything outside the realm. */
+    public static function findRoleInRealm(string $uid, string $committeeDn, string $roleCn): ?Role
+    {
+        return self::findInRealm($uid, $committeeDn)?->roles()->where('cn', '=', $roleCn)->first();
+    }
+
     public function parentCommittee(): ?Committee
     {
         $parentDn = $this->getParentDn();
