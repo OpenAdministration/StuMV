@@ -54,11 +54,12 @@ class AddRoleToGroup extends Component
         $committees = Committee::fromCommunity($this->uid)->recursive()->get();
         $roles = collect();
         if (! empty($this->selected_committee_dn)) {
-            $committee = Committee::findOrFail($this->selected_committee_dn);
+            // selected_committee_dn is client state; only this realm's committees
+            $committee = Committee::findInRealm($this->uid, $this->selected_committee_dn) ?? abort(404);
             $groupDn = Group::dnFrom($this->uid, $this->group_cn);
             $addedRoleDns = GroupMembership::where('group_dn', $groupDn)->pluck('role_dn');
             $roles = $committee->roles()->get()
-                ->filter(fn ($role): bool => ! $addedRoleDns->contains($role->getDn()));
+                ->reject(fn ($role): bool => (bool) $addedRoleDns->contains($role->getDn()));
         }
 
         return view('livewire.group.add-role-to-group', [

@@ -117,3 +117,15 @@ test('roles outside the selected committee are refused', function (): void {
 
     expect(GroupMembership::where('group_dn', $group->getDn())->count())->toBe(0);
 });
+
+test('roles of another realm\'s committee are not listed', function (): void {
+    $community = newCommunity();
+    $foreignCommittee = TestLdap::makeCommittee(newCommunity(), 'fsr');
+    TestLdap::makeRole($foreignCommittee, 'geheim');
+    TestLdap::makeGroup($community, 'grp');
+    actingAsAdmin($community);
+
+    Livewire::test(AddRoleToGroup::class, ['realm' => $community, 'cn' => 'grp'])
+        ->set('selected_committee_dn', $foreignCommittee->getDn())
+        ->assertNotFound();
+});
