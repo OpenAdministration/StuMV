@@ -12,7 +12,8 @@ return new class extends Migration
         Schema::dropIfExists('identity_provider_links');
 
         // the key may be char(36) from before MariaDB 10.7, where foreignUuid() now means native uuid
-        $providerKey = collect(Schema::getColumns('realm_identity_providers'))->firstWhere('name', 'id');
+        $providerKey = collect(Schema::getColumns('realm_identity_providers'))->firstWhere('name', 'id')
+            ?? throw new RuntimeException('realm_identity_providers has no id column.');
 
         Schema::create('identity_provider_links', function (Blueprint $table) use ($providerKey): void {
             $table->id();
