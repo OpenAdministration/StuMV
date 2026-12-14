@@ -10,6 +10,7 @@ use App\Ldap\Role;
 use App\Models\IdentityProviderGroupMapping;
 use App\Models\IdentityProviderRoleMapping;
 use App\Models\RealmIdentityProvider;
+use App\Rules\PublicHttpsUrl;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -85,7 +86,7 @@ class EditIdentityProvider extends Component
     {
         return [
             'name' => 'required|string|min:2|max:255',
-            'issuer' => 'required|url|max:255',
+            'issuer' => ['required', 'url', 'max:255', new PublicHttpsUrl],
             'client_id' => 'required|string|max:255',
             // Left blank on mount (see mount()) so the stored secret's length
             // never leaks through the password field's dot count - nullable

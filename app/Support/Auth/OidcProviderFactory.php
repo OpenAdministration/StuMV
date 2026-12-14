@@ -2,6 +2,8 @@
 
 namespace App\Support\Auth;
 
+use App\Support\Http\OutboundUrlGuard;
+use GuzzleHttp\HandlerStack;
 use Illuminate\Http\Request;
 use SocialiteProviders\Manager\Config;
 use SocialiteProviders\OpenIDConnect\Provider;
@@ -40,12 +42,16 @@ class OidcProviderFactory
     /** @param array<string, mixed> $config */
     public function make(Request $request, array $config): Provider
     {
+        // Discovery names the other endpoints, so every request is checked, not just the issuer; redirects would skip that
+        $handler = new HandlerStack($this->guzzle['handler'] ?? HandlerStack::create());
+        $handler->push(OutboundUrlGuard::middleware());
+
         $provider = new Provider(
             $request,
             $config['client_id'],
             $config['client_secret'],
             $config['redirect'],
-            $this->guzzle,
+            [...$this->guzzle, 'handler' => $handler, 'allow_redirects' => false],
         );
 
         $provider->setConfig(new Config(

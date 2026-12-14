@@ -31,6 +31,11 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Lets identity providers and back-channel logout reach private networks and plain http, for development only
+    'outbound' => [
+        'allow_private_networks' => (bool) env('OUTBOUND_ALLOW_PRIVATE_NETWORKS', false),
+    ],
+
     'mailman' => [
         // Mailman 3 Core's own REST API root, e.g. http://localhost:8001/3.1
         // - not the public web UI (Postorius/Hyperkitty).

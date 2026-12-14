@@ -20,6 +20,7 @@ sudo -u www-data php artisan config:cache
 | `APP_DEBUG` | Fehlerdetails im Browser anzeigen. In Produktion **immer** `false`. | `false` |
 | `APP_URL` | öffentliche Adresse mit `https://`, ohne abschließenden Schrägstrich. Alle Links in E-Mails werden daraus gebaut, Anfragen an andere Hostnamen lehnt StuMV ab | `https://stumv.example.org` |
 | `LOG_LEVEL` | Mindeststufe für Einträge in `storage/logs/laravel.log` | `warning` |
+| `OUTBOUND_ALLOW_PRIVATE_NETWORKS` | Identity Provider und Back-Channel-Logout-Adressen dürfen auch `http://` und interne Netze (z. B. `localhost`, `10.0.0.0/8`) nutzen. Nur für die Entwicklung, in Produktion **immer** `false`. | `false` |
 
 ## Betreiberangaben
 

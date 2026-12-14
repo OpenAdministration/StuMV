@@ -94,6 +94,7 @@ return [
         'string' => 'Das :attribute muss kleiner oder gleich :max Zeichen sein.',
     ],
     'svg_invalid' => 'Die SVG-Datei ist ungültig oder enthält nichts Darstellbares.',
+    'public_https_url' => 'Die Adresse muss mit https:// beginnen und auf einen öffentlich erreichbaren Server zeigen.',
     'mimes' => 'Das :attribute muss eine Datei vom Typ: :value sein.',
     'mimetypes' => 'Das :attribute muss eine Datei vom Typ: :values sein.',
     'min' => [

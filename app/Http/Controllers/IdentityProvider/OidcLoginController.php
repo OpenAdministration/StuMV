@@ -38,7 +38,11 @@ class OidcLoginController extends Controller
         // provider it was for.
         session(['identity_provider_id' => $provider->id]);
 
-        return $this->buildProvider($realm, $provider, $request)->redirect();
+        try {
+            return $this->buildProvider($realm, $provider, $request)->redirect();
+        } catch (InvalidArgumentException $invalidArgumentException) {
+            abort(400, $invalidArgumentException->getMessage());
+        }
     }
 
     /**

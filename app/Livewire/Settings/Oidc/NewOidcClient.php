@@ -4,6 +4,7 @@ namespace App\Livewire\Settings\Oidc;
 
 use App\Ldap\Community;
 use App\Models\PassportClient;
+use App\Rules\PublicHttpsUrl;
 use App\Support\Auth\PostLogoutRedirectPattern;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
@@ -109,7 +110,7 @@ class NewOidcClient extends Component
             'scopes.*' => Rule::in(self::AVAILABLE_SCOPES),
             'requiresConsent' => 'boolean',
             'disableClientAuthentication' => 'boolean',
-            'backChannelLogoutUri' => 'nullable|url',
+            'backChannelLogoutUri' => ['nullable', 'url', new PublicHttpsUrl],
             'postLogoutRedirectUris' => [function ($attribute, $value, $fail): void {
                 self::validateUriList($this->postLogoutRedirectUriList(), $fail, allowWildcard: true);
             }],

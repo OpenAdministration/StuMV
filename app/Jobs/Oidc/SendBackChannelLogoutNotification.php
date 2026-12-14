@@ -4,6 +4,7 @@ namespace App\Jobs\Oidc;
 
 use App\Models\PassportClient;
 use App\Services\Oidc\BackChannelLogoutTokenBuilder;
+use App\Support\Http\OutboundUrlGuard;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Http;
@@ -37,6 +38,8 @@ class SendBackChannelLogoutNotification implements ShouldQueue
 
         try {
             Http::asForm()
+                ->withMiddleware(OutboundUrlGuard::middleware())
+                ->withOptions(['allow_redirects' => false])
                 ->timeout(5)
                 ->post($uri, [
                     'logout_token' => $logoutToken->toString(),

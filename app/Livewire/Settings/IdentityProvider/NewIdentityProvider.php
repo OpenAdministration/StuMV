@@ -4,6 +4,7 @@ namespace App\Livewire\Settings\IdentityProvider;
 
 use App\Ldap\Community;
 use App\Models\RealmIdentityProvider;
+use App\Rules\PublicHttpsUrl;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -42,7 +43,7 @@ class NewIdentityProvider extends Component
     {
         return [
             'name' => 'required|string|min:2|max:255',
-            'issuer' => 'required|url|max:255',
+            'issuer' => ['required', 'url', 'max:255', new PublicHttpsUrl],
             'client_id' => 'required|string|max:255',
             'client_secret' => 'required|string|max:255',
             'scopes' => 'required|string|max:255',

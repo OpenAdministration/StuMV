@@ -90,6 +90,7 @@ return [
         'string' => 'The :attribute must not be greater than :max characters.',
     ],
     'svg_invalid' => 'The SVG file is invalid or contains nothing to display.',
+    'public_https_url' => 'The address must start with https:// and point to a publicly reachable server.',
     'mimes' => 'The :attribute must be a file of type: :values.',
     'mimetypes' => 'The :attribute must be a file of type: :values.',
     'min' => [
