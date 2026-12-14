@@ -10,6 +10,7 @@ use App\Ldap\User;
 use App\Livewire\Concerns\SortsMemberships;
 use App\Models\MembershipExportTemplate;
 use App\Models\RealmContact;
+use App\Support\LocalUrl;
 use App\Support\Pdf\CoverLetter;
 use App\Support\Pdf\MembershipCertificate;
 use Illuminate\Contracts\View\View;
@@ -46,8 +47,8 @@ class ExportMemberships extends Component
         $this->currentUsername = $username;
 
         $fallback = route('profile.memberships', ['realm' => $this->realm_uid, 'username' => $username]);
-        $previous = url()->previous();
-        $this->backUrl = $previous !== url()->current() && str_starts_with($previous, url('/')) ? $previous : $fallback;
+        $previous = LocalUrl::previous($fallback);
+        $this->backUrl = $previous !== url()->current() ? $previous : $fallback;
 
         $templates = $this->templates();
         if ($templates->count() === 1) {

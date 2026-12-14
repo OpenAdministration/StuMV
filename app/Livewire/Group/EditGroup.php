@@ -5,6 +5,7 @@ namespace App\Livewire\Group;
 use App\Ldap\Community;
 use App\Ldap\Group;
 use App\Support\ActivityLogger;
+use App\Support\LocalUrl;
 use Flux\Flux;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -55,7 +56,7 @@ class EditGroup extends Component
 
             Flux::toast(variant: 'success', text: __('groups.edit_success'));
 
-            $this->redirect(url()->previous());
+            $this->redirect(LocalUrl::previous());
 
             return null;
         } catch (LdapRecordException $exception) {

@@ -56,7 +56,7 @@
             </flux:fieldset>
         </div>
         <x-slot:abort_route>
-            {{ url()->previous() }}
+            {{ \App\Support\LocalUrl::previous() }}
         </x-slot:abort_route>
     </x-livewire-form>
 </div>

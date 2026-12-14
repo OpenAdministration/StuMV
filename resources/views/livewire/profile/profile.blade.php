@@ -77,7 +77,7 @@
                 <flux:phone wire:model="phone" country="DE" :label="__('profile.phone_label')" />
             </div>
             <x-slot:abort_route>
-                {{ url()->previous() }}
+                {{ \App\Support\LocalUrl::previous() }}
             </x-slot:abort_route>
         </x-livewire-form>
     </div>

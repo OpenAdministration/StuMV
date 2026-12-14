@@ -11,6 +11,7 @@ use App\Models\RealmIdentityProvider;
 use App\Models\User;
 use App\Providers\RouteServiceProvider;
 use App\Support\Auth\EndsAuthenticatedSession;
+use App\Support\LocalUrl;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -165,14 +166,7 @@ class AuthenticatedSessionController extends Controller
     /** Only targets within this app; clients send people elsewhere via the OIDC end-session endpoint. */
     private function localRedirect(mixed $target, string $fallback): string
     {
-        if (! is_string($target) || $target === '') {
-            return $fallback;
-        }
-
-        $isPath = str_starts_with($target, '/') && ! str_starts_with($target, '//') && ! str_starts_with($target, '/\\');
-        $isOwnUrl = str_starts_with($target, rtrim(url('/'), '/').'/');
-
-        return $isPath || $isOwnUrl ? $target : $fallback;
+        return is_string($target) && LocalUrl::isLocal($target) ? $target : $fallback;
     }
 
     /**

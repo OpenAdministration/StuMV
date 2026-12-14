@@ -66,6 +66,17 @@ test('without memberships a back button leads to where the page was opened from'
         ->assertSee('href="'.$from.'"', false);
 });
 
+test('a foreign referer sharing the app url as prefix is not used as back link', function (): void {
+    $community = newCommunity();
+    $user = actingAsMember($community);
+
+    $this->withHeader('referer', rtrim(url('/'), '/').'.evil.tld/phish')
+        ->get(route('profile.memberships.export', ['realm' => $community->getShortCode(), 'username' => $user->username]))
+        ->assertOk()
+        ->assertDontSee('evil.tld')
+        ->assertSee('href="'.route('profile.memberships', ['realm' => $community->getShortCode(), 'username' => $user->username]).'"', false);
+});
+
 test('exporting requires at least one selected membership', function (): void {
     $community = newCommunity();
     $user = actingAsMember($community);
