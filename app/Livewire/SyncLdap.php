@@ -31,8 +31,7 @@ class SyncLdap extends Component
      */
     public function mount(string $uid): void
     {
-        $realm = Community::findByOrFail('ou', $uid);
-        abort_unless(User::current()->can('admin', $realm), 403);
+        $this->authorizeRealm($uid);
 
         $this->uid = $uid;
     }
@@ -51,7 +50,7 @@ class SyncLdap extends Component
      */
     public function loadSyncPreview(LdapSyncDiff $diff): void
     {
-        $realm = Community::findByOrFail('ou', $this->uid);
+        $realm = $this->authorizeRealm($this->uid);
 
         $roleChanges = $diff->roleChanges($realm);
         $groupChanges = $diff->groupChanges($realm);
@@ -65,6 +64,8 @@ class SyncLdap extends Component
 
     public function syncLdap(): void
     {
+        $this->authorizeRealm($this->uid);
+
         $rolesExitCode = Artisan::call('ldap:sync-roles', ['community' => $this->uid]);
         $groupsExitCode = Artisan::call('ldap:sync-groups', ['community' => $this->uid]);
 
@@ -127,5 +128,14 @@ class SyncLdap extends Component
             'additions' => array_map(fn (string $dn): array => $membersByDn->get($dn, $fallback($dn)), $entry['additions']),
             'removals' => array_map(fn (string $dn): array => $membersByDn->get($dn, $fallback($dn)), $entry['removals']),
         ], $entries);
+    }
+
+    // Actions are separate requests; admin rights may have been revoked since mount()
+    private function authorizeRealm(string $uid): Community
+    {
+        $realm = Community::findByOrFail('ou', $uid);
+        abort_unless(User::current()->can('admin', $realm), 403);
+
+        return $realm;
     }
 }

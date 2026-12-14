@@ -40,6 +40,7 @@ class MailmanSyncStatus extends Component
 
     public function refresh(): void
     {
+        abort_unless(User::current()->can('admin', Community::findByOrFail('ou', $this->uid)), 403);
         MailmanListSyncStatus::forgetRealm($this->uid);
     }
 

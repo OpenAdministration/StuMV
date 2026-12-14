@@ -134,6 +134,8 @@ class Picture extends Component
 
     public function deletePicture(): RedirectResponse
     {
+        $this->authorize('manageProfile', [User::class, Community::findOrFailByUid($this->realm_uid), $this->currentUsername]);
+
         // Remove image URL from LDAP
         $user = $this->findLdapUser($this->currentUsername);
         if ($user->hasAttribute('jpegPhoto')) {

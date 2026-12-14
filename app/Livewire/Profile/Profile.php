@@ -207,6 +207,7 @@ class Profile extends Component
 
     public function save(): void
     {
+        $this->authorize('manageProfile', [User::class, Community::findOrFailByUid($this->realm_uid), $this->currentUsername]);
         $this->validate();
         $this->validateAdditionalEmails();
         $before = $this->profileForActivityLog($this->findUser($this->uid));
