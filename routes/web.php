@@ -255,7 +255,6 @@ Route::get('documentation', fn () => redirect('https://www.stufis.de/stumv'))->n
 Route::get('source-code', fn () => redirect('https://github.com/openadministration/stumv'))->name('source-code');
 
 require __DIR__.'/auth.php';
-Route::get('_debug-navmenu', fn () => view('_debug_navmenu'));
 
 // A realm-scoped fallback. Existing only so the {realm} segment resolves to
 // a real Community for URLs like "{realm}/memberss" (a typo, not a bad
