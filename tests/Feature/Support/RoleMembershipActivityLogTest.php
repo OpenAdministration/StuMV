@@ -46,7 +46,7 @@ test('adding a person to a role logs all fields of the membership', function ():
         ]);
 });
 
-test('editing a membership logs only the fields that changed', function (): void {
+test('editing a membership logs the person and only the fields that changed', function (): void {
     $community = newCommunity();
     $committee = TestLdap::makeCommittee($community, 'fsr');
     TestLdap::makeRole($committee, 'mitglied');
@@ -59,7 +59,7 @@ test('editing a membership logs only the fields that changed', function (): void
         ->call('save')
         ->assertHasNoErrors();
 
-    expect(ActivityLog::sole()->details)->toBe(['until' => ['old' => null, 'new' => '2027-09-30']]);
+    expect(ActivityLog::sole()->details)->toBe(['person' => $member->uid, 'until' => ['old' => null, 'new' => '2027-09-30']]);
 });
 
 test('saving a membership unchanged logs nothing', function (): void {
@@ -81,8 +81,8 @@ test('terminating memberships logs the end date of each', function (): void {
     $community = newCommunity();
     $committee = TestLdap::makeCommittee($community, 'fsr');
     TestLdap::makeRole($committee, 'mitglied');
-    $ids = collect([TestLdap::member($community), TestLdap::member($community)])
-        ->map(fn ($member) => RoleMembership::create(['realm' => $community->getShortCode(), 'role_cn' => 'mitglied', 'committee_dn' => $committee->getDn(), 'username' => $member->username, 'from' => '2026-01-01'])->id);
+    $members = collect([TestLdap::member($community), TestLdap::member($community)]);
+    $ids = $members->map(fn ($member) => RoleMembership::create(['realm' => $community->getShortCode(), 'role_cn' => 'mitglied', 'committee_dn' => $committee->getDn(), 'username' => $member->username, 'from' => '2026-01-01'])->id);
     actingAsModerator($community);
 
     Livewire::test(TerminateRoleMemberships::class, ['realm' => $community, 'ou' => 'fsr', 'cn' => 'mitglied'])
@@ -92,7 +92,7 @@ test('terminating memberships logs the end date of each', function (): void {
         ->assertHasNoErrors();
 
     expect(ActivityLog::where('action', 'role_membership.updated')->pluck('subject_id')->all())->toEqualCanonicalizing($ids->map(strval(...))->all())
-        ->and(ActivityLog::first()->details)->toBe(['until' => ['old' => null, 'new' => '2026-11-30']]);
+        ->and(ActivityLog::orderBy('id')->pluck('details')->all())->toEqualCanonicalizing($members->map(fn ($member): array => ['person' => $member->uid, 'until' => ['old' => null, 'new' => '2026-11-30']])->all());
 });
 
 test('removing a membership logs it with its fields and name', function (): void {

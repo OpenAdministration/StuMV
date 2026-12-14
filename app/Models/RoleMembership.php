@@ -58,10 +58,13 @@ class RoleMembership extends Model
      */
     public function recordAction(string $event, ?array $before = null, ?RealmIdentityProvider $actor = null): void
     {
-        $changes = $before === null ? $this->activityLogAttributes() : ActivityLogger::diff($before, $this->activityLogAttributes());
+        $attributes = $this->activityLogAttributes();
+        $changes = $before === null ? $attributes : ActivityLogger::diff($before, $attributes);
         if ($before !== null && $changes === []) {
             return;
         }
+
+        $changes = array_merge(['person' => $attributes['person']], $changes);
 
         $committee = Str::after(Str::before((string) $this->committee_dn, ','), '=');
         resolve(ActivityLogger::class)->record(
