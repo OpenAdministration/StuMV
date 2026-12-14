@@ -69,11 +69,7 @@ class UsersNotInUniLdap extends Component
             ->select(['*', 'pwdAccountLockedTime'])
             ->get();
 
-        $domains = [];
-        $domainEntries = Domain::fromCommunity($this->uid)->get();
-        foreach ($domainEntries as $item) {
-            $domains[] = $item->dc[0];
-        }
+        $domains = $this->domains();
 
         // Only members whose email belongs to one of this realm's registered
         // domains are relevant to look up in the uni LDAP at all.
@@ -174,10 +170,28 @@ class UsersNotInUniLdap extends Component
     {
         $community = Community::findByOrFail('ou', $this->uid);
         $this->authorize('admin', $community);
+        // userToDelete is client state; admins may only delete what this tool would list
+        abort_unless($this->isMissingFromUniLdap($community, $this->userToDelete), 404);
 
         AccountPurger::purge($community, $this->userToDelete);
 
         Flux::toast(variant: 'success', text: __('tools.userDeletedSuccessfully'));
         Flux::modal('confirm-delete-user')->close();
+    }
+
+    private function isMissingFromUniLdap(Community $community, string $username): bool
+    {
+        $mail = (string) User::query()->in($community->peopleDn())->where('uid', '=', $username)->first()?->getFirstAttribute('mail');
+        $domain = explode('@', $mail)[1] ?? null;
+
+        return $domain !== null
+            && in_array($domain, $this->domains(), true)
+            && ! UniLdapUser::where('mail', '=', $mail)->exists();
+    }
+
+    /** @return list<string> */
+    private function domains(): array
+    {
+        return array_values(Domain::fromCommunity($this->uid)->get()->map(fn (Domain $domain): string => (string) $domain->getFirstAttribute('dc'))->all());
     }
 }

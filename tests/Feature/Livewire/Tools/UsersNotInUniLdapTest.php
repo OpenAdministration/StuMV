@@ -26,6 +26,14 @@ beforeEach(function (): void {
     ]), 'uni');
 });
 
+/** Members' addresses are @example.test; only registered domains are compared at all. */
+function registerExampleDomain(string $realmUid): void
+{
+    $domain = new Domain(['dc' => 'example.test']);
+    $domain->setDn('dc=example.test,'.Domain::dnRoot($realmUid));
+    $domain->save();
+}
+
 test('the page 404s when the uni LDAP connection has no base_dn configured', function (): void {
     config(['ldap.connections.uni.base_dn' => null]);
     $community = newCommunity();
@@ -209,6 +217,7 @@ test('deleting a user removes the LDAP entry, database rows, and profile picture
 
     $community = newCommunity();
     $member = TestLdap::member($community);
+    registerExampleDomain($community->getShortCode());
     actingAsSuperAdmin();
 
     Storage::disk('public')->put('avatars/some-file-id.webp', 'fake-image-contents');
@@ -232,6 +241,7 @@ test('deleting a user removes the LDAP entry, database rows, and profile picture
 test('deleting a user without a profile picture does not error', function (): void {
     $community = newCommunity();
     $member = TestLdap::member($community);
+    registerExampleDomain($community->getShortCode());
     actingAsSuperAdmin();
 
     Livewire::test(UsersNotInUniLdap::class, ['realm' => $community])
@@ -272,6 +282,7 @@ test('a realm admin may lock a user', function (): void {
 test('a realm admin may delete a user', function (): void {
     $community = newCommunity();
     $member = TestLdap::member($community);
+    registerExampleDomain($community->getShortCode());
     actingAsAdmin($community);
 
     Livewire::test(UsersNotInUniLdap::class, ['realm' => $community])
@@ -280,6 +291,20 @@ test('a realm admin may delete a user', function (): void {
         ->assertOk();
 
     expect(TestLdap::findByUsername($member->username))->toBeNull();
+});
+
+test('an admin cannot delete a member the tool would not list', function (): void {
+    $community = newCommunity();
+    $member = TestLdap::member($community);
+    actingAsAdmin($community);
+
+    // no registered domain, so the member is never compared against the uni LDAP
+    Livewire::test(UsersNotInUniLdap::class, ['realm' => $community])
+        ->set('userToDelete', $member->username)
+        ->call('deleteUser')
+        ->assertNotFound();
+
+    expect(TestLdap::findByUsername($member->username))->not->toBeNull();
 });
 
 test('a moderator may not delete a user', function (): void {
