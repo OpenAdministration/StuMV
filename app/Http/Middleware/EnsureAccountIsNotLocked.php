@@ -13,9 +13,9 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureAccountIsNotLocked
 {
     /**
-     * Discards the session of a user whose account was locked after they
-     * already logged in. Login itself is blocked separately by
-     * App\Ldap\Rules\DenyLockedUsers.
+     * Discards the session of a user whose account was locked or whose LDAP
+     * entry is gone after they logged in, e.g. via a "remember me" cookie.
+     * Login itself is blocked separately by App\Ldap\Rules\DenyLockedUsers.
      *
      * @param  Closure(Request):Response  $next
      */
@@ -24,7 +24,8 @@ class EnsureAccountIsNotLocked
         $user = $request->user();
         $ldapUser = $user?->ldapOrNull();
 
-        if ($ldapUser && LdapUser::isLockedByUsername($ldapUser->getFirstAttribute('uid'), Dn::parentOf($ldapUser))) {
+        $gone = $user !== null && $ldapUser === null;
+        if ($gone || ($ldapUser && LdapUser::isLockedByUsername($ldapUser->getFirstAttribute('uid'), Dn::parentOf($ldapUser)))) {
             $realmLoginUrl = Community::loginUrlFor($user->realm);
 
             Auth::guard('web')->logout();

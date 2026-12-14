@@ -44,11 +44,6 @@
                         class="w-full! [&>*]:flex-1! [&>*]:w-auto!"
                     />
 
-                    <flux:field variant="inline" class="items-center">
-                        <flux:checkbox name="remember" />
-                        <flux:label class="mb-0!">{{ __('auth.remember_me') }}</flux:label>
-                    </flux:field>
-
                     <flux:button variant="primary" icon="log-in" type="submit">{{ __('auth.log_in') }}</flux:button>
 
                     @if($identityProviders->isNotEmpty())

@@ -49,11 +49,6 @@ class LoginRequest extends FormRequest
         return (string) $this->input('password');
     }
 
-    public function remember(): bool
-    {
-        return $this->boolean('remember');
-    }
-
     /** Empty for accounts without a TOTP token. */
     public function code(): string
     {
@@ -78,7 +73,7 @@ class LoginRequest extends FormRequest
         ];
 
         try {
-            $auth = Auth::attempt($credentials, $this->remember());
+            $auth = Auth::attempt($credentials);
         } catch (LdapRecordException) {
             // this should not be needed, but it is for bad credentials right now -> TLS Error :/
             $auth = false;

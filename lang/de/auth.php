@@ -29,7 +29,6 @@ return [
     'verification_mail_button_action' => 'E-Mail-Adresse bestätigen',
     'verification_mail_line_after_action' => 'Falls du im StuMV keinen Account erstellt hast, musst du nichts weiter tun.',
 
-    'remember_me' => 'Angemeldet bleiben',
     'forgot_password' => 'Passwort vergessen?',
     'send_verification_email' => 'Verifizierungs-E-Mail senden',
     'log_in' => 'Anmelden',

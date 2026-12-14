@@ -28,3 +28,15 @@ test('an active user is not affected by the lock check', function (): void {
 
     $this->assertAuthenticated();
 });
+
+test('a user whose LDAP entry was deleted is logged out', function (): void {
+    $community = newCommunity();
+    $user = actingAsMember($community);
+    $uid = $community->getShortCode();
+
+    TestLdap::findByUsername($user->username)->delete();
+
+    $this->get("/$uid/profile/".$user->username)->assertRedirect(route('realm.login', ['realm' => $uid]));
+
+    $this->assertGuest();
+});

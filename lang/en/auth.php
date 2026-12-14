@@ -29,7 +29,6 @@ return [
     'verification_mail_button_action' => 'Confirm email address',
     'verification_mail_line_after_action' => 'If you did not create an account in the StuMV, you do not need to do anything further.',
 
-    'remember_me' => 'Remember me',
     'forgot_password' => 'Forgot your password?',
     'send_verification_email' => 'Send verification Email',
     'log_in' => 'Log in',
