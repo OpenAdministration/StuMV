@@ -2,8 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
-use App\Ldap\Community;
-use App\Ldap\User as LdapUser;
+use App\Support\Auth\Totp;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -25,6 +24,7 @@ class LoginRequest extends FormRequest
         return [
             'uid' => ['required', 'string'],
             'password' => ['required', 'string'],
+            'code' => ['nullable', 'string', 'regex:/^\d{'.Totp::DIGITS.'}$/'],
         ];
     }
 
@@ -43,21 +43,19 @@ class LoginRequest extends FormRequest
         return $this->boolean('remember');
     }
 
-    /** Looked up by the service account, so the password is not checked here. */
-    public function findLdapUser(Community $realm): ?LdapUser
+    /** Empty for accounts without a TOTP token. */
+    public function code(): string
     {
-        [$attribute, $value] = $this->loginAttribute();
-
-        return LdapUser::query()->in($realm->peopleDn())->where($attribute, '=', $value)->first();
+        return (string) $this->input('code');
     }
 
     /**
      * Attempt to authenticate the request's credentials. For an account with
-     * a TOTP token, OpenLDAP's otp overlay expects $code appended to the password.
+     * a TOTP token, OpenLDAP's otp overlay expects the code appended to the password.
      *
      * @throws ValidationException
      */
-    public function authenticate(string $code = '', string $failedMessage = 'auth.failed'): void
+    public function authenticate(): void
     {
         $this->ensureIsNotRateLimited();
 
@@ -65,7 +63,7 @@ class LoginRequest extends FormRequest
 
         $credentials = [
             $attribute => $value,
-            'password' => $this->password().$code,
+            'password' => $this->password().$this->code(),
         ];
 
         try {
@@ -78,7 +76,7 @@ class LoginRequest extends FormRequest
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'uid' => trans($failedMessage),
+                'uid' => trans($this->code() === '' ? 'auth.failed' : 'auth.two_factor_failed'),
             ]);
         }
 

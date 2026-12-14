@@ -96,62 +96,58 @@ describe('login', function (): void {
         expect(session('auth_methods'))->toBe(['pwd']);
     });
 
-    test('an account with a token is asked for the code and then logged in', function (): void {
+    test('an account with a token logs in with password and code', function (): void {
         $community = newCommunity();
         [$user, $secret] = enrolledMember($community);
         $realm = $community->getShortCode();
 
-        $this->post(route('realm.login', ['realm' => $realm]), ['uid' => $user->username, 'password' => TWO_FACTOR_PASSWORD])
-            ->assertRedirect(route('realm.login.code', ['realm' => $realm]));
-        $this->assertGuest();
-
-        $this->get(route('realm.login.code', ['realm' => $realm]))->assertOk()->assertSee('one-time-code', false);
-
-        $this->post(route('realm.login.code', ['realm' => $realm]), ['code' => Totp::code($secret)])
+        $this->post(route('realm.login', ['realm' => $realm]), ['uid' => $user->username, 'password' => TWO_FACTOR_PASSWORD, 'code' => Totp::code($secret)])
             ->assertRedirect(RouteServiceProvider::home($realm));
 
         $this->assertAuthenticatedAs($user);
         expect(session('auth_methods'))->toBe(['pwd', 'otp']);
     });
 
-    test('a wrong code sends the person back to the password', function (): void {
+    test('the login page asks for the code up front', function (): void {
+        $this->get(route('realm.login', ['realm' => newCommunity()->getShortCode()]))
+            ->assertOk()
+            ->assertSee('one-time-code', false);
+    });
+
+    test('a missing code fails like a wrong password, so 2FA use stays hidden', function (): void {
         $community = newCommunity();
-        [$user, $secret] = enrolledMember($community);
+        [$user] = enrolledMember($community);
+        $plain = memberWithPassword($community);
         $realm = $community->getShortCode();
 
-        $this->post(route('realm.login', ['realm' => $realm]), ['uid' => $user->username, 'password' => TWO_FACTOR_PASSWORD]);
+        foreach ([[$user->username, TWO_FACTOR_PASSWORD], [$plain->username, 'wrong-password'], ['nobody', 'wrong-password']] as [$uid, $password]) {
+            $this->post(route('realm.login', ['realm' => $realm]), ['uid' => $uid, 'password' => $password])
+                ->assertRedirect()
+                ->assertSessionHasErrors(['uid' => __('auth.failed')]);
+        }
+
+        $this->assertGuest();
+    });
+
+    test('a wrong code fails', function (): void {
+        $community = newCommunity();
+        [$user, $secret] = enrolledMember($community);
         $wrongCode = str_pad((string) ((((int) Totp::code($secret)) + 500000) % 1000000), 6, '0', STR_PAD_LEFT);
 
-        $this->post(route('realm.login.code', ['realm' => $realm]), ['code' => $wrongCode])
-            ->assertRedirect(route('realm.login', ['realm' => $realm]))
+        $this->post(route('realm.login', ['realm' => $community->getShortCode()]), ['uid' => $user->username, 'password' => TWO_FACTOR_PASSWORD, 'code' => $wrongCode])
             ->assertSessionHasErrors(['uid' => __('auth.two_factor_failed')]);
 
         $this->assertGuest();
-        $this->get(route('realm.login.code', ['realm' => $realm]))->assertRedirect(route('realm.login', ['realm' => $realm]));
     });
 
     test('a wrong password fails even with the right code', function (): void {
         $community = newCommunity();
         [$user, $secret] = enrolledMember($community);
-        $realm = $community->getShortCode();
 
-        $this->post(route('realm.login', ['realm' => $realm]), ['uid' => $user->username, 'password' => 'wrong-password'])
-            ->assertRedirect(route('realm.login.code', ['realm' => $realm]));
-
-        $this->post(route('realm.login.code', ['realm' => $realm]), ['code' => Totp::code($secret)])
+        $this->post(route('realm.login', ['realm' => $community->getShortCode()]), ['uid' => $user->username, 'password' => 'wrong-password', 'code' => Totp::code($secret)])
             ->assertSessionHasErrors('uid');
 
         $this->assertGuest();
-    });
-
-    test('the code page needs a pending login', function (): void {
-        $community = newCommunity();
-        $realm = $community->getShortCode();
-
-        $this->get(route('realm.login.code', ['realm' => $realm]))->assertRedirect(route('realm.login', ['realm' => $realm]));
-        $this->post(route('realm.login.code', ['realm' => $realm]), ['code' => '123456'])
-            ->assertRedirect(route('realm.login', ['realm' => $realm]))
-            ->assertSessionHasErrors('uid');
     });
 
     test('the id_token reports both factors in amr', function (): void {
@@ -159,8 +155,7 @@ describe('login', function (): void {
         [$user, $secret] = enrolledMember($community);
         $realm = $community->getShortCode();
 
-        $this->post(route('realm.login', ['realm' => $realm]), ['uid' => $user->username, 'password' => TWO_FACTOR_PASSWORD]);
-        $this->post(route('realm.login.code', ['realm' => $realm]), ['code' => Totp::code($secret)]);
+        $this->post(route('realm.login', ['realm' => $realm]), ['uid' => $user->username, 'password' => TWO_FACTOR_PASSWORD, 'code' => Totp::code($secret)]);
 
         $client = resolve(ClientRepository::class)->createAuthorizationCodeGrantClient('Amr Client', ['https://example.test/callback']);
         $client->forceFill(['community_uid' => $realm, 'requires_consent' => false])->save();

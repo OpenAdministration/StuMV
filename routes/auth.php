@@ -25,8 +25,6 @@ Route::middleware('guest')->group(function (): void {
 
     Route::get('{realm}/login', [AuthenticatedSessionController::class, 'create'])->name('realm.login');
     Route::post('{realm}/login', [AuthenticatedSessionController::class, 'store']);
-    Route::get('{realm}/login/code', [AuthenticatedSessionController::class, 'createCode'])->name('realm.login.code');
-    Route::post('{realm}/login/code', [AuthenticatedSessionController::class, 'storeCode']);
 
     // No separate register picker - registration is into one specific realm
     // (resolved by the domain the visitor's email belongs to, see

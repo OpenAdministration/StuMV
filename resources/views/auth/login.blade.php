@@ -35,6 +35,12 @@
                         <flux:error name="password" />
                     </flux:field>
 
+                    <flux:field>
+                        <flux:label :badge="__('common.optional')">{{ __('auth.two_factor_code') }}</flux:label>
+                        <flux:input name="code" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" />
+                        <flux:error name="code" />
+                    </flux:field>
+
                     <flux:field variant="inline" class="items-center">
                         <flux:checkbox name="remember" />
                         <flux:label class="mb-0!">{{ __('auth.remember_me') }}</flux:label>

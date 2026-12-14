@@ -7,6 +7,7 @@ return [
     'based_on' => ':name is based on',
     'options' => 'Options',
     'password' => 'Password',
+    'optional' => 'Optional',
     'email' => 'Email',
     'name' => 'Name',
     'username' => 'Username',

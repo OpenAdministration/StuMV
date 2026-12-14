@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
-use App\Http\Requests\Auth\TwoFactorLoginRequest;
 use App\Ldap\Community;
 use App\Models\RealmBranding;
 use App\Models\RealmIdentityProvider;
@@ -18,7 +17,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Redirector;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\ValidationException;
 
 class AuthenticatedSessionController extends Controller
 {
@@ -62,55 +60,10 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(Community $realm, LoginRequest $request): RedirectResponse
     {
-        $request->ensureIsNotRateLimited();
-
-        // The password can't be checked on its own for such an account (the
-        // otp overlay only accepts password+code), so ask for the code first.
-        if ($request->findLdapUser($realm)?->hasTotp()) {
-            TwoFactorLoginRequest::stash($request);
-
-            return to_route('realm.login.code', $realm);
-        }
-
+        // Code on the same page as the password: a separate step would reveal which accounts use 2FA.
         $request->authenticate();
 
-        return $this->completeLogin($realm, $request, ['pwd']);
-    }
-
-    public function createCode(Community $realm, Request $request): RedirectResponse|Factory|View
-    {
-        if (! TwoFactorLoginRequest::hasPending($request)) {
-            return to_route('realm.login', $realm);
-        }
-
-        return view('auth.login-code', [
-            'realm' => $realm,
-            'branding' => RealmBranding::forRealm($realm->getShortCode()),
-        ]);
-    }
-
-    public function storeCode(Community $realm, TwoFactorLoginRequest $request): RedirectResponse
-    {
-        if (! TwoFactorLoginRequest::hasPending($request)) {
-            return to_route('realm.login', $realm)
-                ->withErrors(['uid' => __('auth.two_factor_expired')]);
-        }
-
-        try {
-            $request->authenticate($request->code(), 'auth.two_factor_failed');
-        } catch (ValidationException $validationException) {
-            // A wrong password only shows up here, so start over from the password.
-            $login = $request->login();
-            TwoFactorLoginRequest::forget($request);
-
-            return to_route('realm.login', $realm)
-                ->withInput(['uid' => $login])
-                ->withErrors($validationException->errors());
-        }
-
-        TwoFactorLoginRequest::forget($request);
-
-        return $this->completeLogin($realm, $request, ['pwd', 'otp']);
+        return $this->completeLogin($realm, $request, $request->code() === '' ? ['pwd'] : ['pwd', 'otp']);
     }
 
     /** @param  list<string>  $methods  OIDC "amr" values */

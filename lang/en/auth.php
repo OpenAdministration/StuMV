@@ -17,7 +17,6 @@ return [
     'password' => 'The provided password is incorrect.',
     'two_factor_code' => 'One-time code',
     'two_factor_failed' => 'The password or one-time code is incorrect.',
-    'two_factor_expired' => 'Signing in took too long. Please sign in again.',
     'logout_confirmation' => 'You are logged in as :user. Do you want to log out?',
     'throttle' => 'Too many login attempts. Please try again in :seconds seconds.',
     'forgot_password_text' => 'Forgot your password? No problem. Just let us know your email address and we will email you a password reset link that will allow you to choose a new one.',
