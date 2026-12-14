@@ -17,6 +17,7 @@ test('a group can be mapped to a mailman list', function (): void {
     $community = newCommunity();
     $group = TestLdap::makeGroup($community, 'newsletter');
     actingAsAdmin($community);
+    MailmanDomainRealm::create(['mail_host' => 'lists.example.org', 'realm' => $community->getShortCode()]);
 
     Livewire::test(NewGroupMailmanList::class, ['realm' => $community])
         ->set('member_groups', ['newsletter'])
@@ -37,6 +38,7 @@ test('a list that is already mapped cannot be mapped a second time', function ()
     TestLdap::makeGroup($community, 'newsletter');
     TestLdap::makeGroup($community, 'digest');
     actingAsAdmin($community);
+    MailmanDomainRealm::create(['mail_host' => 'lists.example.org', 'realm' => $community->getShortCode()]);
 
     Livewire::test(NewGroupMailmanList::class, ['realm' => $community])
         ->set('member_groups', ['newsletter'])
@@ -60,6 +62,7 @@ test('a list mapped in another realm cannot be mapped again', function (): void 
     $community = newCommunity();
     TestLdap::makeGroup($community, 'newsletter');
     actingAsAdmin($community);
+    MailmanDomainRealm::create(['mail_host' => 'lists.example.org', 'realm' => $community->getShortCode()]);
 
     Livewire::test(NewGroupMailmanList::class, ['realm' => $community])
         ->set('member_groups', ['newsletter'])
@@ -72,6 +75,7 @@ test('mapping the same group to the same list twice is rejected', function (): v
     $community = newCommunity();
     TestLdap::makeGroup($community, 'newsletter');
     actingAsAdmin($community);
+    MailmanDomainRealm::create(['mail_host' => 'lists.example.org', 'realm' => $community->getShortCode()]);
 
     Livewire::test(NewGroupMailmanList::class, ['realm' => $community])
         ->set('member_groups', ['newsletter'])
@@ -92,6 +96,7 @@ test('the same group can be mapped to two different lists', function (): void {
     $community = newCommunity();
     TestLdap::makeGroup($community, 'newsletter');
     actingAsAdmin($community);
+    MailmanDomainRealm::create(['mail_host' => 'lists.example.org', 'realm' => $community->getShortCode()]);
 
     Livewire::test(NewGroupMailmanList::class, ['realm' => $community])
         ->set('member_groups', ['newsletter'])
@@ -111,6 +116,7 @@ test('the same group can be mapped to two different lists', function (): void {
 test('mapping requires a group', function (): void {
     $community = newCommunity();
     actingAsAdmin($community);
+    MailmanDomainRealm::create(['mail_host' => 'lists.example.org', 'realm' => $community->getShortCode()]);
 
     Livewire::test(NewGroupMailmanList::class, ['realm' => $community])
         ->set('mailman_list_id', 'newsletter.lists.example.org')
@@ -122,6 +128,7 @@ test('mapping requires a mailman list id', function (): void {
     $community = newCommunity();
     TestLdap::makeGroup($community, 'newsletter');
     actingAsAdmin($community);
+    MailmanDomainRealm::create(['mail_host' => 'lists.example.org', 'realm' => $community->getShortCode()]);
 
     Livewire::test(NewGroupMailmanList::class, ['realm' => $community])
         ->set('member_groups', ['newsletter'])
@@ -146,6 +153,7 @@ test('a mapping can have several groups per role', function (): void {
     $community = newCommunity();
     $groups = collect(['newsletter', 'digest', 'board', 'mods'])->mapWithKeys(fn (string $cn) => [$cn => TestLdap::makeGroup($community, $cn)]);
     actingAsAdmin($community);
+    MailmanDomainRealm::create(['mail_host' => 'lists.example.org', 'realm' => $community->getShortCode()]);
 
     Livewire::test(NewGroupMailmanList::class, ['realm' => $community])
         ->set('mailman_list_id', 'newsletter.lists.example.org')
@@ -163,6 +171,7 @@ test('groups from outside the realm are rejected', function (): void {
     $community = newCommunity();
     TestLdap::makeGroup($community, 'newsletter');
     actingAsAdmin($community);
+    MailmanDomainRealm::create(['mail_host' => 'lists.example.org', 'realm' => $community->getShortCode()]);
 
     Livewire::test(NewGroupMailmanList::class, ['realm' => $community])
         ->set('mailman_list_id', 'newsletter.lists.example.org')
@@ -178,6 +187,7 @@ test('a mapping can be edited', function (): void {
     $board = TestLdap::makeGroup($community, 'board');
     $mapping = makeMailmanList(['realm' => $community->getShortCode(), 'mailman_list_id' => 'newsletter.lists.example.org'], [$newsletter->getDn()]);
     actingAsAdmin($community);
+    MailmanDomainRealm::create(['mail_host' => 'lists.example.org', 'realm' => $community->getShortCode()]);
 
     Livewire::test(NewGroupMailmanList::class, ['realm' => $community, 'listId' => 'newsletter.lists.example.org'])
         ->assertSet('member_groups', ['newsletter'])
@@ -289,6 +299,7 @@ test('lists cannot be created unless enabled', function (): void {
     $community = newCommunity();
     TestLdap::makeGroup($community, 'newsletter');
     actingAsAdmin($community);
+    MailmanDomainRealm::create(['mail_host' => 'lists.example.org', 'realm' => $community->getShortCode()]);
 
     Livewire::test(NewGroupMailmanList::class, ['realm' => $community])
         ->assertDontSee(__('group_mailman_lists.create_new_list'))
@@ -413,4 +424,46 @@ test('without Mailman\'s domain list no domain can be chosen', function (): void
         ->assertHasErrors(['mail_host']);
 
     Log::shouldHaveReceived('warning')->with(Mockery::pattern('/could not fetch domains/'));
+});
+
+test('an existing list can only be mapped under a domain released for the realm', function (): void {
+    $community = newCommunity();
+    TestLdap::makeGroup($community, 'newsletter');
+    actingAsAdmin($community);
+    MailmanDomainRealm::create(['mail_host' => 'lists.example.org', 'realm' => $community->getShortCode()]);
+    MailmanDomainRealm::create(['mail_host' => 'lists.other.org', 'realm' => newCommunity()->getShortCode()]);
+
+    Livewire::test(NewGroupMailmanList::class, ['realm' => $community])
+        ->set('member_groups', ['newsletter'])
+        ->set('mailman_list_id', 'board.lists.other.org')
+        ->call('save')
+        ->assertHasErrors(['mailman_list_id']);
+
+    expect(GroupMailmanList::count())->toBe(0);
+});
+
+test('a list id with path characters is rejected', function (string $listId): void {
+    $community = newCommunity();
+    TestLdap::makeGroup($community, 'newsletter');
+    actingAsAdmin($community);
+    MailmanDomainRealm::create(['mail_host' => 'lists.example.org', 'realm' => $community->getShortCode()]);
+
+    Livewire::test(NewGroupMailmanList::class, ['realm' => $community])
+        ->set('member_groups', ['newsletter'])
+        ->set('mailman_list_id', $listId)
+        ->call('save')
+        ->assertHasErrors(['mailman_list_id' => 'regex']);
+})->with(['../members.lists.example.org', 'a/b.lists.example.org']);
+
+test('a mapping whose domain is no longer released can still be edited unchanged', function (): void {
+    $community = newCommunity();
+    $newsletter = TestLdap::makeGroup($community, 'newsletter');
+    TestLdap::makeGroup($community, 'board');
+    makeMailmanList(['realm' => $community->getShortCode(), 'mailman_list_id' => 'newsletter.lists.example.org'], [$newsletter->getDn()]);
+    actingAsAdmin($community);
+
+    Livewire::test(NewGroupMailmanList::class, ['realm' => $community, 'listId' => 'newsletter.lists.example.org'])
+        ->set('moderator_groups', ['board'])
+        ->call('save')
+        ->assertHasNoErrors();
 });

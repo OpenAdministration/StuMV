@@ -30,7 +30,7 @@ Ab dann kann die Studierendenschaft sich selbst verwalten.
 
 ## Mailinglisten-Domains
 
-Unter **Einstellungen → Mailinglisten-Domains** legst du fest, welche Studierendenschaften unter welcher Mailman-Domain neue [Mailinglisten](/user/administration/mailinglisten) anlegen dürfen.
+Unter **Einstellungen → Mailinglisten-Domains** legst du fest, welche Studierendenschaften unter welcher Mailman-Domain [Mailinglisten](/user/administration/mailinglisten) anlegen und bestehende Listen verknüpfen dürfen. Eine Studierendenschaft ohne freigegebene Domain kann keine neuen Listen zuordnen.
 
 ## Aktivitätsprotokoll aller Studierendenschaften
 

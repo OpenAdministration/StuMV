@@ -10,7 +10,7 @@ Diese Funktion steht nur zur Verfügung, wenn die Installation an einen Mailman-
 
 1. Öffne **Mailinglisten** in der Seitenleiste und klicke auf **Neue Mailingliste**.
 2. Wähle, ob du eine **bestehende Liste verknüpfen** oder eine **neue Liste anlegen** möchtest:
-   - *Bestehende Liste:* Gib die **Mailman-Listen-ID** ein, z. B. `vorstand.lists.example.org` – das ist nicht die Versandadresse.
+   - *Bestehende Liste:* Gib die **Mailman-Listen-ID** ein, z. B. `vorstand.lists.example.org` – das ist nicht die Versandadresse. Die Liste muss unter einer Domain liegen, die die Betreiber:innen für deine Studierendenschaft freigegeben haben.
    - *Neue Liste:* Gib einen **Listennamen** ein und wähle eine **Domain**. Welche Domains zur Auswahl stehen, legen die Betreiber:innen fest.
 3. Wähle die Gruppen:
 

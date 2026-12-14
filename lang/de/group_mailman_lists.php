@@ -68,6 +68,8 @@ return [
     'mail_host' => 'Domain',
     'select_mail_host' => 'Domain auswählen',
     'list_name_invalid' => 'Der Listenname darf nur Kleinbuchstaben, Ziffern, Punkte, Plus-, Binde- und Unterstriche enthalten.',
+    'list_id_invalid' => 'Die Listen-ID muss die Form name.domain haben, z. B. "vorstand.lists.example.org".',
+    'list_domain_not_allowed' => 'Diese Liste liegt unter keiner Domain, die für diese Studierendenschaft freigegeben ist.',
     'list_exists' => 'Diese Mailingliste gibt es in Mailman bereits. Ordne sie über „Bestehende Liste verknüpfen“ zu.',
     'list_create_failed' => 'Die Mailingliste konnte nicht in Mailman angelegt werden. Details stehen im Log.',
     'domains_fetch_failed' => 'Die Domains konnten nicht von Mailman abgerufen werden.',

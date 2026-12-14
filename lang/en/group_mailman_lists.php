@@ -68,6 +68,8 @@ return [
     'mail_host' => 'Domain',
     'select_mail_host' => 'Select domain',
     'list_name_invalid' => 'The list name may only contain lowercase letters, digits, dots, plus signs, hyphens and underscores.',
+    'list_id_invalid' => 'The list ID must look like name.domain, e.g. "vorstand.lists.example.org".',
+    'list_domain_not_allowed' => 'This list is not under a domain released for this student body.',
     'list_exists' => 'This mailing list already exists in Mailman. Map it via "Link existing list".',
     'list_create_failed' => 'The mailing list could not be created in Mailman. See the log for details.',
     'domains_fetch_failed' => 'The domains could not be fetched from Mailman.',

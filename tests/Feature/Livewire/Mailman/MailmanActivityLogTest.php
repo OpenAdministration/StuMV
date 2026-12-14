@@ -25,6 +25,7 @@ test('a mailing list mapping is logged with its groups when created, changed, sw
     $newsletter = TestLdap::makeGroup($community, 'newsletter');
     $board = TestLdap::makeGroup($community, 'board');
     actingAsAdmin($community);
+    MailmanDomainRealm::create(['mail_host' => 'lists.example.org', 'realm' => $community->getShortCode()]);
 
     Livewire::test(NewGroupMailmanList::class, ['realm' => $community])
         ->set('member_groups', ['newsletter'])

@@ -7,6 +7,7 @@ use App\Ldap\Group;
 use App\Models\GroupMailmanList;
 use App\Models\MailmanDomainRealm;
 use App\Support\Mailman\MailmanClient;
+use Closure;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Client\RequestException;
@@ -106,7 +107,11 @@ class NewGroupMailmanList extends Component
             ]
             : [
                 // Across realms too: two mappings would keep undoing each other's sync.
-                'mailman_list_id' => ['required', 'string', 'max:255', Rule::unique('group_mailman_lists', 'mailman_list_id')->ignore($this->mappingId)],
+                'mailman_list_id' => [
+                    'required', 'string', 'max:255', 'regex:/^[a-z0-9][a-z0-9._+-]*\.[a-z0-9.-]+$/',
+                    Rule::unique('group_mailman_lists', 'mailman_list_id')->ignore($this->mappingId),
+                    $this->listDomainAllowed(...),
+                ],
             ];
 
         return $list + [
@@ -123,6 +128,7 @@ class NewGroupMailmanList extends Component
         return [
             'mailman_list_id.unique' => __('group_mailman_lists.list_already_mapped'),
             'list_name.regex' => __('group_mailman_lists.list_name_invalid'),
+            'mailman_list_id.regex' => __('group_mailman_lists.list_id_invalid'),
         ];
     }
 
@@ -165,6 +171,20 @@ class NewGroupMailmanList extends Component
         });
 
         return to_route('realms.group-mailman-lists', ['realm' => $this->uid]);
+    }
+
+    // Only lists under a domain the operators released for this realm, so no other realm's lists get taken over
+    private function listDomainAllowed(string $attribute, mixed $value, Closure $fail): void
+    {
+        $unchanged = $this->mappingId !== null
+            && GroupMailmanList::where('realm', $this->uid)->whereKey($this->mappingId)->value('mailman_list_id') === $value;
+
+        $allowed = collect(MailmanDomainRealm::allowedFor($this->uid))
+            ->contains(fn (string $domain): bool => is_string($value) && str_ends_with($value, '.'.$domain));
+
+        if (! $unchanged && ! $allowed) {
+            $fail(__('group_mailman_lists.list_domain_not_allowed'));
+        }
     }
 
     private function creatingList(): bool
