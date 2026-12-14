@@ -4,6 +4,8 @@ use App\Livewire\Profile\Sessions;
 use App\Models\User;
 use App\Support\Auth\LdapPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\Support\TestLdap;
@@ -131,6 +133,25 @@ test('a user can log out all their other sessions at once, keeping the current o
         ->assertHasNoErrors();
 
     expect(DB::table('sessions')->where('user_id', $user->id)->pluck('id')->all())->toBe([$currentId]);
+});
+
+test('logging out other sessions invalidates their remember-me cookies but renews the current one', function (): void {
+    $community = newCommunity();
+    $user = actingAsMember($community);
+    $user->forceFill(['remember_token' => 'old-token'])->save();
+    seedSession($user, session()->getId());
+    seedSession($user, 'other-'.bin2hex(random_bytes(8)));
+    $recaller = Auth::guard()->getRecallerName();
+
+    Livewire::withCookies([$recaller => $user->id.'|old-token|x'])
+        ->test(Sessions::class, ['realm' => $community, 'username' => $user->username])
+        ->call('logoutOtherSessions')
+        ->assertHasNoErrors();
+
+    $newToken = $user->fresh()->remember_token;
+    expect($newToken)->not->toBe('old-token')
+        ->and(Cookie::hasQueued($recaller))->toBeTrue()
+        ->and(Cookie::queued($recaller)->getValue())->toStartWith($user->id.'|'.$newToken.'|');
 });
 
 test('logging out all other sessions never touches a different account\'s sessions', function (): void {

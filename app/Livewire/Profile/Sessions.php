@@ -8,7 +8,9 @@ use App\Models\User as EloquentUser;
 use App\Support\Auth\UserAgentParser;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
@@ -112,8 +114,22 @@ class Sessions extends Component
         abort_if($sessionId === session()->getId(), 403);
 
         resolve('session')->getHandler()->destroy($sessionId);
+        $this->rotateRememberToken();
 
         Flux::toast(variant: 'success', text: __('profile.session_logged_out_success'));
+    }
+
+    /** "Remember me" cookies would sign ended devices straight back in; this device keeps its own. */
+    private function rotateRememberToken(): void
+    {
+        $user = $this->eloquentUser();
+        $user->setRememberToken(Str::random(60));
+        $user->save();
+
+        $guard = Auth::guard();
+        if ($guard->id() === $user->id && request()->cookies->has($guard->getRecallerName())) {
+            (fn () => $this->queueRecallerCookie($user))->call($guard);
+        }
     }
 
     private static function keyOf(string $sessionId): string
@@ -136,6 +152,7 @@ class Sessions extends Component
         foreach ($otherSessionIds as $sessionId) {
             resolve('session')->getHandler()->destroy($sessionId);
         }
+        $this->rotateRememberToken();
 
         Flux::toast(variant: 'success', text: __('profile.other_sessions_logged_out_success'));
         $this->closeLogoutOtherSessionsModal();
