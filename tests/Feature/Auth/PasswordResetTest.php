@@ -55,3 +55,23 @@ test('the reset password form can be rendered', function (): void {
         ->assertOk()
         ->assertSee('some-token');
 });
+
+test('the reset link uses APP_URL instead of the request host', function (): void {
+    $community = newCommunity();
+    $user = TestLdap::member($community);
+
+    Notification::fake();
+
+    $this->post('http://evil.example'.route('password.email', ['realm' => $community->getShortCode()], false), [
+        'mail' => $user->email,
+    ])->assertRedirect();
+
+    Notification::assertSentTo(
+        User::where('email', $user->email)->where('realm', $community->getShortCode())->firstOrFail(),
+        ResetPassword::class,
+        fn (ResetPassword $notification, array $channels, User $notifiable): bool => str_starts_with(
+            $notification->toMail($notifiable)->actionUrl,
+            rtrim((string) config('app.url'), '/').'/'
+        )
+    );
+});

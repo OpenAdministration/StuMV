@@ -94,6 +94,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Generated links (password reset, invitations, issuer) must not follow the request's Host header
+        URL::forceRootUrl(config('app.url'));
+
         // Livewire actions are separate requests; re-run the authorization middleware there too
         Livewire::addPersistentMiddleware([
             CommunityMember::class,

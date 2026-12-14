@@ -18,7 +18,7 @@ sudo -u www-data php artisan config:cache
 | `APP_ENV` | in Produktion immer `production` | `production` |
 | `APP_KEY` | Verschlüsselungsschlüssel, wird mit `php artisan key:generate` erzeugt. **Nicht ändern**, sonst sind verschlüsselte Daten (z. B. Secrets der Identity Provider) unlesbar. | `base64:…` |
 | `APP_DEBUG` | Fehlerdetails im Browser anzeigen. In Produktion **immer** `false`. | `false` |
-| `APP_URL` | öffentliche Adresse mit `https://`, ohne abschließenden Schrägstrich | `https://stumv.example.org` |
+| `APP_URL` | öffentliche Adresse mit `https://`, ohne abschließenden Schrägstrich. Alle Links in E-Mails werden daraus gebaut, Anfragen an andere Hostnamen lehnt StuMV ab | `https://stumv.example.org` |
 | `LOG_LEVEL` | Mindeststufe für Einträge in `storage/logs/laravel.log` | `warning` |
 
 ## Betreiberangaben

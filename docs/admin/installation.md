@@ -149,6 +149,14 @@ Danach mit `exit` zurück zu `root`.
 
 ```nginx
 # /etc/nginx/sites-available/stumv
+# Anfragen mit fremdem Host-Header verwerfen
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name _;
+    return 444;
+}
+
 server {
     listen 80;
     listen [::]:80;
