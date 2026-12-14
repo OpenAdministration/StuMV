@@ -65,6 +65,8 @@ class NewCommitteeModerator extends Component
         foreach ($this->dn as $dn) {
             try {
                 $user = User::findOrFail($dn);
+                // dn is client state; only this realm's own members qualify
+                abort_unless(Community::membershipFor($user) === $community->getShortCode(), 404);
                 $committee->moderatorsGroup()->members()->attach($user);
                 $user->recordAction('committee_moderator.added', $community->getShortCode(), ['committee' => $committee->getDn(), 'committee_label' => $committee->getFirstAttribute('description')]);
 

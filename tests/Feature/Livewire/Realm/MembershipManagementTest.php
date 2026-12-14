@@ -42,6 +42,22 @@ test('an admin can promote a member to admin', function (): void {
         ->and($log->details)->toBeNull();
 });
 
+test('members of another realm cannot be made admins or moderators', function (string $component, string $group): void {
+    $community = newCommunity();
+    $foreignDn = TestLdap::findByUsername(TestLdap::member(newCommunity())->username)->getDn();
+    actingAsSuperAdmin();
+
+    Livewire::test($component, ['realm' => $community])
+        ->set('dn', [$foreignDn])
+        ->call('save')
+        ->assertNotFound();
+
+    expect(Community::findByUid($community->getShortCode())->{$group}()->members()->get())->toHaveCount(0);
+})->with([
+    'admin' => [NewAdmin::class, 'adminsGroup'],
+    'moderator' => [NewModerator::class, 'moderatorsGroup'],
+]);
+
 test('an admin can remove another admin', function (): void {
     $community = newCommunity();
     $target = TestLdap::admin($community);

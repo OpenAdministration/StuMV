@@ -40,6 +40,20 @@ test('a committee moderator can add another moderator to their committee', funct
         ]);
 });
 
+test('a member of another realm cannot become a committee moderator', function (): void {
+    $community = newCommunity();
+    $committee = TestLdap::makeCommittee($community, 'fsr');
+    $this->actingAs(TestLdap::committeeModerator($committee, $community));
+    $foreign = TestLdap::member(newCommunity());
+
+    Livewire::test(NewCommitteeModerator::class, ['realm' => $community, 'ou' => 'fsr'])
+        ->set('dn', [$foreign->ldap()->getDn()])
+        ->call('save')
+        ->assertNotFound();
+
+    expect($committee->moderatorsGroup()->members()->contains($foreign->ldap()))->toBeFalse();
+});
+
 test('a plain member can view a committee\'s moderators but cannot add one', function (): void {
     $community = newCommunity();
     $committee = TestLdap::makeCommittee($community, 'fsr');

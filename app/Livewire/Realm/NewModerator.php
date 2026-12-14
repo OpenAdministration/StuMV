@@ -54,6 +54,8 @@ class NewModerator extends Component
         foreach ($this->dn as $dn) {
             try {
                 $user = User::findOrFail($dn);
+                // dn is client state; only this realm's own members qualify
+                abort_unless(Community::membershipFor($user) === $realm->getShortCode(), 404);
                 $realm->moderatorsGroup()->members()->attach($user);
                 $user->recordAction('realm_moderator.added', $realm->getShortCode());
 
