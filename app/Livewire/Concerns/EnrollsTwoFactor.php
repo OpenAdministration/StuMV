@@ -6,14 +6,13 @@ use App\Ldap\Community;
 use App\Ldap\User;
 use App\Models\User as EloquentUser;
 use App\Notifications\TwoFactorChanged;
+use App\Support\Auth\EndsUserSessions;
 use App\Support\Auth\Totp;
 use App\Support\Auth\TwoFactorEnforcement;
 use Flux\Flux;
 use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 
 /** Shared by the profile's account page and the setup page enforcement sends people to. */
 trait EnrollsTwoFactor
@@ -174,20 +173,8 @@ trait EnrollsTwoFactor
     {
         $user = EloquentUser::where('username', $this->currentUsername)->where('realm', $this->realm_uid)->first();
 
-        if ($user === null) {
-            return;
+        if ($user !== null) {
+            resolve(EndsUserSessions::class)->end($user, keepCurrent: $exceptCurrent);
         }
-
-        $sessionIds = DB::table('sessions')
-            ->where('user_id', $user->id)
-            ->when($exceptCurrent, fn ($query) => $query->where('id', '!=', session()->getId()))
-            ->pluck('id');
-
-        foreach ($sessionIds as $sessionId) {
-            resolve('session')->getHandler()->destroy($sessionId);
-        }
-
-        $user->setRememberToken(Str::random(60));
-        $user->save();
     }
 }

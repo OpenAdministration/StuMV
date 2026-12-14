@@ -9,6 +9,7 @@ use App\Models\User as DbUser;
 use App\Support\Accounts\AccountPurger;
 use App\Support\Accounts\DatabaseUserProvisioner;
 use App\Support\Auth\EndsAuthenticatedSession;
+use App\Support\Auth\EndsUserSessions;
 use App\Support\Auth\LdapPassword;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
@@ -103,6 +104,11 @@ class Account extends Component
         $user->setAttribute('userPassword', LdapPassword::hash($this->password));
         $user->save();
         $user->recordAction('profile.password_changed', $this->realm_uid);
+
+        $account = DbUser::where('username', $this->currentUsername)->where('realm', $this->realm_uid)->first();
+        if ($account !== null) {
+            resolve(EndsUserSessions::class)->end($account, keepCurrent: $this->isOwnAccount());
+        }
 
         $this->reset('password', 'password_confirmation');
         Flux::modal('change-password')->close();

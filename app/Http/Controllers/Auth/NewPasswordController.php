@@ -5,13 +5,13 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Ldap\Community;
 use App\Models\RealmBranding;
+use App\Support\Auth\EndsUserSessions;
 use App\Support\Auth\LdapPassword;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -56,9 +56,7 @@ class NewPasswordController extends Controller
         $status = Password::reset(
             $request->only('mail', 'uid', 'password', 'password_confirmation', 'token'),
             function ($user) use ($request, $realm): void {
-                $user->forceFill([
-                    'remember_token' => Str::random(60),
-                ])->save();
+                resolve(EndsUserSessions::class)->end($user);
                 $ldapUser = $user->ldap();
                 $ldapUser->setAttribute('userPassword', LdapPassword::hash($request->password));
                 $ldapUser->save();

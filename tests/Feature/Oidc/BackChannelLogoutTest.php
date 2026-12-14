@@ -1,16 +1,19 @@
 <?php
 
+use App\Livewire\Profile\Account;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Laravel\Passport\ClientRepository;
 use Laravel\Passport\Passport;
+use Laravel\Passport\RefreshToken;
 use Laravel\Passport\Token;
 use Lcobucci\JWT\Configuration;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Signer\Rsa\Sha256;
 use Lcobucci\JWT\Validation\Constraint\SignedWith;
+use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
@@ -175,4 +178,25 @@ test('logout still succeeds even if a client\'s back-channel logout endpoint fai
     $this->post(route('realm.logout', ['realm' => $uid]))->assertRedirect();
 
     $this->assertGuest();
+});
+
+test('changing the password revokes the account\'s tokens and notifies the clients', function (): void {
+    Http::fake();
+    $community = newCommunity();
+    $user = actingAsMember($community);
+    $client = resolve(ClientRepository::class)->createAuthorizationCodeGrantClient('My SSO App', ['https://app.example.com/callback']);
+    $client->forceFill(['community_uid' => $community->getShortCode(), 'back_channel_logout_uri' => 'https://app.example.com/backchannel-logout'])->save();
+    $token = grantOidcToken($client->id, $user);
+    $refreshToken = RefreshToken::create(['id' => Str::random(80), 'access_token_id' => $token->id, 'revoked' => false, 'expires_at' => now()->addDay()]);
+    $password = 'Znew1!'.bin2hex(random_bytes(6));
+
+    Livewire::test(Account::class, ['realm' => $community, 'username' => $user->username])
+        ->set('password', $password)
+        ->set('password_confirmation', $password)
+        ->call('changePassword')
+        ->assertHasNoErrors();
+
+    expect($token->fresh()->revoked)->toBeTrue()
+        ->and($refreshToken->fresh()->revoked)->toBeTrue();
+    Http::assertSent(fn ($request): bool => $request->url() === 'https://app.example.com/backchannel-logout');
 });

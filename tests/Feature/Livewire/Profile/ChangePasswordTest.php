@@ -2,12 +2,19 @@
 
 use App\Livewire\Profile\Account;
 use App\Models\ActivityLog;
+use App\Models\User;
 use App\Providers\RouteServiceProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\Support\TestLdap;
 
 uses(RefreshDatabase::class);
+
+function seedSessionFor(User $user, string $id): void
+{
+    DB::table('sessions')->insert(['id' => $id, 'user_id' => $user->id, 'payload' => '', 'last_activity' => now()->timestamp]);
+}
 
 test('a user can change their own password and log in with it', function (): void {
     $community = newCommunity();
@@ -95,4 +102,40 @@ test('the new password must meet the policy and be confirmed', function (): void
         ->set('password_confirmation', 'different')
         ->call('changePassword')
         ->assertHasErrors('password');
+});
+
+test('changing the own password ends the other sessions, but keeps the current one', function (): void {
+    $community = newCommunity();
+    $user = actingAsMember($community);
+    seedSessionFor($user, session()->getId());
+    seedSessionFor($user, 'other-'.bin2hex(random_bytes(8)));
+    $rememberToken = $user->fresh()->remember_token;
+    $newPassword = 'Znew1!'.bin2hex(random_bytes(6));
+
+    Livewire::test(Account::class, ['realm' => $community, 'username' => $user->username])
+        ->set('password', $newPassword)
+        ->set('password_confirmation', $newPassword)
+        ->call('changePassword')
+        ->assertHasNoErrors();
+
+    expect(DB::table('sessions')->where('user_id', $user->id)->pluck('id')->all())->toBe([session()->getId()])
+        ->and($user->fresh()->remember_token)->not->toBe($rememberToken);
+});
+
+test('an admin changing someone\'s password ends all of that person\'s sessions', function (): void {
+    $community = newCommunity();
+    $target = TestLdap::member($community);
+    seedSessionFor($target, 'target-'.bin2hex(random_bytes(8)));
+    $admin = actingAsAdmin($community);
+    seedSessionFor($admin, session()->getId());
+    $newPassword = 'Zad1!'.bin2hex(random_bytes(6));
+
+    Livewire::test(Account::class, ['realm' => $community, 'username' => $target->username])
+        ->set('password', $newPassword)
+        ->set('password_confirmation', $newPassword)
+        ->call('changePassword')
+        ->assertHasNoErrors();
+
+    expect(DB::table('sessions')->where('user_id', $target->id)->exists())->toBeFalse()
+        ->and(DB::table('sessions')->where('user_id', $admin->id)->exists())->toBeTrue();
 });
