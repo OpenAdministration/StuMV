@@ -222,7 +222,7 @@ test('deleting a user removes the LDAP entry, database rows, and profile picture
         ->set('userToDelete', $member->username)
         ->call('deleteUser');
 
-    expect(LdapUser::findByUsername($member->username))->toBeNull()
+    expect(TestLdap::findByUsername($member->username))->toBeNull()
         ->and(DbUser::where('username', $member->username)->exists())->toBeFalse()
         ->and(ProfilePicture::where('user', $member->username)->exists())->toBeFalse()
         ->and(ActivityLog::sole()->only(['action', 'subject_id']))->toBe(['action' => 'member.deleted', 'subject_id' => $member->uid]);
@@ -239,7 +239,7 @@ test('deleting a user without a profile picture does not error', function (): vo
         ->call('deleteUser')
         ->assertOk();
 
-    expect(LdapUser::findByUsername($member->username))->toBeNull();
+    expect(TestLdap::findByUsername($member->username))->toBeNull();
 });
 
 test('locking a user sets the LDAP lock attribute', function (): void {
@@ -279,7 +279,7 @@ test('a realm admin may delete a user', function (): void {
         ->call('deleteUser')
         ->assertOk();
 
-    expect(LdapUser::findByUsername($member->username))->toBeNull();
+    expect(TestLdap::findByUsername($member->username))->toBeNull();
 });
 
 test('a moderator may not delete a user', function (): void {
@@ -292,7 +292,7 @@ test('a moderator may not delete a user', function (): void {
         ->call('deleteUser')
         ->assertForbidden();
 
-    expect(LdapUser::findByUsername($member->username))->not->toBeNull();
+    expect(TestLdap::findByUsername($member->username))->not->toBeNull();
 });
 
 test('a moderator sees neither the lock nor the delete button', function (): void {

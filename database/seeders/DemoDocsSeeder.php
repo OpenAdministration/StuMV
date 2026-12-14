@@ -113,7 +113,7 @@ class DemoDocsSeeder extends Seeder
         InvitationRoleSelection::firstOrCreate(['invitation_id' => $invitation->id, 'committee_dn' => $fsr, 'role_cn' => 'mitglied']);
 
         // for the screenshot of the one-time code step at login
-        $twoFactor = LdapUser::findByUsername('demo-kv');
+        $twoFactor = LdapUser::findInRealm('demo', 'demo-kv');
         if ($twoFactor && ! $twoFactor->hasTotp()) {
             $twoFactor->enableTotp('stumv-docs-demo-totp-secret-0001');
         }

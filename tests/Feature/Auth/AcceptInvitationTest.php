@@ -37,7 +37,7 @@ afterEach(function (): void {
 /** Delete the LDAP user an acceptance created. */
 function purgeAcceptedUser(string $username): void
 {
-    LdapUser::findByUsername($username)?->delete();
+    TestLdap::findByUsername($username)?->delete();
 }
 
 function invitationUrl(Community $community, Invitation $invitation, ?string $hash = null): string
@@ -93,7 +93,7 @@ test('accepting an invitation registers the account outside the domain whitelist
         ->assertHasNoErrors()
         ->assertRedirect(route('realm.login', ['realm' => $community->getShortCode()]));
 
-    $ldapUser = LdapUser::findByUsername($this->username);
+    $ldapUser = TestLdap::findByUsername($this->username);
     expect($ldapUser)->not->toBeNull()
         ->and($ldapUser->getFirstAttribute('mail'))->toBe($email)
         ->and($ldapUser->getDn())->toEndWith(','.$community->peopleDn());
@@ -209,7 +209,7 @@ test('an invitation cannot be accepted if an account with this email already exi
         ->call('save')
         ->assertHasErrors('email');
 
-    expect(LdapUser::findByUsername($this->username))->toBeNull();
+    expect(TestLdap::findByUsername($this->username))->toBeNull();
     expect($invitation->fresh()->accepted_at)->toBeNull();
 });
 

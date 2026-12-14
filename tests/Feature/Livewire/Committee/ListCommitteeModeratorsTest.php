@@ -1,6 +1,5 @@
 <?php
 
-use App\Ldap\User;
 use App\Livewire\Committee\ListCommitteeModerators;
 use App\Livewire\Committee\NewCommitteeModerator;
 use App\Models\ActivityLog;
@@ -113,7 +112,7 @@ test('deleteCommit removes the moderator and closes the modal', function (): voi
         ->call('deleteCommit')
         ->assertDispatched('modal-close', name: 'delete');
 
-    $ldapUser = User::findByUsername($target->username);
+    $ldapUser = TestLdap::findByUsername($target->username);
     expect($committee->moderatorsGroup()->members()->contains($ldapUser))->toBeFalse()
         ->and(ActivityLog::sole()->only(['action', 'subject_id']))->toBe(['action' => 'committee_moderator.removed', 'subject_id' => $target->uid]);
 });
@@ -131,7 +130,7 @@ test('a moderator can remove themselves without the page crashing on re-render',
         ->assertOk()
         ->assertDispatched('modal-close', name: 'delete');
 
-    $ldapUser = User::findByUsername($moderator->username);
+    $ldapUser = TestLdap::findByUsername($moderator->username);
     expect($committee->moderatorsGroup()->members()->contains($ldapUser))->toBeFalse();
 });
 

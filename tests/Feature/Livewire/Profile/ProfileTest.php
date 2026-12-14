@@ -1,6 +1,5 @@
 <?php
 
-use App\Ldap\User as LdapUser;
 use App\Livewire\Profile\Profile;
 use App\Models\User as DbUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -21,7 +20,7 @@ test('a user can edit their own profile', function (): void {
         ->call('save')
         ->assertHasNoErrors();
 
-    $ldap = LdapUser::findByUsername($user->username);
+    $ldap = TestLdap::findByUsername($user->username);
     expect($ldap->getFirstAttribute('givenName'))->toBe('Neu')
         ->and($ldap->getFirstAttribute('sn'))->toBe('Name')
         ->and($ldap->getFirstAttribute('cn'))->toBe('Neu Name')

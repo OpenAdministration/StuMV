@@ -1,7 +1,6 @@
 <?php
 
 use App\Ldap\Community;
-use App\Ldap\User;
 use App\Livewire\Committee\ListRoleMembers;
 use App\Models\RoleMembership;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -70,7 +69,7 @@ test('preparing a deletion shows the correct display name', function (): void {
     $committee = TestLdap::makeCommittee($community, 'fsr');
     $role = TestLdap::makeRole($committee, 'mitglied');
     $member = TestLdap::member($community);
-    User::findByUsername($member->username)->fill(['cn' => 'Carol Delete'])->save();
+    TestLdap::findByUsername($member->username)->fill(['cn' => 'Carol Delete'])->save();
     $membership = RoleMembership::create([
         'role_cn' => 'mitglied',
         'committee_dn' => $committee->getDn(),
@@ -154,7 +153,7 @@ test('a member already synced to the LDAP role group is not pending', function (
     $committee = TestLdap::makeCommittee($community, 'fsr');
     $role = TestLdap::makeRole($committee, 'mitglied');
     $member = TestLdap::member($community);
-    TestLdap::attach($role, User::findByUsername($member->username));
+    TestLdap::attach($role, TestLdap::findByUsername($member->username));
     $membership = RoleMembership::create([
         'role_cn' => 'mitglied',
         'committee_dn' => $committee->getDn(),
@@ -286,9 +285,9 @@ test('the search field filters role members by name', function (): void {
     $committee = TestLdap::makeCommittee($community, 'fsr');
     $role = TestLdap::makeRole($committee, 'mitglied');
     $alice = TestLdap::member($community);
-    User::findByUsername($alice->username)->fill(['cn' => 'Alice Wonder'])->save();
+    TestLdap::findByUsername($alice->username)->fill(['cn' => 'Alice Wonder'])->save();
     $bob = TestLdap::member($community);
-    User::findByUsername($bob->username)->fill(['cn' => 'Bob Builder'])->save();
+    TestLdap::findByUsername($bob->username)->fill(['cn' => 'Bob Builder'])->save();
     RoleMembership::create(['role_cn' => 'mitglied', 'committee_dn' => $committee->getDn(), 'username' => $alice->username, 'from' => today()]);
     RoleMembership::create(['role_cn' => 'mitglied', 'committee_dn' => $committee->getDn(), 'username' => $bob->username, 'from' => today()]);
     actingAsModerator($community);
@@ -306,7 +305,7 @@ test('role members are sorted by name ascending by default', function (): void {
     $role = TestLdap::makeRole($committee, 'mitglied');
     foreach (['Zebra', 'Apple', 'Mango'] as $name) {
         $member = TestLdap::member($community);
-        User::findByUsername($member->username)->fill(['cn' => $name])->save();
+        TestLdap::findByUsername($member->username)->fill(['cn' => $name])->save();
         RoleMembership::create(['role_cn' => 'mitglied', 'committee_dn' => $committee->getDn(), 'username' => $member->username, 'from' => today()]);
     }
     actingAsModerator($community);
@@ -329,7 +328,7 @@ test('sortBy toggles direction and re-sorts role members descending', function (
     $role = TestLdap::makeRole($committee, 'mitglied');
     foreach (['Zebra', 'Apple', 'Mango'] as $name) {
         $member = TestLdap::member($community);
-        User::findByUsername($member->username)->fill(['cn' => $name])->save();
+        TestLdap::findByUsername($member->username)->fill(['cn' => $name])->save();
         RoleMembership::create(['role_cn' => 'mitglied', 'committee_dn' => $committee->getDn(), 'username' => $member->username, 'from' => today()]);
     }
     actingAsModerator($community);

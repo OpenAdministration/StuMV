@@ -28,14 +28,9 @@ class User extends \LdapRecord\Models\OpenLDAP\User
         static::addGlobalScope(new AddMemberOfAttributeScope);
     }
 
-    public static function findByUsername(string $username): ?static
+    public static function findInRealm(string $realm, string $username): ?static
     {
-        return self::query()->where('uid', '=', $username)->first();
-    }
-
-    public static function findOrFailByUsername(string $username): static
-    {
-        return self::findByUsername($username) ?? abort(404);
+        return self::query()->in(Community::peopleDnFor($realm))->where('uid', '=', $username)->first();
     }
 
     /**

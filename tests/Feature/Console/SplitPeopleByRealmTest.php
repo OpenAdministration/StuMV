@@ -93,7 +93,7 @@ test('a dry run reports the plan without moving anything', function (): void {
 
     $this->artisan('app:split-people-by-realm', ['--dry-run' => true])->assertExitCode(0);
 
-    expect(LdapUser::findByUsername($single->getFirstAttribute('uid'))->getDn())->toBe($oldDn);
+    expect(TestLdap::findByUsername($single->getFirstAttribute('uid'))->getDn())->toBe($oldDn);
 });
 
 test('a single-realm member is moved into that realm\'s own People branch', function (): void {
@@ -103,7 +103,7 @@ test('a single-realm member is moved into that realm\'s own People branch', func
 
     $this->artisan('app:split-people-by-realm')->assertExitCode(0);
 
-    $moved = LdapUser::findByUsername($single->getFirstAttribute('uid'));
+    $moved = TestLdap::findByUsername($single->getFirstAttribute('uid'));
     expect($moved)->not->toBeNull()
         ->and($moved->getDn())->toEndWith(','.$community->peopleDn());
 });
@@ -113,7 +113,7 @@ test('an account that is a member of two realms becomes two independent accounts
     $communityB = newCommunity();
     $shared = legacyPerson('legacytwo'.bin2hex(random_bytes(3)));
     $uid = $shared->getFirstAttribute('uid');
-    $originalGuid = LdapUser::findByUsername($uid)->getConvertedGuid();
+    $originalGuid = TestLdap::findByUsername($uid)->getConvertedGuid();
 
     attachLegacyMembers($communityA, [$shared]);
     attachLegacyMembers($communityB, [$shared]);
@@ -197,7 +197,7 @@ test('a superadmin is moved into the dedicated admin realm', function (): void {
 
     $adminRealm = Community::findOrFailByUid(Community::ADMIN_REALM_UID);
     TestLdap::track($adminRealm);
-    $moved = LdapUser::findByUsername($superAdmin->getFirstAttribute('uid'));
+    $moved = TestLdap::findByUsername($superAdmin->getFirstAttribute('uid'));
 
     expect($moved->getDn())->toEndWith(','.$adminRealm->peopleDn())
         ->and($moved->isSuperAdmin())->toBeTrue();
@@ -235,7 +235,7 @@ test('a community predating the per-realm People branch gets one created before 
 
     expect(OrganizationalUnit::query()->find($community->peopleDn()))->not->toBeNull();
 
-    $moved = LdapUser::findByUsername($single->getFirstAttribute('uid'));
+    $moved = TestLdap::findByUsername($single->getFirstAttribute('uid'));
     expect($moved)->not->toBeNull()
         ->and($moved->getDn())->toEndWith(','.$community->peopleDn());
 });
@@ -246,7 +246,7 @@ test('an account in no community\'s members group is left unassigned in the flat
 
     $this->artisan('app:split-people-by-realm')->assertExitCode(0);
 
-    expect(LdapUser::findByUsername($unassigned->getFirstAttribute('uid'))->getDn())->toBe($oldDn);
+    expect(TestLdap::findByUsername($unassigned->getFirstAttribute('uid'))->getDn())->toBe($oldDn);
 });
 
 test('each account gets a user row per realm, linked to that realm\'s entry', function (): void {
@@ -297,5 +297,5 @@ test('a member already in the realm\'s People branch stays, even without an admi
         ->expectsOutputToContain("{$member->getFirstAttribute('uid')} already in place")
         ->assertExitCode(0);
 
-    expect(LdapUser::findByUsername($member->getFirstAttribute('uid'))->getDn())->toBe($member->getDn());
+    expect(TestLdap::findByUsername($member->getFirstAttribute('uid'))->getDn())->toBe($member->getDn());
 });

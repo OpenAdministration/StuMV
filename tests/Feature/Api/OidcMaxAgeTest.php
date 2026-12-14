@@ -21,7 +21,7 @@ uses(RefreshDatabase::class);
 function makeLdapMemberWithKnownPassword(Community $community, string $password): User
 {
     $uid = 'testusr'.bin2hex(random_bytes(4));
-    LdapUser::findByUsername($uid)?->delete();
+    TestLdap::findByUsername($uid)?->delete();
 
     $ldap = new LdapUser([
         'uid' => $uid,

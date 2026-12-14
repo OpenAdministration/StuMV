@@ -43,14 +43,21 @@ class TerminateRoleMemberships extends Component
         $community = Community::findOrFailByUid($this->uid);
         $committee = Committee::findByNameOrFail($this->uid, $this->ou);
         $role = $committee->roles()->where('cn', $this->cn)->firstOrFail();
-        $memberships = $role->dbMemberships()->active(today())->get()
-            ->sortBy(fn ($m): string => mb_strtolower((string) (User::query()->in($community->peopleDn())->where('uid', '=', $m->username)->first()?->getFirstAttribute('cn') ?? $m->username)), SORT_NATURAL)
-            ->values();
+        $memberships = $role->dbMemberships()->active(today())->get();
+        $usernames = $memberships->pluck('username')->unique()->values()->all();
+        $names = $usernames === [] ? [] : User::query()->in($community->peopleDn())
+            ->select(['uid', 'cn'])
+            ->whereIn('uid', $usernames)
+            ->get()
+            ->mapWithKeys(fn (User $user): array => [(string) $user->getFirstAttribute('uid') => (string) $user->getFirstAttribute('cn')])
+            ->all();
+        $memberships = $memberships->sortBy(fn (RoleMembership $m): string => mb_strtolower($names[$m->username] ?? (string) $m->username), SORT_NATURAL)->values();
 
         return view('livewire.committee.terminate-role-memberships', [
             'committee' => $committee,
             'role' => $role,
             'memberships' => $memberships,
+            'names' => $names,
         ])->title(__('roles.terminate_role_memberships_title', ['role' => $role->getFirstAttribute('description')]));
     }
 

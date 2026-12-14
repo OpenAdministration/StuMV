@@ -7,6 +7,7 @@ use App\Models\User as DbUser;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Facades\Event;
 use Livewire\Livewire;
+use Tests\Support\TestLdap;
 
 /**
  * Registration is LDAP-backed and realm-bound: the RegisterUser Livewire
@@ -32,7 +33,7 @@ afterEach(function (): void {
 /** Delete the LDAP user a registration created. */
 function purgeRegisteredUser(string $username): void
 {
-    LdapUser::findByUsername($username)?->delete();
+    TestLdap::findByUsername($username)?->delete();
 }
 
 test('the registration picker redirects to the shared login picker', function (): void {
@@ -71,7 +72,7 @@ test('a valid registration persists every submitted field, joins the community a
         ->assertRedirect(route('realm.login', ['realm' => 'testcom']));
 
     // Every attribute the component writes must round-trip to the directory.
-    $ldapUser = LdapUser::findByUsername($this->username);
+    $ldapUser = TestLdap::findByUsername($this->username);
     expect($ldapUser)->not->toBeNull()
         ->and($ldapUser->getFirstAttribute('uid'))->toBe($this->username)
         ->and($ldapUser->getFirstAttribute('givenName'))->toBe('Happy')
@@ -167,7 +168,7 @@ test('email and username are registered in lowercase', function (): void {
         ->call('save')
         ->assertHasNoErrors();
 
-    expect(LdapUser::findByUsername($this->username)?->getFirstAttribute('mail'))->toBe($email);
+    expect(TestLdap::findByUsername($this->username)?->getFirstAttribute('mail'))->toBe($email);
 });
 
 test('a dotted address prefills first name, last name and username', function (): void {
@@ -192,5 +193,5 @@ test('an LDAP failure during registration is shown as an error', function (): vo
         ->assertHasErrors('username')
         ->assertNoRedirect();
 
-    expect(LdapUser::findByUsername($this->username))->toBeNull();
+    expect(TestLdap::findByUsername($this->username))->toBeNull();
 });

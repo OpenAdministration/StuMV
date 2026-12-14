@@ -1,5 +1,6 @@
 <?php
 
+use App\Ldap\User;
 use App\Models\IdentityProviderGroupGrant;
 use App\Support\Sync\IdentityProviderGroupSync;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -203,3 +204,26 @@ test('a stored mapping to a group outside the realm\'s groups grants nothing', f
     'the realm admins' => [fn ($community) => $community->adminsGroup()],
     'another realm\'s group' => [fn () => TestLdap::makeGroup(newCommunity())],
 ]);
+
+test('the group goes to the account in the provider\'s realm, not a namesake elsewhere', function (): void {
+    $community = newCommunity();
+    $username = 'dup'.bin2hex(random_bytes(4));
+    // the namesake comes first, so a search across all realms would find it
+    $accounts = [];
+    foreach ([newCommunity(), $community] as $realm) {
+        $account = new User(['uid' => $username, 'cn' => 'Namesake', 'sn' => 'Namesake']);
+        $account->setDn("uid=$username,".$realm->peopleDn());
+        $account->save();
+        $accounts[] = $account;
+    }
+
+    [$namesake, $account] = $accounts;
+    $group = TestLdap::makeGroup($community);
+    $provider = makeIdentityProvider($community->getShortCode());
+    $provider->groupMappings()->create(['external_group' => 'stura-member', 'group_dn' => $group->getDn()]);
+
+    resolve(IdentityProviderGroupSync::class)->apply($provider, $username, ['groups' => ['stura-member']]);
+
+    expect($group->fresh()->getAttribute('uniqueMember'))->toContain($account->getDn())
+        ->not->toContain($namesake->getDn());
+});

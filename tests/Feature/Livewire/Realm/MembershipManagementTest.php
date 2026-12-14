@@ -25,7 +25,7 @@ function groupHasUid(Community $community, string $group, string $uid): bool
 test('an admin can promote a member to admin', function (): void {
     $community = newCommunity();
     $member = TestLdap::member($community);
-    $memberDn = LdapUser::findByUsername($member->username)->getDn();
+    $memberDn = TestLdap::findByUsername($member->username)->getDn();
     actingAsAdmin($community);
 
     Livewire::test(NewAdmin::class, ['realm' => $community])
@@ -58,7 +58,7 @@ test('an admin can remove another admin', function (): void {
 test('an admin can add a moderator', function (): void {
     $community = newCommunity();
     $member = TestLdap::member($community);
-    $memberDn = LdapUser::findByUsername($member->username)->getDn();
+    $memberDn = TestLdap::findByUsername($member->username)->getDn();
     actingAsAdmin($community);
 
     Livewire::test(NewModerator::class, ['realm' => $community])
@@ -89,7 +89,7 @@ test('a super admin can add a community member', function (): void {
         ->call('save')
         ->assertHasNoErrors();
 
-    $ldapUser = LdapUser::findByUsername($username);
+    $ldapUser = TestLdap::findByUsername($username);
     TestLdap::track($ldapUser);
 
     expect($ldapUser)->not->toBeNull()
@@ -136,5 +136,5 @@ test('an LDAP failure while creating a member is shown as an error', function ()
         ->call('save')
         ->assertHasErrors('username');
 
-    expect(LdapUser::findByUsername($username))->toBeNull();
+    expect(TestLdap::findByUsername($username))->toBeNull();
 });

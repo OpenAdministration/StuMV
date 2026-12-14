@@ -56,10 +56,16 @@ class TestLdap
      *                                     "outsider"/"not a member of this
      *                                     realm" test fixture.
      */
+    /** Test usernames are random, so searching every realm finds the one account. */
+    public static function findByUsername(string $username): ?LdapUser
+    {
+        return LdapUser::query()->where('uid', '=', $username)->first();
+    }
+
     public static function makeUser(?string $uid = null, ?Community $community = null): LdapUser
     {
         $uid ??= 'testusr'.bin2hex(random_bytes(4));
-        LdapUser::findByUsername($uid)?->delete();
+        self::findByUsername($uid)?->delete();
 
         $ldap = new LdapUser([
             'uid' => $uid,

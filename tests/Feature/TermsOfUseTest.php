@@ -2,7 +2,6 @@
 
 use App\Enums\TwoFactorMode;
 use App\Ldap\Community;
-use App\Ldap\User as LdapUser;
 use App\Livewire\Auth\AcceptTerms;
 use App\Livewire\Settings\EditRealmTerms;
 use App\Models\ActivityLog;
@@ -172,7 +171,7 @@ describe('registration', function (): void {
     });
 
     afterEach(function (): void {
-        LdapUser::findByUsername($this->username)?->delete();
+        TestLdap::findByUsername($this->username)?->delete();
     });
 
     test('the checkbox is required while terms are in force and the acceptance is recorded', function (): void {
@@ -190,7 +189,7 @@ describe('registration', function (): void {
             ->call('save')
             ->assertHasErrors('terms_accepted');
 
-        expect(LdapUser::findByUsername($this->username))->toBeNull();
+        expect(TestLdap::findByUsername($this->username))->toBeNull();
 
         $component->set('terms_accepted', true)->call('save')->assertHasNoErrors();
 

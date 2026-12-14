@@ -52,7 +52,7 @@ test('a realm admin can re-enable a previously disabled user', function (): void
     $target = TestLdap::member($community);
     actingAsAdmin($community);
 
-    $ldap = LdapUser::findByUsername($target->username);
+    $ldap = TestLdap::findByUsername($target->username);
     $ldap->setAttribute('pwdAccountLockedTime', '00000101000000Z');
     $ldap->save();
 
@@ -73,7 +73,7 @@ test('a disabled user shows as inactive when the account tab loads', function ()
     $target = TestLdap::member($community);
     actingAsSuperAdmin();
 
-    $ldap = LdapUser::findByUsername($target->username);
+    $ldap = TestLdap::findByUsername($target->username);
     $ldap->setAttribute('pwdAccountLockedTime', '00000101000000Z');
     $ldap->save();
 
@@ -86,7 +86,7 @@ test('a super admin can re-enable a previously disabled user', function (): void
     $target = TestLdap::member($community);
     actingAsSuperAdmin();
 
-    $ldap = LdapUser::findByUsername($target->username);
+    $ldap = TestLdap::findByUsername($target->username);
     $ldap->setAttribute('pwdAccountLockedTime', '00000101000000Z');
     $ldap->save();
 
@@ -129,7 +129,7 @@ test('a non-superadmin cannot re-enable a locked account by tampering with the f
     $community = newCommunity();
     $user = actingAsMember($community);
 
-    $ldap = LdapUser::findByUsername($user->username);
+    $ldap = TestLdap::findByUsername($user->username);
     $ldap->setAttribute('pwdAccountLockedTime', '00000101000000Z');
     $ldap->save();
 

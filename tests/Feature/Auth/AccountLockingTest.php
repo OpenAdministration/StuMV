@@ -1,6 +1,6 @@
 <?php
 
-use App\Ldap\User as LdapUser;
+use Tests\Support\TestLdap;
 
 test('a locked user is logged out on their very next request', function (): void {
     $community = newCommunity();
@@ -10,7 +10,7 @@ test('a locked user is logged out on their very next request', function (): void
     // Sanity check: the session works before the account is locked.
     $this->get("/$uid/profile/".$user->username)->assertStatus(200);
 
-    $ldap = LdapUser::findByUsername($user->username);
+    $ldap = TestLdap::findByUsername($user->username);
     $ldap->setAttribute('pwdAccountLockedTime', '00000101000000Z');
     $ldap->save();
 

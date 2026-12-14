@@ -1,6 +1,5 @@
 <?php
 
-use App\Ldap\User;
 use App\Livewire\Tools\CompareEmailList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -13,7 +12,7 @@ test('matches are rendered as cards', function (): void {
     $member = TestLdap::member($community);
     actingAsModerator($community);
 
-    $ldapUser = User::findByUsername($member->username);
+    $ldapUser = TestLdap::findByUsername($member->username);
 
     $response = Livewire::test(CompareEmailList::class, ['realm' => $community])
         ->set('emailAddressesInput', $ldapUser->getFirstAttribute('mail'))
@@ -35,7 +34,7 @@ test('a member of a different realm sharing the same email is not reported as a 
     $otherMember = TestLdap::member($otherCommunity);
     actingAsModerator($community);
 
-    $ldapUser = User::findByUsername($otherMember->username);
+    $ldapUser = TestLdap::findByUsername($otherMember->username);
 
     Livewire::test(CompareEmailList::class, ['realm' => $community])
         ->set('emailAddressesInput', $ldapUser->getFirstAttribute('mail'))

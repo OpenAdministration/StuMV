@@ -235,7 +235,7 @@ class SplitPeopleByRealm extends Command
                 if (! $dryRun) {
                     // move() takes the target *parent* container, not the full
                     // new DN - it keeps the entry's own RDN (uid=...) as-is.
-                    User::findOrFailByUsername($uid)->move($newPeopleDn);
+                    User::findOrFail($original['dn'])->move($newPeopleDn);
                 }
             }
 
@@ -300,7 +300,8 @@ class SplitPeopleByRealm extends Command
      */
     private function loadOriginal(string $uid): ?array
     {
-        $entry = User::findByUsername($uid);
+        // still unique here, as the realms are not split yet
+        $entry = User::query()->where('uid', '=', $uid)->first();
 
         if ($entry === null) {
             return null;

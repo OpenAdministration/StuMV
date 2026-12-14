@@ -1,7 +1,6 @@
 <?php
 
 use App\Ldap\Community;
-use App\Ldap\User;
 use App\Livewire\Realm\ListModerators;
 use App\Models\ActivityLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -59,7 +58,7 @@ test('deleteCommit removes the moderator and closes the modal', function (): voi
         ->assertDispatched('modal-close', name: 'delete');
 
     $ldapCommunity = Community::findByUid($community->getShortCode());
-    $ldapUser = User::findByUsername($mod->username);
+    $ldapUser = TestLdap::findByUsername($mod->username);
     expect($ldapCommunity->moderatorsGroup()->members()->contains($ldapUser))->toBeFalse()
         ->and(ActivityLog::sole()->only(['action', 'subject_id']))->toBe(['action' => 'realm_moderator.removed', 'subject_id' => $mod->uid]);
 });

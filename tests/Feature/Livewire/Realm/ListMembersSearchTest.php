@@ -49,7 +49,7 @@ function realmMember(string $realmUid, string $fullName): string
         'realm' => $realmUid,
         'full_name' => $fullName,
     ]);
-    App\Ldap\User::findByUsername($member->username)->fill(['cn' => $fullName])->save();
+    TestLdap::findByUsername($member->username)->fill(['cn' => $fullName])->save();
 
     return $member->username;
 }
@@ -304,7 +304,7 @@ test('a realm admin can sort members by last login', function (): void {
     $active = realmMember($uid, 'Recently Active');
 
     // a real bind is what makes slapd record pwdLastSuccess
-    $ldapUser = App\Ldap\User::findByUsername($active);
+    $ldapUser = TestLdap::findByUsername($active);
     $ldapUser->fill(['userPassword' => LdapPassword::hash('Test-password1')])->save();
     expect($ldapUser->getConnection()->auth()->attempt($ldapUser->getDn(), 'Test-password1'))->toBeTrue();
 
@@ -361,7 +361,7 @@ test('a realm admin can filter members by two-factor authentication', function (
     $uid = $community->getShortCode();
     $withTotp = realmMember($uid, 'With Totp');
     realmMember($uid, 'Without Totp');
-    App\Ldap\User::findByUsername($withTotp)->enableTotp(Totp::generateSecret());
+    TestLdap::findByUsername($withTotp)->enableTotp(Totp::generateSecret());
     actingAsAdmin($community);
 
     Livewire::test(ListMembers::class, ['realm' => $community])
@@ -418,7 +418,7 @@ test('filter characters in the search are taken literally', function (string $se
 test('members of the shown page get their photo', function (): void {
     $community = newCommunity();
     $username = realmMember($community->getShortCode(), 'Alice Wonder');
-    App\Ldap\User::findByUsername($username)->fill(['jpegPhoto' => base64_encode('photo-bytes')])->save();
+    TestLdap::findByUsername($username)->fill(['jpegPhoto' => base64_encode('photo-bytes')])->save();
     actingAsMember($community);
 
     Livewire::test(ListMembers::class, ['realm' => $community])

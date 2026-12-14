@@ -26,7 +26,7 @@ afterEach(function (): void {
 
 function purgeIdentityProviderRegisteredUser(string $username): void
 {
-    LdapUser::findByUsername($username)?->delete();
+    TestLdap::findByUsername($username)?->delete();
 }
 
 /** Stash an "identity_provider_pending" session payload the same way OidcLoginController::callback does for a brand-new account. */
@@ -66,7 +66,7 @@ test('completing registration creates exactly one LDAP entry and database accoun
         ->assertHasNoErrors()
         ->assertRedirect(route('realms.dashboard', ['realm' => $community->getShortCode()]));
 
-    $ldapUser = LdapUser::findByUsername($this->username);
+    $ldapUser = TestLdap::findByUsername($this->username);
     expect($ldapUser)->not->toBeNull()
         ->and($ldapUser->getFirstAttribute('mail'))->toBe($email)
         ->and($ldapUser->getFirstAttribute('givenName'))->toBe('Ada')

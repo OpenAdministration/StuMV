@@ -1,6 +1,5 @@
 <?php
 
-use App\Ldap\User as LdapUser;
 use App\Models\ProfilePicture;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -12,7 +11,7 @@ test('a registered client can look up a member of its community', function (): v
     $community = newCommunity();
     $uid = $community->getShortCode();
     $target = TestLdap::member($community);
-    $ldapTarget = LdapUser::findByUsername($target->username);
+    $ldapTarget = TestLdap::findByUsername($target->username);
 
     actingAsDirectoryClient($community, ['users']);
 
@@ -31,7 +30,7 @@ test('the response includes the user\'s course of study (Studiengang)', function
     $community = newCommunity();
     $uid = $community->getShortCode();
     $target = TestLdap::member($community);
-    LdapUser::findByUsername($target->username)->fill(['description' => 'Informatik'])->save();
+    TestLdap::findByUsername($target->username)->fill(['description' => 'Informatik'])->save();
 
     actingAsDirectoryClient($community, ['users']);
 

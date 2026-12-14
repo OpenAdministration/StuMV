@@ -13,7 +13,7 @@ uses(RefreshDatabase::class);
 
 /**
  * ListRoles::render() used to resolve each role's active members from LDAP
- * one at a time (User::findOrFailByUsername() per membership per role),
+ * one at a time (TestLdap::findByUsername() per membership per role),
  * instead of batching every username across every role into a single
  * whereIn() query - count how many separate person-lookup query events fire
  * for role members (excluding entryuuid=-based lookups, which are

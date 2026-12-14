@@ -43,7 +43,7 @@ class IdentityProviderGroupSync
             return;
         }
 
-        $ldapUser = LdapUser::findByUsername($username);
+        $ldapUser = LdapUser::findInRealm((string) $provider->realm, $username);
 
         if ($ldapUser === null) {
             return;

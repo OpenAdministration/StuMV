@@ -92,7 +92,7 @@
 
         <flux:dropdown align="end">
             @php
-                $jpegPhoto = \App\Ldap\User::findOrFailByUsername(auth()->user()->username)->getFirstAttribute('jpegPhoto');
+                $jpegPhoto = auth()->user()->ldap()->getFirstAttribute('jpegPhoto');
                 if ($jpegPhoto) {
                     $jpegPhoto = 'data:image/jpeg;base64,' . $jpegPhoto;
                 }

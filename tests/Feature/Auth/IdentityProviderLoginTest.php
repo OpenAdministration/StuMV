@@ -221,7 +221,7 @@ test('a locked account cannot log in via the identity provider even with a match
     $provider = makeIdentityProvider($community->getShortCode());
     $userinfo = ['sub' => 'external-123', 'email' => $existingUser->email];
 
-    $ldap = LdapUser::findByUsername($existingUser->username);
+    $ldap = TestLdap::findByUsername($existingUser->username);
     $ldap->setAttribute('pwdAccountLockedTime', '00000101000000Z');
     $ldap->save();
 

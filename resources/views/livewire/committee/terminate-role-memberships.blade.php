@@ -14,7 +14,7 @@
                 >
                     @foreach($memberships as $m)
                         <flux:pillbox.option value="{{ $m->id }}">
-                            {{ \App\Ldap\User::findOrFailByUsername($m->username)->getFirstAttribute('cn') }} ({{ $m->username }})
+                            {{ $names[$m->username] ?? $m->username }} ({{ $m->username }})
                         </flux:pillbox.option>
                     @endforeach
                 </flux:pillbox>

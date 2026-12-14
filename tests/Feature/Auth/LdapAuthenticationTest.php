@@ -1,10 +1,10 @@
 <?php
 
 use App\Ldap\Community;
-use App\Ldap\User as LdapUser;
 use App\Models\User;
 use App\Providers\RouteServiceProvider;
 use Livewire\Livewire;
+use Tests\Support\TestLdap;
 
 /**
  * End-to-end coverage of the LDAP-backed registration + login flow against the
@@ -35,7 +35,7 @@ function registerLdapUser(string $username, string $password): void
 /** Remove the per-test user from LDAP. */
 function purgeLdapUser(string $username): void
 {
-    LdapUser::findByUsername($username)?->delete();
+    TestLdap::findByUsername($username)?->delete();
 }
 
 beforeEach(function (): void {
@@ -53,7 +53,7 @@ afterEach(function (): void {
 test('a user can register into ldap', function (): void {
     registerLdapUser($this->username, $this->password);
 
-    $ldapUser = LdapUser::findByUsername($this->username);
+    $ldapUser = TestLdap::findByUsername($this->username);
     expect($ldapUser)->not->toBeNull()
         ->and($ldapUser->getFirstAttribute('mail'))->toBe($this->username.'@'.DOMAIN);
 });
@@ -62,7 +62,7 @@ test('a registered user becomes a member of the community', function (): void {
     registerLdapUser($this->username, $this->password);
 
     $community = Community::findByUid('testcom');
-    $ldapUser = LdapUser::findByUsername($this->username);
+    $ldapUser = TestLdap::findByUsername($this->username);
 
     expect($ldapUser->getDn())->toEndWith(','.$community->peopleDn());
 });
@@ -106,7 +106,7 @@ test('a locked user cannot log in even with the correct password', function (): 
     registerLdapUser($this->username, $this->password);
     auth()->logout();
 
-    $ldapUser = LdapUser::findByUsername($this->username);
+    $ldapUser = TestLdap::findByUsername($this->username);
     $ldapUser->setAttribute('pwdAccountLockedTime', '00000101000000Z');
     $ldapUser->save();
 
