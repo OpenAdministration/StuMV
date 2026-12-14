@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Support\Auth\TwoFactorEnforcement;
 use Closure;
 use Illuminate\Http\Request;
-use Livewire\Livewire;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureTwoFactorEnrolled
@@ -29,7 +28,8 @@ class EnsureTwoFactorEnrolled
 
         if (! $user instanceof User
             || $request->routeIs(...self::EXEMPT_ROUTES)
-            || Livewire::isLivewireRequest()
+            // checked against the snapshot's page route as persistent middleware instead
+            || $request->routeIs('*livewire.update')
             || ! TwoFactorEnforcement::requiresEnrollment($user, $request->session())) {
             return $next($request);
         }

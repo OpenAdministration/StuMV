@@ -1,5 +1,9 @@
 <?php
 
+use App\Enums\TwoFactorMode;
+use App\Models\RealmSecuritySetting;
+use App\Models\RealmTerms;
+use App\Models\RealmTermsVersion;
 use Illuminate\Testing\TestResponse;
 use Livewire\Mechanisms\HandleRequests\HandleRequests;
 use Tests\Support\TestLdap;
@@ -66,3 +70,34 @@ test('livewire actions still work behind each authorization middleware', functio
     'communityAdmin' => ['admin', 'realms.groups', []],
     'superadmin' => ['superadmin', 'realms.members.new', []],
 ]);
+
+test('an old snapshot does not get around a two-factor setup that became required', function (): void {
+    $community = newCommunity();
+    $realm = $community->getShortCode();
+    actingAsModerator($community);
+    $page = $this->get(route('realms.members', ['realm' => $realm]))->assertOk();
+
+    RealmSecuritySetting::create(['realm' => $realm, 'two_factor_mode' => TwoFactorMode::Required]);
+    $this->flushSession();
+
+    callLivewireAction($page->getContent(), '$refresh')->assertForbidden();
+
+    $setup = $this->get(route('two-factor.setup', ['realm' => $realm]))->assertOk();
+    callLivewireAction($setup->getContent(), '$refresh')->assertOk();
+});
+
+test('an old snapshot does not get around terms that have to be accepted', function (): void {
+    $community = newCommunity();
+    $realm = $community->getShortCode();
+    actingAsMember($community);
+    $page = $this->get(route('realms.members', ['realm' => $realm]))->assertOk();
+
+    RealmTerms::create(['realm' => $realm, 'enabled' => true]);
+    RealmTermsVersion::create(['realm' => $realm, 'content' => '<p>Sei nett.</p>']);
+    $this->flushSession();
+
+    callLivewireAction($page->getContent(), '$refresh')->assertForbidden();
+
+    $terms = $this->get(route('terms.accept', ['realm' => $realm]))->assertOk();
+    callLivewireAction($terms->getContent(), '$refresh')->assertOk();
+});

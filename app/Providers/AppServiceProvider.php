@@ -7,6 +7,8 @@ use App\Http\Middleware\CommunityAdmin;
 use App\Http\Middleware\CommunityMember;
 use App\Http\Middleware\CommunityModerator;
 use App\Http\Middleware\DenyAdminRealm;
+use App\Http\Middleware\EnsureTermsAccepted;
+use App\Http\Middleware\EnsureTwoFactorEnrolled;
 use App\Http\Middleware\SetContentSecurityPolicy;
 use App\Http\Middleware\SuperAdminMiddleware;
 use App\Models\AccountDeletionMark;
@@ -107,6 +109,8 @@ class AppServiceProvider extends ServiceProvider
             CommunityAdmin::class,
             SuperAdminMiddleware::class,
             DenyAdminRealm::class,
+            EnsureTermsAccepted::class,
+            EnsureTwoFactorEnrolled::class,
         ]);
 
         // config/openid.php's tokens_can is the single source of truth for

@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Support\TermsOfUse;
 use Closure;
 use Illuminate\Http\Request;
-use Livewire\Livewire;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureTermsAccepted
@@ -29,7 +28,8 @@ class EnsureTermsAccepted
         if (! $user instanceof User
             || $user->realm === null
             || $request->routeIs(...self::EXEMPT_ROUTES)
-            || Livewire::isLivewireRequest()
+            // checked against the snapshot's page route as persistent middleware instead
+            || $request->routeIs('*livewire.update')
             || ! TermsOfUse::requiresAcceptance($user->realm, $user->username, $request->session())) {
             return $next($request);
         }
