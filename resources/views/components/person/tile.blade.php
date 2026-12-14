@@ -13,7 +13,7 @@
         :badge:color="$status"
         :src="$photo"
         :name="$name"
-        class="shrink-0 [--avatar-radius:var(--radius-lg)]! after:rounded-lg!"
+        class="shrink-0 [--avatar-radius:var(--radius-md)]! after:rounded-md!"
     />
     <div class="flex items-start justify-between gap-2 min-w-0 flex-1">
         <div class="flex flex-col gap-1 min-w-0">
