@@ -143,7 +143,7 @@ test('a post_logout_redirect_uri the client never registered is never honored', 
     $this->assertGuest();
 });
 
-test('a client_id param alone (no id_token_hint) also resolves the client', function (): void {
+test('a client_id param alone (no id_token_hint) asks first, then resolves the client', function (): void {
     $community = newCommunity();
     $uid = $community->getShortCode();
     actingAsMember($community);
@@ -154,14 +154,72 @@ test('a client_id param alone (no id_token_hint) also resolves the client', func
         'post_logout_redirect_uris' => ['https://app.example.com/logged-out'],
     ])->save();
 
-    $response = $this->get(route('realm.openid.end_session', [
+    $this->withSession(['_token' => 'csrf-token'])->get(route('realm.openid.end_session', [
         'realm' => $uid,
         'client_id' => $client->id,
         'post_logout_redirect_uri' => 'https://app.example.com/logged-out',
-    ]));
+        'state' => 'xyz123',
+    ]))
+        ->assertOk()
+        ->assertSee(__('auth.confirm_logout_title'))
+        ->assertSee('name="client_id" value="'.$client->id.'"', false)
+        ->assertSee('name="state" value="xyz123"', false);
+    $this->assertAuthenticated();
 
-    $response->assertRedirect('https://app.example.com/logged-out');
+    $this->post(route('realm.openid.end_session', ['realm' => $uid]), [
+        '_token' => 'csrf-token',
+        'logout_confirmed' => '1',
+        'client_id' => $client->id,
+        'post_logout_redirect_uri' => 'https://app.example.com/logged-out',
+        'state' => 'xyz123',
+    ])->assertRedirect('https://app.example.com/logged-out?state=xyz123');
     $this->assertGuest();
+});
+
+test('a confirmation without the session\'s CSRF token logs nobody out', function (?string $token): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    actingAsMember($community);
+
+    $this->withSession(['_token' => 'csrf-token'])
+        ->post(route('realm.openid.end_session', ['realm' => $uid]), array_filter(['_token' => $token, 'logout_confirmed' => '1']))
+        ->assertOk()
+        ->assertSee(__('auth.confirm_logout_title'));
+    $this->assertAuthenticated();
+})->with(['missing' => [null], 'wrong' => ['forged']]);
+
+test('an id_token_hint for another user asks first', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    actingAsMember($community);
+    $other = User::factory()->create();
+    $client = resolve(ClientRepository::class)->createAuthorizationCodeGrantClient('My SSO App', ['https://app.example.com/callback']);
+    $client->forceFill(['community_uid' => $uid])->save();
+
+    $this->get(route('realm.openid.end_session', ['realm' => $uid, 'id_token_hint' => makeIdTokenHint($client->id, $other)]))
+        ->assertOk()
+        ->assertSee(__('auth.confirm_logout_title'));
+    $this->assertAuthenticated();
+});
+
+test('a client_id that contradicts the id_token_hint trusts neither', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    $user = actingAsMember($community);
+    $client = resolve(ClientRepository::class)->createAuthorizationCodeGrantClient('My SSO App', ['https://app.example.com/callback']);
+    $client->forceFill(['community_uid' => $uid, 'post_logout_redirect_uris' => ['https://app.example.com/logged-out']])->save();
+    $other = resolve(ClientRepository::class)->createAuthorizationCodeGrantClient('Other App', ['https://other.example.com/callback']);
+    $other->forceFill(['community_uid' => $uid, 'post_logout_redirect_uris' => ['https://other.example.com/logged-out']])->save();
+
+    $this->get(route('realm.openid.end_session', [
+        'realm' => $uid,
+        'id_token_hint' => makeIdTokenHint($client->id, $user),
+        'client_id' => $other->id,
+        'post_logout_redirect_uri' => 'https://other.example.com/logged-out',
+    ]))
+        ->assertOk()
+        ->assertDontSee('other.example.com');
+    $this->assertAuthenticated();
 });
 
 test('a guest with no active session hitting end_session still redirects to a validated uri without error', function (): void {
@@ -189,10 +247,20 @@ test('no post_logout_redirect_uri at all falls back to the realm login page', fu
     $uid = $community->getShortCode();
     actingAsMember($community);
 
-    $response = $this->get(route('realm.openid.end_session', ['realm' => $uid]));
-
-    $response->assertRedirect(route('realm.login', ['realm' => $uid]));
+    $this->withSession(['_token' => 'csrf-token'])
+        ->post(route('realm.openid.end_session', ['realm' => $uid]), ['_token' => 'csrf-token', 'logout_confirmed' => '1'])
+        ->assertRedirect(route('realm.login', ['realm' => $uid]));
     $this->assertGuest();
+});
+
+test('a bare link or image cannot log anyone out', function (): void {
+    $community = newCommunity();
+    actingAsMember($community);
+
+    $this->get(route('realm.openid.end_session', ['realm' => $community->getShortCode()]))
+        ->assertOk()
+        ->assertSee(__('auth.confirm_logout_title'));
+    $this->assertAuthenticated();
 });
 
 test('a malformed id_token_hint is ignored rather than erroring', function (): void {
@@ -205,8 +273,8 @@ test('a malformed id_token_hint is ignored rather than erroring', function (): v
         'id_token_hint' => 'not-a-real-jwt',
     ]));
 
-    $response->assertRedirect(route('realm.login', ['realm' => $uid]));
-    $this->assertGuest();
+    $response->assertOk()->assertSee(__('auth.confirm_logout_title'));
+    $this->assertAuthenticated();
 });
 
 test('ending a session via end_session also notifies other clients via back-channel logout', function (): void {
@@ -263,5 +331,6 @@ test('an id_token_hint signed by another key does not name the client', function
         'realm' => $uid,
         'id_token_hint' => $hint,
         'post_logout_redirect_uri' => 'https://app.example.com/logged-out',
-    ]))->assertRedirect(route('realm.login', ['realm' => $uid]));
+    ]))->assertOk()->assertDontSee('app.example.com/logged-out');
+    $this->assertAuthenticated();
 });

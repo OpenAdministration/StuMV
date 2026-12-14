@@ -147,6 +147,8 @@ Das ID-Token enthält außerdem:
 
 Die Anwendung leitet zur Abmeldung auf `/oauth/end-session` weiter, mit `id_token_hint` (oder `client_id`), `post_logout_redirect_uri` und optional `state`. Die Rücksprungadresse muss unter **Post-Logout-Redirect-URIs** eingetragen sein. Ein `*` ist dort nur ganz am Ende nach einem Pfad erlaubt, z. B. `https://wiki.example.org/*`. Andernfalls landet die Person auf der Anmeldeseite von StuMV.
 
+Ohne `id_token_hint` oder mit einem ID-Token, das nicht zur angemeldeten Person passt, fragt StuMV erst nach, ob sie sich wirklich abmelden will. Schickt die Anwendung `client_id` und `id_token_hint` zusammen, müssen beide denselben Client nennen.
+
 Ist eine **Back-Channel-Logout-URL** eingetragen, schickt StuMV beim Abmelden ein signiertes `logout_token` dorthin. Sein Claim `sid` gibt an, welche Sitzung die Anwendung beenden soll.
 
 ## Client widerrufen oder löschen

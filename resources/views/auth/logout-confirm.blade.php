@@ -20,8 +20,11 @@
             </div>
 
             <div class="p-6">
-                <form method="POST" action="{{ $realm ? route('realm.logout', ['realm' => $realm, 'redirect_uri' => $redirect_uri]) : route('logout', ['redirect_uri' => $redirect_uri]) }}">
+                <form method="POST" action="{{ $action ?? ($realm ? route('realm.logout', ['realm' => $realm, 'redirect_uri' => $redirect_uri]) : route('logout', ['redirect_uri' => $redirect_uri])) }}">
                     @csrf
+                    @foreach($fields ?? [] as $name => $value)
+                        <input type="hidden" name="{{ $name }}" value="{{ $value }}">
+                    @endforeach
                     <div class="flex flex-wrap gap-3 items-center justify-end">
                         <flux:button icon="ban" href="/">{{ __('common.cancel') }}</flux:button>
                         <flux:button variant="primary" icon="log-out" type="submit">{{ __('auth.log_out_button') }}</flux:button>
