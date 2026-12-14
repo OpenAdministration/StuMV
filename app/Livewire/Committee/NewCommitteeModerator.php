@@ -39,7 +39,7 @@ class NewCommitteeModerator extends Component
         $committee = Committee::findByNameOrFail($this->realm_uid, $this->ou);
         $this->authorize('moderator', [$committee, $community]);
 
-        $userList = User::query()->in($community->peopleDn())->get();
+        $userList = User::query()->in($community->peopleDn())->select(['cn', 'uid'])->get();
         $moderators = $committee->moderatorsGroup()->members()->get();
         // baseCollection does like strings in contains, ldapCollection does not...
         $moderatorDns = $moderators->modelDns()->toBase();

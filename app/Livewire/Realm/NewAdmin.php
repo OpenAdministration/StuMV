@@ -29,7 +29,7 @@ class NewAdmin extends Component
     public function render(): View
     {
         $community = Community::findOrFailByUid($this->realm_uid);
-        $userList = User::query()->in($community->peopleDn())->get();
+        $userList = User::query()->in($community->peopleDn())->select(['cn', 'uid'])->get();
         $admins = $community->adminsGroup()->members()->get();
         $adminDns = $admins->modelDns()->toBase();
         $selectable_users = $userList->filter(fn ($user) => $adminDns->doesntContain($user->getDn()))

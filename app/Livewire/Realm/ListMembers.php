@@ -98,20 +98,19 @@ class ListMembers extends Component
                     'canRemoveMember' => $canRemoveMember,
                     'showTwoFactor' => false,
                     'lastLogins' => [],
+                    'photos' => [],
                 ]
             )->title(__('realms.members_title', ['name' => $community->getLongName(), 'uid' => $community->getShortCode()]));
         }
 
-        // pwdLastSuccess is operational and only fetched for admins, who see the column.
-        $members = User::query()->in($community->peopleDn())
-            ->select($isAdmin ? ['*', 'pwdLastSuccess'] : ['*'])
-            ->get();
-
+        // photos follow for the shown page only; pwdLastSuccess is operational and only for admins
+        $query = User::query()->in($community->peopleDn())
+            ->select(['cn', 'uid', 'objectclass', 'entryuuid', ...($isAdmin ? ['pwdLastSuccess'] : [])]);
         if ($this->search !== '') {
-            $search = mb_strtolower($this->search);
-            $members = $members->filter(fn ($user): bool => str_contains(mb_strtolower((string) $user->getFirstAttribute('cn')), $search)
-                || str_contains(mb_strtolower((string) $user->getFirstAttribute('uid')), $search));
+            $query->orFilter(fn ($filter) => $filter->whereContains('cn', $this->search)->whereContains('uid', $this->search));
         }
+
+        $members = $query->get();
 
         // keyed by username
         $lastLogins = [];
@@ -141,6 +140,15 @@ class ListMembers extends Component
             $page,
         );
 
+        $usernames = $members->getCollection()->map(fn (User $user): string => (string) $user->getFirstAttribute('uid'))->all();
+        $photos = $usernames === [] ? [] : User::query()->in($community->peopleDn())
+            ->select(['uid', 'jpegPhoto'])
+            ->whereIn('uid', $usernames)
+            ->whereHas('jpegPhoto')
+            ->get()
+            ->mapWithKeys(fn (User $user): array => [(string) $user->getFirstAttribute('uid') => 'data:image/jpeg;base64,'.$user->getFirstAttribute('jpegPhoto')])
+            ->all();
+
         return view(
             'livewire.realm.members', [
                 'realm_members' => $members,
@@ -150,6 +158,7 @@ class ListMembers extends Component
                 'canRemoveMember' => $canRemoveMember,
                 'showTwoFactor' => $isAdmin,
                 'lastLogins' => $lastLogins,
+                'photos' => $photos,
             ]
         )->title(__('realms.members_title', ['name' => $community->getLongName(), 'uid' => $community->getShortCode()]));
     }

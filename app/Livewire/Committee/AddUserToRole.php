@@ -68,7 +68,7 @@ class AddUserToRole extends Component
     public function render(): View
     {
         $c = Community::findByOrFail('ou', $this->uid);
-        $users = User::query()->in($c->peopleDn())->get();
+        $users = User::query()->in($c->peopleDn())->select(['cn', 'uid'])->get();
 
         $committee = Committee::findByName($this->uid, $this->ou);
         $role = $committee?->roles()->where('cn', $this->cn)->first();

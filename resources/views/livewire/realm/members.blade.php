@@ -56,12 +56,11 @@
                     @foreach($realm_members as $realm_member)
                         @php
                             $username = $realm_member->getFirstAttribute('uid');
-                            $jpegPhoto = $realm_member->getFirstAttribute('jpegPhoto');
                         @endphp
                         <x-person.tile
                             wire:key="tile-{{ $username }}"
                             :name="$realm_member->getFirstAttribute('cn')"
-                            :photo="$jpegPhoto ? 'data:image/jpeg;base64,'.$jpegPhoto : null"
+                            :photo="$photos[$username] ?? null"
                             :href="$isAdmin ? route('profile', ['realm' => $community_name, 'username' => $username]) : null"
                         >
                             @if($isAdmin || $isModerator || $canRemoveMember)
@@ -109,14 +108,8 @@
             @foreach($realm_members as $realm_member)
                 <flux:table.row>
                     <flux:table.cell>
-                        @php
-                            $jpegPhoto = $realm_member->getFirstAttribute('jpegPhoto');
-                            if ($jpegPhoto) {
-                                $jpegPhoto = 'data:image/jpeg;base64,' . $jpegPhoto;
-                            }
-                        @endphp
                         <flux:avatar
-                            src="{{ $jpegPhoto }}"
+                            src="{{ $photos[$realm_member->getFirstAttribute('uid')] ?? null }}"
                             name="{{ $realm_member->getFirstAttribute('cn') }}"
                         />
                     </flux:table.cell>

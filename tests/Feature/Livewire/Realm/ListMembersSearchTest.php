@@ -385,3 +385,43 @@ test('the two-factor filter is ignored for moderators', function (): void {
         ->assertSee('Alice Wonder')
         ->assertDontSeeHtml('wire:model.live="twoFactor"');
 });
+
+test('the search ignores case and finds usernames too', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    realmMember($uid, 'Jörg Wonder');
+    $bob = realmMember($uid, 'Bob Builder');
+    actingAsMember($community);
+
+    Livewire::test(ListMembers::class, ['realm' => $community])
+        ->call('loadMembers')
+        ->set('search', 'jÖRG')
+        ->assertSee('Jörg Wonder')
+        ->assertDontSee('Bob Builder')
+        ->set('search', $bob)
+        ->assertSee('Bob Builder')
+        ->assertDontSee('Jörg Wonder');
+});
+
+test('filter characters in the search are taken literally', function (string $search): void {
+    $community = newCommunity();
+    realmMember($community->getShortCode(), 'Alice Wonder');
+    actingAsMember($community);
+
+    Livewire::test(ListMembers::class, ['realm' => $community])
+        ->call('loadMembers')
+        ->set('search', $search)
+        ->assertOk()
+        ->assertDontSee('Alice Wonder');
+})->with(['*', ')(cn=*', '\\']);
+
+test('members of the shown page get their photo', function (): void {
+    $community = newCommunity();
+    $username = realmMember($community->getShortCode(), 'Alice Wonder');
+    App\Ldap\User::findByUsername($username)->fill(['jpegPhoto' => base64_encode('photo-bytes')])->save();
+    actingAsMember($community);
+
+    Livewire::test(ListMembers::class, ['realm' => $community])
+        ->call('loadMembers')
+        ->assertSeeHtml('data:image/jpeg;base64,'.base64_encode('photo-bytes'));
+});
