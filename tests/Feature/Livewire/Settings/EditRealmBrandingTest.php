@@ -147,3 +147,16 @@ test('removing the logo deletes the file, and removing a missing logo does nothi
     expect(RealmBranding::forRealm('demo')->logo_id)->toBeNull()
         ->and(Storage::disk('public')->exists("realm-branding/$logo"))->toBeFalse();
 });
+
+test('a logo or background beyond 6000 pixels is rejected, an SVG logo has no pixel size', function (): void {
+    Storage::fake('public');
+    actingAsAdmin('demo');
+
+    Livewire::test(EditRealmBranding::class, ['realm' => Community::findByUid('demo')])
+        ->set('logo', UploadedFile::fake()->image('logo.png', 6001, 10))
+        ->assertHasErrors(['logo' => 'dimensions'])
+        ->set('background', UploadedFile::fake()->image('background.jpg', 10, 6001))
+        ->assertHasErrors(['background' => 'dimensions'])
+        ->set('logo', UploadedFile::fake()->createWithContent('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg" width="9000" height="9000"/>'))
+        ->assertHasNoErrors('logo');
+});

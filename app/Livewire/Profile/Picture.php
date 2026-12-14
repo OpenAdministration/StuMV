@@ -29,7 +29,8 @@ class Picture extends Component
     public string $currentUsername;
 
     /** @var TemporaryUploadedFile|null */
-    #[Validate(['required', 'file', 'mimes:jpg,jpeg,png,gif,webp,bmp', 'max:5120'])]
+    // a few MB can decode to gigabytes, hence the pixel limit
+    #[Validate(['required', 'file', 'mimes:jpg,jpeg,png,gif,webp,bmp', 'max:5120', 'dimensions:max_width=6000,max_height=6000'])]
     public $upload = null;
 
     // Cropper.js's own crop-box selection, in the original image's pixel
@@ -80,19 +81,25 @@ class Picture extends Component
 
     public function savePicture(): RedirectResponse
     {
+        $this->authorize('manageProfile', [User::class, Community::findOrFailByUid($this->realm_uid), $this->currentUsername]);
         $this->validateOnly('upload');
         $this->validate(['cropWidth' => 'integer|min:1', 'cropHeight' => 'integer|min:1']);
         $upload = $this->upload;
         abort_unless($upload instanceof TemporaryUploadedFile, 422);
-        $width = max(1, $this->cropWidth);
-        $height = max(1, $this->cropHeight);
+
+        // the crop box stays within the image, which the dimensions rule already bounds
+        [$imageWidth, $imageHeight] = getimagesize($upload->getRealPath()) ?: abort(422);
+        $x = min(max(0, $this->cropX), $imageWidth - 1);
+        $y = min(max(0, $this->cropY), $imageHeight - 1);
+        $width = max(1, min($this->cropWidth, $imageWidth - $x));
+        $height = max(1, min($this->cropHeight, $imageHeight - $y));
 
         // Cropped independently for each output - toBytes()/toBase64()
         // consume and reset an Image's pipeline, so producing two different
         // final encodings from one instance would silently re-process
         // already-encoded bytes instead of the original pixel data.
         $cropped = fn () => Image::fromPath($upload->getRealPath())
-            ->crop($width, $height, $this->cropX, $this->cropY)
+            ->crop($width, $height, $x, $y)
             ->resize(400, 400);
 
         // jpegPhoto is LDAP's own conventional attribute name - it expects

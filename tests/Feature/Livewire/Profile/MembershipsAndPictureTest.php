@@ -241,3 +241,30 @@ test('cancelling discards the pending upload', function (): void {
         ->call('cancelUpload')
         ->assertSet('upload', null);
 });
+
+test('a picture beyond 6000 pixels is rejected before it is decoded', function (): void {
+    $community = newCommunity();
+    $user = actingAsMember($community);
+
+    Livewire::test(Picture::class, ['realm' => $community, 'username' => $user->username])
+        ->set('upload', UploadedFile::fake()->image('huge.png', 6001, 10))
+        ->assertHasErrors(['upload' => 'dimensions']);
+});
+
+test('a crop box reaching beyond the picture is cut to the picture', function (): void {
+    Storage::fake('public');
+    $community = newCommunity();
+    $user = actingAsMember($community);
+
+    Livewire::test(Picture::class, ['realm' => $community, 'username' => $user->username])
+        ->set('upload', UploadedFile::fake()->image('face.jpg', 200, 200))
+        ->set('cropX', -50)
+        ->set('cropY', 150)
+        ->set('cropWidth', 1_000_000)
+        ->set('cropHeight', 1_000_000)
+        ->call('savePicture')
+        ->assertHasNoErrors();
+
+    $file = ProfilePicture::where('user', $user->username)->where('realm', $community->getShortCode())->value('file_id');
+    expect(getimagesizefromstring(Storage::disk('public')->get("avatars/$file.webp")))->toMatchArray([0 => 400, 1 => 400]);
+});

@@ -28,11 +28,11 @@ class EditRealmBranding extends Component
     // temporaryUrl() (see config/livewire.php's preview_mimes) - must stay in
     // sync with that list.
     /** @var TemporaryUploadedFile|null */
-    #[Validate(['file', 'mimes:jpg,jpeg,png,gif,webp,bmp,svg', 'max:5120'])]
+    #[Validate(['file', 'mimes:jpg,jpeg,png,gif,webp,bmp,svg', 'max:5120', 'dimensions:max_width=6000,max_height=6000'])]
     public $logo = null;
 
     /** @var TemporaryUploadedFile|null */
-    #[Validate(['file', 'mimes:jpg,jpeg,png,gif,webp,bmp', 'max:10240'])]
+    #[Validate(['file', 'mimes:jpg,jpeg,png,gif,webp,bmp', 'max:10240', 'dimensions:max_width=6000,max_height=6000'])]
     public $background = null;
 
     public bool $login_notice_enabled = false;

@@ -36,7 +36,7 @@ class EditOidcClientLogo extends Component
     public string $realmUid;
 
     /** @var TemporaryUploadedFile|null */
-    #[Validate(['file', 'mimes:svg,png,jpg,jpeg,webp', 'max:5120'])]
+    #[Validate(['file', 'mimes:svg,png,jpg,jpeg,webp', 'max:5120', 'dimensions:max_width=6000,max_height=6000'])]
     public $logo = null;
 
     public function mount(string $clientId, string $realmUid): void
