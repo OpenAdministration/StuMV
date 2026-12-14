@@ -160,6 +160,13 @@ server {
     # passend zu post_max_size in PHP
     client_max_body_size 15m;
 
+    # hochgeladene Dateien (z. B. SVG-Logos) dürfen beim direkten Aufruf kein Skript ausführen
+    location /storage/ {
+        add_header Content-Security-Policy "sandbox" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        try_files $uri =404;
+    }
+
     location / {
         try_files $uri $uri/ /index.php?$query_string;
     }
@@ -179,6 +186,15 @@ server {
 ln -s /etc/nginx/sites-available/stumv /etc/nginx/sites-enabled/
 rm /etc/nginx/sites-enabled/default
 nginx -t && systemctl reload nginx
+```
+
+Mit Apache setzt du dieselben Header für hochgeladene Dateien (`mod_headers` muss aktiv sein):
+
+```apache
+<Directory /var/www/stumv/public/storage>
+    Header always set Content-Security-Policy "sandbox"
+    Header always set X-Content-Type-Options "nosniff"
+</Directory>
 ```
 
 ::: warning `.well-known` nicht blockieren

@@ -4,6 +4,7 @@ namespace App\Livewire\Settings;
 
 use App\Ldap\Community;
 use App\Models\RealmBranding;
+use App\Support\SafeSvg;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Image;
@@ -73,12 +74,10 @@ class EditRealmBranding extends Component
 
     private function saveLogo(TemporaryUploadedFile $logo): void
     {
-        // SVG logos are stored as-is - Intervention/GD can only rasterize
-        // bitmap formats, and a logo is commonly a vector graphic (the app's
-        // own default logo is SVG too).
+        // SVGs stay vector graphics, sanitized
         if (strtolower($logo->getClientOriginalExtension()) === 'svg') {
             $filename = Str::uuid().'.svg';
-            $logo->storePubliclyAs('realm-branding', $filename, 'public');
+            SafeSvg::store($logo, 'realm-branding/'.$filename, 'logo');
         } else {
             $filename = Str::uuid().'.webp';
             Storage::disk('public')->put(

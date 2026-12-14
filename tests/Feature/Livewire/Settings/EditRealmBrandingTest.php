@@ -83,7 +83,7 @@ test('toggling the login notice switch saves immediately', function (): void {
     expect(RealmBranding::forRealm('demo')->login_notice_enabled)->toBeFalse();
 });
 
-test('an SVG logo is stored unchanged and replaces the previous logo', function (): void {
+test('an SVG logo is stored and replaces the previous logo', function (): void {
     Storage::fake('public');
     actingAsAdmin('demo');
     $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>';
@@ -97,8 +97,23 @@ test('an SVG logo is stored unchanged and replaces the previous logo', function 
 
     $logo = RealmBranding::forRealm('demo')->logo_id;
     expect($logo)->toEndWith('.svg')
-        ->and(Storage::disk('public')->get("realm-branding/$logo"))->toBe($svg)
+        ->and(Storage::disk('public')->get("realm-branding/$logo"))->toContain('<svg', 'width="10"')
         ->and(Storage::disk('public')->exists("realm-branding/$previous"))->toBeFalse();
+});
+
+test('an SVG logo loses its scripts, and one that is no SVG is rejected', function (): void {
+    Storage::fake('public');
+    actingAsAdmin('demo');
+    $component = Livewire::test(EditRealmBranding::class, ['realm' => Community::findByUid('demo')]);
+
+    $component->set('logo', UploadedFile::fake()->createWithContent('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><script>alert(2)</script><rect width="5" height="5"/></svg>'))
+        ->assertHasNoErrors();
+    $logo = RealmBranding::forRealm('demo')->logo_id;
+    expect(Storage::disk('public')->get("realm-branding/$logo"))->toContain('<rect')->not->toContain('alert');
+
+    $component->set('logo', UploadedFile::fake()->createWithContent('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"><rect'))
+        ->assertHasErrors('logo');
+    expect(RealmBranding::forRealm('demo')->logo_id)->toBe($logo);
 });
 
 test('a background image is scaled to 1920 pixels wide and can be removed again', function (): void {

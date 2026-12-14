@@ -68,8 +68,9 @@ class EditOidcClientLogo extends Component
         $logo = $this->logo;
 
         $client = $this->client();
+        $filename = $this->storeOidcClientLogo($logo);
         $this->deleteOidcClientLogo($client->logo_id);
-        $client->forceFill(['logo_id' => $this->storeOidcClientLogo($logo)])->save();
+        $client->forceFill(['logo_id' => $filename])->save();
         $client->recordAction('updated');
         $this->reset('logo');
 

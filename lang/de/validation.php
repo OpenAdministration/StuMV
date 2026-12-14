@@ -93,6 +93,7 @@ return [
         'numeric' => 'Das :attribute muss kleiner oder gleich :max sein.',
         'string' => 'Das :attribute muss kleiner oder gleich :max Zeichen sein.',
     ],
+    'svg_invalid' => 'Die SVG-Datei ist ungültig oder enthält nichts Darstellbares.',
     'mimes' => 'Das :attribute muss eine Datei vom Typ: :value sein.',
     'mimetypes' => 'Das :attribute muss eine Datei vom Typ: :values sein.',
     'min' => [
