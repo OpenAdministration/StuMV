@@ -58,10 +58,10 @@ class Committees extends Controller
 
     public function role(Request $request, Community $realm, string $ou, string $cn): JsonResponse
     {
+        $this->authorizeClientForCommunity($realm);
+
         $committee = Committee::findByNameOrFail($realm, $ou);
         $role = $committee->roles()->where('cn', $cn)->first() ?? abort(404);
-
-        $this->authorizeClientForCommunity($realm);
 
         return response()->json([
             'cn' => $role->getFirstAttribute('cn'),
@@ -71,10 +71,10 @@ class Committees extends Controller
 
     public function roleMembers(Request $request, Community $realm, string $ou, string $cn): JsonResponse
     {
+        $this->authorizeClientForCommunity($realm);
+
         $committee = Committee::findByNameOrFail($realm, $ou);
         $role = $committee->roles()->where('cn', $cn)->first() ?? abort(404);
-
-        $this->authorizeClientForCommunity($realm);
 
         // uniqueMember entries resolve to either Role or User entries -
         // filter down to the actual people (entries carrying a uid).
