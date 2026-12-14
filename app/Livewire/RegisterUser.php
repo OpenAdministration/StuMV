@@ -140,6 +140,7 @@ class RegisterUser extends Component
                 $this->last_name,
                 $this->email,
                 $this->password,
+                lockUntilVerified: true,
             );
             $eloquentUser->ldap()->recordAction('member.registered', $this->realm_uid, actor: $eloquentUser);
             $this->recordTermsAcceptance($this->username);

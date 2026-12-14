@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Ldap\Community;
 use App\Models\User;
 use App\Providers\RouteServiceProvider;
+use App\Support\Accounts\RegistrationLock;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -22,6 +23,7 @@ class VerifyEmailController extends Controller
         abort_unless(hash_equals(sha1((string) $user->getEmailForVerification()), $hash), 403);
 
         if (! $user->hasVerifiedEmail() && $user->markEmailAsVerified()) {
+            RegistrationLock::release($user);
             event(new Verified($user));
         }
 

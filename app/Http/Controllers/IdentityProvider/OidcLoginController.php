@@ -111,6 +111,13 @@ class OidcLoginController extends Controller
                 'This account has been locked.'
             );
 
+            // Whoever registered an unverified account chose its password, not necessarily the address owner
+            abort_unless(
+                $existing->hasVerifiedEmail(),
+                409,
+                'An account with this email address exists but has not been confirmed yet. Please confirm it via the link in the email first.'
+            );
+
             if (Auth::check()) {
                 abort_unless(Auth::id() === $existing->id, 409, 'You are already signed in as a different account. Log out first to switch accounts via this identity provider.');
             } else {

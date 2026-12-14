@@ -4,8 +4,12 @@ use App\Ldap\Community;
 use App\Ldap\User as LdapUser;
 use App\Models\ActivityLog;
 use App\Models\User as DbUser;
+use App\Support\Accounts\RegistrationLock;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
 use Tests\Support\TestLdap;
 
@@ -88,10 +92,8 @@ test('a valid registration persists every submitted field, joins the community a
     // ...and the database entry records that community as its realm.
     expect(DbUser::where('username', $this->username)->value('realm'))->toBe('testcom');
 
-    // ...the Registered event fired (which also proves the password was
-    // stored in a form LDAP can bind against, since Auth::validate() checks
-    // it), but the freshly registered user is not logged in - they still
-    // need to verify their email first.
+    // ...the Registered event fired, but the freshly registered user is not
+    // logged in - they still need to verify their email first.
     Event::assertDispatched(Registered::class);
     $this->assertGuest();
 
@@ -194,4 +196,59 @@ test('an LDAP failure during registration is shown as an error', function (): vo
         ->assertNoRedirect();
 
     expect(TestLdap::findByUsername($this->username))->toBeNull();
+});
+
+test('a self-registered account stays locked in LDAP until its email is confirmed', function (): void {
+    Notification::fake();
+
+    $community = Community::findByUid('testcom');
+    $email = $this->username.'@example.test';
+
+    Livewire::test('register-user', ['realm' => $community])
+        ->set('email', $email)
+        ->set('first_name', 'Locked')
+        ->set('last_name', 'Until')
+        ->set('username', $this->username)
+        ->set('password', $this->password)
+        ->set('password_confirmation', $this->password)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $lockedAt = fn (): mixed => LdapUser::query()->in($community->peopleDn())->select(['*', 'pwdAccountLockedTime'])
+        ->where('uid', '=', $this->username)->first()?->getFirstAttribute('pwdAccountLockedTime');
+    $dbUser = DbUser::where('username', $this->username)->where('realm', 'testcom')->firstOrFail();
+
+    expect($lockedAt())->toBeString()->not->toBe(RegistrationLock::ADMIN_LOCK)
+        ->and($dbUser->hasVerifiedEmail())->toBeFalse();
+
+    // signing in before confirming explains why and resends the link
+    $this->post(route('realm.login', ['realm' => 'testcom']), ['uid' => $this->username, 'password' => $this->password])
+        ->assertSessionHasErrors(['uid' => __('auth.unverified')]);
+    $this->assertGuest();
+    Notification::assertSentTo($dbUser, VerifyEmail::class);
+
+    $this->get(URL::temporarySignedRoute('verification.verify', now()->addMinutes(60), [
+        'realm' => 'testcom', 'id' => $dbUser->id, 'hash' => sha1($email),
+    ]))->assertRedirect();
+
+    expect($lockedAt())->toBeNull();
+
+    $this->post(route('realm.login', ['realm' => 'testcom']), ['uid' => $this->username, 'password' => $this->password]);
+    $this->assertAuthenticated();
+});
+
+test('confirming an email does not lift an admin lock', function (): void {
+    $community = newCommunity();
+    $member = TestLdap::member($community);
+    $member->forceFill(['email_verified_at' => null])->save();
+
+    $entry = TestLdap::findByUsername($member->username);
+    $entry->setAttribute('pwdAccountLockedTime', RegistrationLock::ADMIN_LOCK);
+    $entry->save();
+
+    $this->get(URL::temporarySignedRoute('verification.verify', now()->addMinutes(60), [
+        'realm' => $community->getShortCode(), 'id' => $member->id, 'hash' => sha1((string) $member->email),
+    ]))->assertRedirect();
+
+    expect(LdapUser::isLockedByUsername($member->username, $community->peopleDn()))->toBeTrue();
 });

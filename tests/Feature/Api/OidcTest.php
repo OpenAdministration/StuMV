@@ -322,6 +322,24 @@ test('the client repository refuses a client of another realm even without the r
         ->assertUnauthorized();
 });
 
+test('an account with an unverified email is sent to verify it before authorizing', function (): void {
+    $community = newCommunity();
+    $user = TestLdap::member($community);
+    $user->forceFill(['email_verified_at' => null])->save();
+    $this->actingAs($user);
+
+    $client = resolve(ClientRepository::class)->createAuthorizationCodeGrantClient('SSO App', ['https://example.test/callback']);
+    $client->forceFill(['community_uid' => $community->getShortCode(), 'requires_consent' => false])->save();
+
+    $this->get(route('realm.passport.authorizations.authorize', [
+        'realm' => $community->getShortCode(),
+        'client_id' => $client->id,
+        'redirect_uri' => 'https://example.test/callback',
+        'response_type' => 'code',
+        'scope' => 'openid',
+    ]))->assertRedirect(route('verification.notice', ['realm' => $community->getShortCode()]));
+});
+
 test('an account of another realm has to sign in again before authorizing', function (bool $superadmin): void {
     $community = newCommunity();
     $user = $superadmin ? TestLdap::superAdmin() : TestLdap::member(newCommunity());

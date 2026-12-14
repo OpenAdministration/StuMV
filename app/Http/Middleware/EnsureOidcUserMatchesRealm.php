@@ -7,10 +7,11 @@ use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Redirect;
 use Laravel\Passport\Exceptions\AuthenticationException;
 use Symfony\Component\HttpFoundation\Response;
 
-/** A realm's clients only get its own accounts; others sign in again here, as with prompt=login. */
+/** A realm's clients only get its own, verified accounts; others sign in again here, as with prompt=login. */
 class EnsureOidcUserMatchesRealm
 {
     /**
@@ -22,8 +23,14 @@ class EnsureOidcUserMatchesRealm
         abort_unless($realm instanceof Community, 404);
 
         $user = Auth::user();
-        if (! $user instanceof User || $user->realm === $realm->getShortCode()) {
+        if (! $user instanceof User) {
             return $next($request);
+        }
+
+        if ($user->realm === $realm->getShortCode()) {
+            return $user->hasVerifiedEmail()
+                ? $next($request)
+                : Redirect::guest(route('verification.notice', ['realm' => $realm->getShortCode()]));
         }
 
         Auth::guard()->logout();

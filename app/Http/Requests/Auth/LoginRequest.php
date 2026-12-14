@@ -2,6 +2,10 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Ldap\Community;
+use App\Ldap\User as LdapUser;
+use App\Models\User;
+use App\Support\Accounts\RegistrationLock;
 use App\Support\Auth\Totp;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
@@ -75,6 +79,10 @@ class LoginRequest extends FormRequest
         if (! $auth) {
             RateLimiter::hit($this->throttleKey());
 
+            if ($this->code() === '' && $this->resendVerificationIfUnconfirmed($attribute, $value)) {
+                throw ValidationException::withMessages(['uid' => trans('auth.unverified')]);
+            }
+
             throw ValidationException::withMessages([
                 'uid' => trans($this->code() === '' ? 'auth.failed' : 'auth.two_factor_failed'),
             ]);
@@ -113,6 +121,31 @@ class LoginRequest extends FormRequest
     public function throttleKey(): string
     {
         return Str::lower($this->login()).'|'.$this->ip();
+    }
+
+    // Locked until confirmed, so the bind fails; resend the link instead of a bare "unknown credentials"
+    private function resendVerificationIfUnconfirmed(string $attribute, string $value): bool
+    {
+        $realm = $this->route('realm');
+        if (! $realm instanceof Community) {
+            return false;
+        }
+
+        $entry = LdapUser::query()->in($realm->peopleDn())->select(['*', 'pwdAccountLockedTime'])->where($attribute, '=', $value)->first();
+        if (! RegistrationLock::isHeld($entry)) {
+            return false;
+        }
+
+        $user = User::where('uid', $entry->getConvertedGuid())->first();
+        if ($user === null || $user->hasVerifiedEmail()) {
+            return false;
+        }
+
+        RateLimiter::attempt('verification-resend:'.$user->id, 1, function () use ($user): void {
+            dispatch(fn () => $user->sendEmailVerificationNotification())->afterResponse();
+        }, 600);
+
+        return true;
     }
 
     /** @return array{0: 'mail'|'uid', 1: string} */

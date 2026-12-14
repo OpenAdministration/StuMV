@@ -6,7 +6,7 @@
 2. Gib Vorname, Nachname, Anmeldename, E-Mail-Adresse und Passwort ein. Hat deine Studierendenschaft Nutzungsbedingungen hinterlegt, stimme ihnen zu – ein Klick auf *Nutzungsbedingungen* zeigt den Text.
 3. Bestätige deine E-Mail-Adresse über den Link in der E-Mail, die du anschließend erhältst.
 
-Danach kannst du dich anmelden.
+Erst danach kannst du dich bei StuMV und bei den angeschlossenen Diensten anmelden. Ist der Link abgelaufen, melde dich einfach an. StuMV schickt dir dann einen neuen.
 
 ::: warning Hochschul-E-Mail-Adresse verwenden
 Die Registrierung funktioniert nur mit einer E-Mail-Adresse, deren Domain bei deiner Studierendenschaft freigeschaltet ist – meist die Adresse deiner Hochschule. Bei anderen Adressen erscheint *„Diese Domain ist nicht freigeschalten“*. Möchtest du dich mit einer anderen Adresse registrieren, bitte eine:n Moderator:in, dich [einzuladen](/user/moderation/hilfsmittel#zur-registrierung-einladen).

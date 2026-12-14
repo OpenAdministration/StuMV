@@ -28,6 +28,7 @@ class LdapAccountRegistrar
         string $lastName,
         string $email,
         string $password,
+        bool $lockUntilVerified = false,
     ): User {
         $username = mb_strtolower($username);
         $email = mb_strtolower($email);
@@ -41,6 +42,9 @@ class LdapAccountRegistrar
             'userPassword' => LdapPassword::hash($password),
             // usually ldap SHOULD hash it itself - did not work
         ]);
+        if ($lockUntilVerified) {
+            $user->setAttribute('pwdAccountLockedTime', RegistrationLock::value());
+        }
         $user->setDn("uid=$username,".$realm->peopleDn());
 
         $user->save();
@@ -50,6 +54,14 @@ class LdapAccountRegistrar
         // right after an insert - refresh so getConvertedGuid() below
         // actually returns it.
         $user->refresh();
+
+        // A locked entry can't bind, so its row is provisioned directly
+        if ($lockUntilVerified) {
+            $row = DatabaseUserProvisioner::ensure($realm, $user);
+            $row->forceFill(['email_verified_at' => null])->save();
+
+            return $row;
+        }
 
         // Credentials must be keyed for the LDAP guard (see LoginRequest); a
         // positional array does not validate. Auth::validate (not attempt)

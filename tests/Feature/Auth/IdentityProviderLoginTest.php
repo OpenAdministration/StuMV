@@ -230,6 +230,18 @@ test('a locked account cannot log in via the identity provider even with a match
     $this->assertGuest();
 });
 
+test('an unverified account is not taken over by a login asserting its email', function (): void {
+    $community = newCommunity();
+    $existingUser = TestLdap::member($community);
+    $existingUser->forceFill(['email_verified_at' => null])->save();
+    $provider = makeIdentityProvider($community->getShortCode());
+    $userinfo = ['sub' => 'external-123', 'email' => $existingUser->email];
+
+    $this->get(loginViaIdentityProvider($community->getShortCode(), $provider, $userinfo))->assertConflict();
+
+    $this->assertGuest();
+});
+
 test('a matching login grants roles mapped from the returned groups claim', function (): void {
     $community = newCommunity();
     $existingUser = TestLdap::member($community);

@@ -17,6 +17,7 @@ return [
     'password' => 'Das angegebene Passwort ist inkorrekt.',
     'two_factor_code' => 'Einmalcode',
     'two_factor_failed' => 'Passwort oder Einmalcode ist falsch.',
+    'unverified' => 'Bitte bestätige zuerst deine E-Mail-Adresse. Wir haben dir den Link noch einmal geschickt.',
     'logout_confirmation' => 'Du bist angemeldet als :user. Möchtest du dich abmelden?',
     'throttle' => 'Zu viele Anmeldeversuche. Bitte versuche es in :seconds Sekunden nochmal.',
     'forgot_password_text' => 'Du hast dein Passwort vergessen? Das ist kein Problem! Teile uns einfach deine E-Mail-Adresse mit und wir senden dir einen Link zum Zurücksetzen des Passworts zu, mit dem du ein neues Passwort setzen kannst.',
