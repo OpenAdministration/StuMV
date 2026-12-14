@@ -40,7 +40,7 @@
                         length="6"
                         autocomplete="one-time-code"
                         :label="__('auth.two_factor_code')"
-                        :badge="__('common.optional')"
+                        :badge="$twoFactorRequiredForAll ? null : __('common.optional')"
                         class="w-full! [&>*]:flex-1! [&>*]:w-auto!"
                     />
 

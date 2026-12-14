@@ -73,6 +73,17 @@ class TwoFactorEnforcement
         };
     }
 
+    /** Whether every account of the realm must have a token. */
+    public static function isMandatoryForAll(Community $realm): bool
+    {
+        return match (RealmSecuritySetting::twoFactorModeFor($realm->getShortCode())) {
+            TwoFactorMode::Required => true,
+            // everyone in the superadmin realm is staff
+            TwoFactorMode::RequiredForStaff => $realm->isAdminRealm(),
+            default => false,
+        };
+    }
+
     private static function isStaff(string $realmUid, LdapUser $ldapUser): bool
     {
         $community = Community::findByUid($realmUid);

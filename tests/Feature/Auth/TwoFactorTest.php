@@ -195,6 +195,19 @@ describe('login', function (): void {
 
         expect($claims['amr'])->toBe(['pwd', 'otp']);
     });
+
+    test('the code is marked optional unless everyone needs one', function (TwoFactorMode $mode, bool $optional): void {
+        $community = newCommunity();
+        setTwoFactorMode($community, $mode);
+
+        $response = $this->get(route('realm.login', ['realm' => $community->getShortCode()]))->assertOk();
+
+        $optional ? $response->assertSeeText(__('common.optional')) : $response->assertDontSeeText(__('common.optional'));
+    })->with([
+        'optional' => [TwoFactorMode::Optional, true],
+        'required for staff' => [TwoFactorMode::RequiredForStaff, true],
+        'required' => [TwoFactorMode::Required, false],
+    ]);
 });
 
 describe('enforcement', function (): void {

@@ -10,6 +10,7 @@ use App\Models\RealmIdentityProvider;
 use App\Models\User;
 use App\Providers\RouteServiceProvider;
 use App\Support\Auth\EndsAuthenticatedSession;
+use App\Support\Auth\TwoFactorEnforcement;
 use App\Support\LocalUrl;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -52,6 +53,7 @@ class AuthenticatedSessionController extends Controller
             'realm' => $realm,
             'branding' => RealmBranding::forRealm($realm->getShortCode()),
             'identityProviders' => RealmIdentityProvider::where('realm', $realm->getShortCode())->where('enabled', true)->orderBy('name')->get(),
+            'twoFactorRequiredForAll' => TwoFactorEnforcement::isMandatoryForAll($realm),
         ]);
     }
 
