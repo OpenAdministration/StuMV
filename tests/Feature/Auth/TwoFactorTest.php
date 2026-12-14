@@ -96,6 +96,19 @@ describe('login', function (): void {
         expect(session('auth_methods'))->toBe(['pwd']);
     });
 
+    test('the login stores neither the ldap password hash nor one of the password in the database', function (): void {
+        $community = newCommunity();
+        $user = memberWithPassword($community);
+        $ldapHash = (string) $user->ldap()->getFirstAttribute('userPassword');
+
+        $this->post(route('realm.login', ['realm' => $community->getShortCode()]), ['uid' => $user->username, 'password' => TWO_FACTOR_PASSWORD]);
+
+        $stored = $user->fresh()->password;
+        expect($ldapHash)->not->toBe('')
+            ->and($stored)->not->toBe($ldapHash)
+            ->and(password_verify(TWO_FACTOR_PASSWORD, $stored))->toBeFalse();
+    });
+
     test('an account with a token logs in with password and code', function (): void {
         $community = newCommunity();
         [$user, $secret] = enrolledMember($community);

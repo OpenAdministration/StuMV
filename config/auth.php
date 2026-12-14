@@ -94,7 +94,6 @@ return [
                     'full_name' => 'cn',
                     'email' => 'mail',
                     'username' => 'uid',
-                    'password' => 'userPassword',
                 ],
             ],
         ],
