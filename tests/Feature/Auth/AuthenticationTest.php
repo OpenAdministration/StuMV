@@ -103,6 +103,7 @@ test('logging out only redirects within this app', function (string $target, boo
     'a lookalike host' => ['{app}.phish.example/login', false],
     'protocol-relative' => ['//phish.example/login', false],
     'backslash' => ['/\\phish.example/login', false],
+    'a tab browsers strip' => ["/\t/phish.example/login", false],
     'javascript' => ['javascript:alert(1)', false],
 ]);
 

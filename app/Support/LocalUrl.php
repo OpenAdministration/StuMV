@@ -7,6 +7,11 @@ final class LocalUrl
 {
     public static function isLocal(string $url): bool
     {
+        // Browsers drop tabs/newlines anywhere, so "/\t/evil.tld" would become "//evil.tld"
+        if (preg_match('/[\x00-\x20\x7F]/', $url) === 1) {
+            return false;
+        }
+
         if (str_starts_with($url, '/')) {
             return ! str_starts_with($url, '//') && ! str_starts_with($url, '/\\');
         }
