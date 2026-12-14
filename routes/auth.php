@@ -68,6 +68,9 @@ Route::middleware('guest')->group(function (): void {
 
 Route::get('{realm}/identity-provider/{provider}', [OidcLoginController::class, 'redirect'])->name('identity-provider.redirect');
 Route::get('{realm}/identity-provider/{provider}/callback', [OidcLoginController::class, 'callback'])->name('identity-provider.callback');
+Route::get('{realm}/identity-provider/{provider}/link/{token}', [OidcLoginController::class, 'confirmLink'])
+    ->middleware(['signed', 'throttle:6,1'])
+    ->name('identity-provider.link');
 
 // OpenID Connect Back-Channel Logout 1.0
 Route::post('{realm}/identity-provider/{provider}/backchannel-logout', [OidcLoginController::class, 'backChannelLogout'])

@@ -5,6 +5,7 @@ namespace App\Livewire\Auth;
 use App\Ldap\Community;
 use App\Ldap\User;
 use App\Livewire\Concerns\AsksForTermsOnRegistration;
+use App\Models\IdentityProviderLink;
 use App\Models\IdentityProviderSession;
 use App\Models\RealmBranding;
 use App\Models\RealmIdentityProvider;
@@ -15,6 +16,7 @@ use App\Support\Auth\TwoFactorEnforcement;
 use App\Support\Sync\IdentityProviderGroupRoleSync;
 use App\Support\Sync\IdentityProviderGroupSync;
 use App\Support\TermsOfUse;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -111,7 +113,8 @@ class CompleteIdentityProviderRegistration extends Component
             $eloquentUser = \App\Models\User::where('uid', $user->getConvertedGuid())->firstOrFail();
             $eloquentUser->forceFill([
                 'realm' => $community->getFirstAttribute('ou'),
-                'email_verified_at' => now(),
+                // only an address the provider explicitly vouches for; otherwise StuMV asks
+                'email_verified_at' => ($pending['email_verified'] ?? false) === true ? now() : null,
             ])->save();
             $provider = is_string($pending['provider_id'] ?? null) ? RealmIdentityProvider::find($pending['provider_id']) : null;
             $user->recordAction('member.registered', $this->realm_uid, $provider ? ['identity_provider' => $provider->name] : [], $eloquentUser);
@@ -124,7 +127,20 @@ class CompleteIdentityProviderRegistration extends Component
             TermsOfUse::markChecked(session()->driver());
             session()->forget('identity_provider_pending');
 
+            if (! $eloquentUser->hasVerifiedEmail()) {
+                // Deferred - QUEUE_CONNECTION is "sync" with no worker.
+                dispatch(fn () => event(new Registered($eloquentUser)))->afterResponse();
+            }
+
             if ($provider) {
+                if (! empty($pending['claims']['sub'])) {
+                    IdentityProviderLink::create([
+                        'provider_id' => $provider->id,
+                        'external_sub' => $pending['claims']['sub'],
+                        'user_id' => $eloquentUser->id,
+                    ]);
+                }
+
                 resolve(IdentityProviderGroupRoleSync::class)->apply($provider, $this->username, $pending['claims'] ?? []);
                 resolve(IdentityProviderGroupSync::class)->apply($provider, $this->username, $pending['claims'] ?? []);
 

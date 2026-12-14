@@ -57,4 +57,10 @@ return [
     'complete_registration_explanation' => 'No account with the email address :email exists yet. Pick a username to create one.',
     'complete_registration_submit' => 'Create account',
     'login_cancelled' => 'The login via the identity provider was cancelled.',
+    'link_mail_sent' => 'We have sent a confirmation link to :email. Open it in this browser to link your account to the identity provider.',
+    'link_mail_subject' => 'Confirm signing in via :provider',
+    'link_mail_line' => 'Someone wants to link your :community account to signing in via :provider. Afterwards, signing in via :provider works without your password.',
+    'link_mail_action' => 'Confirm link',
+    'link_mail_ignore_notice' => 'If you did not just sign in via :provider, ignore this email. Your account stays unchanged.',
+    'link_wrong_browser' => 'This link is invalid or has expired. Open it in the same browser you started signing in with.',
 ];

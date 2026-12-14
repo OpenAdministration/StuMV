@@ -3,9 +3,12 @@
 use App\Ldap\User as LdapUser;
 use App\Livewire\Auth\CompleteIdentityProviderRegistration;
 use App\Models\ActivityLog;
+use App\Models\IdentityProviderLink;
 use App\Models\IdentityProviderSession;
 use App\Models\RoleMembership;
 use App\Models\User as DbUser;
+use Illuminate\Auth\Events\Registered;
+use Illuminate\Support\Facades\Event;
 use Livewire\Livewire;
 use Tests\Support\TestLdap;
 
@@ -56,7 +59,7 @@ test('the completion form is pre-filled from the stashed claims', function (): v
 test('completing registration creates exactly one LDAP entry and database account, verified and logged in', function (): void {
     $community = newCommunity();
     $email = $this->username.'@example.test';
-    stashIdentityProviderPending($community->getShortCode(), null, $email);
+    stashIdentityProviderPending($community->getShortCode(), null, $email, ['email_verified' => true]);
 
     Livewire::test(CompleteIdentityProviderRegistration::class, ['realm' => $community])
         ->set('username', $this->username)
@@ -82,6 +85,42 @@ test('completing registration creates exactly one LDAP entry and database accoun
         ->toBe(['action' => 'member.registered', 'actor_id' => $dbUser->uid]);
 
     $this->assertAuthenticatedAs($dbUser);
+});
+
+test('an address the provider does not vouch for is verified by stumv', function (?bool $claim): void {
+    Event::fake([Registered::class]);
+    $community = newCommunity();
+    $email = $this->username.'@example.test';
+    stashIdentityProviderPending($community->getShortCode(), null, $email, $claim === null ? [] : ['email_verified' => $claim]);
+
+    Livewire::test(CompleteIdentityProviderRegistration::class, ['realm' => $community])
+        ->set('username', $this->username)
+        ->set('first_name', 'Ada')
+        ->set('last_name', 'Lovelace')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(DbUser::where('username', $this->username)->value('email_verified_at'))->toBeNull();
+    Event::assertDispatched(Registered::class);
+})->with(['claim missing' => [null], 'claim false' => [false]]);
+
+test('completing registration links the sub, so the next login needs no confirmation', function (): void {
+    $community = newCommunity();
+    $provider = makeIdentityProvider($community->getShortCode());
+    $email = $this->username.'@example.test';
+    stashIdentityProviderPending($community->getShortCode(), $provider->id, $email, [
+        'claims' => ['email' => $email, 'sub' => 'external-123'],
+    ]);
+
+    Livewire::test(CompleteIdentityProviderRegistration::class, ['realm' => $community])
+        ->set('username', $this->username)
+        ->set('first_name', 'Ada')
+        ->set('last_name', 'Lovelace')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(IdentityProviderLink::where('provider_id', $provider->id)->where('external_sub', 'external-123')->value('user_id'))
+        ->toBe(DbUser::where('username', $this->username)->value('id'));
 });
 
 test('completing registration also applies role mappings from the stashed claims', function (): void {

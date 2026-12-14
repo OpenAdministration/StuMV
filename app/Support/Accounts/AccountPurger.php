@@ -7,6 +7,7 @@ use App\Ldap\Community;
 use App\Ldap\User as LdapUser;
 use App\Models\AccountDeletionMark;
 use App\Models\IdentityProviderGroupGrant;
+use App\Models\IdentityProviderLink;
 use App\Models\Invitation;
 use App\Models\ProfilePicture;
 use App\Models\RealmIdentityProvider;
@@ -59,6 +60,7 @@ class AccountPurger
             AuthCode::whereIn('user_id', $userIds)->delete();
             DeviceCode::whereIn('user_id', $userIds)->delete();
             DB::table(config('session.table', 'sessions'))->whereIn('user_id', $userIds)->delete();
+            IdentityProviderLink::whereIn('user_id', $userIds)->delete();
             User::whereIn('id', $userIds)->delete();
 
             if ($email) {

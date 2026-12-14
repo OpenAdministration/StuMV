@@ -5,9 +5,11 @@ namespace App\Http\Controllers\IdentityProvider;
 use App\Http\Controllers\Controller;
 use App\Ldap\Community;
 use App\Ldap\User as LdapUser;
+use App\Models\IdentityProviderLink;
 use App\Models\IdentityProviderSession;
 use App\Models\RealmIdentityProvider;
 use App\Models\User;
+use App\Notifications\ConfirmIdentityProviderLink;
 use App\Providers\RouteServiceProvider;
 use App\Support\Auth\OidcProviderFactory;
 use App\Support\Auth\TwoFactorEnforcement;
@@ -18,11 +20,18 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use SocialiteProviders\OpenIDConnect\Provider;
 
 class OidcLoginController extends Controller
 {
+    private const string PENDING_LINK = 'identity_provider_link_pending';
+
+    private const int LINK_LIFETIME_MINUTES = 30;
+
     public function __construct(private readonly OidcProviderFactory $providerFactory) {}
 
     /**
@@ -46,11 +55,10 @@ class OidcLoginController extends Controller
     }
 
     /**
-     * Handle the identity provider's redirect back. Matches the returned
-     * email against an existing account in this realm (and logs it in
-     * directly - the external IdP already vouched for the address, so no
-     * LDAP bind is needed here), or hands off to the "pick a username"
-     * completion step for a brand-new account.
+     * Handle the identity provider's redirect back. A linked "sub" logs its
+     * account in directly. Otherwise the email finds the account the link is
+     * offered to by mail (see confirmLink()), or hands off to the "pick a
+     * username" completion step for a brand-new account.
      *
      * Not restricted to guests (see routes/auth.php): group/role sync only
      * ever runs as a side effect of this method, so an already-authenticated
@@ -91,12 +99,10 @@ class OidcLoginController extends Controller
         abort_if(blank($email), 422, 'The identity provider did not return an email address.');
         $email = mb_strtolower($email);
 
-        // Accounts are matched by email below, so an address the provider
-        // itself doesn't vouch for would let anyone able to set one at the
-        // IdP claim an existing account. Only an explicit "false" counts: a
-        // provider that omits the claim is taken at its word. Providers that
-        // track no verification state and report every address as unverified
-        // are handled by turning enforce_email_verified off for them.
+        // An explicit "false" is refused outright; whatever the claim says,
+        // StuMV verifies the address itself before it links or trusts it.
+        // Providers that report every address as unverified are handled by
+        // turning enforce_email_verified off for them.
         abort_if(
             $provider->enforce_email_verified
                 && isset($claims['email_verified'])
@@ -104,6 +110,15 @@ class OidcLoginController extends Controller
             422,
             'The identity provider reports this email address as unverified.'
         );
+
+        $sub = (string) $oidcUser->getId();
+        abort_if($sub === '', 422, 'The identity provider did not return a subject.');
+
+        $linked = IdentityProviderLink::where('provider_id', $provider->id)->where('external_sub', $sub)->first()?->user;
+
+        if ($linked instanceof User && $linked->realm === $realm->getShortCode()) {
+            return $this->logIn($realm, $provider, $linked, $claims, $request);
+        }
 
         $existing = User::where('email', $email)->where('realm', $realm->getShortCode())->first()
             ?? $this->userByAdditionalEmail($email, $realm);
@@ -122,20 +137,15 @@ class OidcLoginController extends Controller
                 'An account with this email address exists but has not been confirmed yet. Please confirm it via the link in the email first.'
             );
 
-            if (Auth::check()) {
-                abort_unless(Auth::id() === $existing->id, 409, 'You are already signed in as a different account. Log out first to switch accounts via this identity provider.');
-            } else {
-                Auth::login($existing);
-                $request->session()->regenerate();
-                $request->session()->put('auth_time', time());
-                TwoFactorEnforcement::markIdentityProviderLogin($request->session());
+            if (! Auth::check()) {
+                // a matching address alone is no proof: whoever runs the provider can assert any
+                return $this->requestLinkConfirmation($realm, $provider, $existing, $email, $sub, $claims);
             }
 
-            resolve(IdentityProviderGroupRoleSync::class)->apply($provider, $existing->username, $claims);
-            resolve(IdentityProviderGroupSync::class)->apply($provider, $existing->username, $claims);
-            $this->rememberSession($provider, $claims, $request->session()->getId());
+            abort_unless(Auth::id() === $existing->id, 409, 'You are already signed in as a different account. Log out first to switch accounts via this identity provider.');
+            $this->link($realm, $provider, $sub, $existing);
 
-            return redirect()->intended(RouteServiceProvider::home($realm->getShortCode()));
+            return $this->logIn($realm, $provider, $existing, $claims, $request);
         }
 
         // Same reasoning as the abort_unless() above: an already-authenticated
@@ -152,10 +162,98 @@ class OidcLoginController extends Controller
             'email' => $email,
             'given_name' => $claims['given_name'] ?? '',
             'family_name' => $claims['family_name'] ?? '',
+            'email_verified' => filter_var($claims['email_verified'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'claims' => $claims,
         ]]);
 
         return to_route('identity-provider.register', $realm);
+    }
+
+    /**
+     * Second half of linking an existing account: the link from the mail,
+     * opened in the browser that started the login. Mailbox and session
+     * together - an admin running the provider has neither of the target's.
+     */
+    public function confirmLink(Community $realm, RealmIdentityProvider $provider, string $token, Request $request): RedirectResponse
+    {
+        $this->authorizeProvider($realm, $provider);
+
+        $pending = $request->session()->pull(self::PENDING_LINK);
+
+        abort_unless(
+            is_array($pending)
+                && $pending['realm'] === $realm->getShortCode()
+                && $pending['provider_id'] === $provider->id
+                && hash_equals($pending['token_hash'], hash('sha256', $token)),
+            403,
+            __('identity_providers.link_wrong_browser')
+        );
+
+        $user = User::where('id', $pending['user_id'])->where('realm', $realm->getShortCode())->firstOrFail();
+        abort_if(Auth::check() && Auth::id() !== $user->id, 409, 'You are already signed in as a different account.');
+
+        $this->link($realm, $provider, $pending['sub'], $user);
+
+        return $this->logIn($realm, $provider, $user, $pending['claims'], $request);
+    }
+
+    /** @param  array<string, mixed>  $claims */
+    private function logIn(Community $realm, RealmIdentityProvider $provider, User $user, array $claims, Request $request): RedirectResponse
+    {
+        abort_if(LdapUser::isLockedByUsername($user->username, $realm->peopleDn()), 403, 'This account has been locked.');
+
+        if (Auth::check()) {
+            abort_unless(Auth::id() === $user->id, 409, 'You are already signed in as a different account. Log out first to switch accounts via this identity provider.');
+        } else {
+            Auth::login($user);
+            $request->session()->regenerate();
+            $request->session()->put('auth_time', time());
+            TwoFactorEnforcement::markIdentityProviderLogin($request->session());
+        }
+
+        resolve(IdentityProviderGroupRoleSync::class)->apply($provider, $user->username, $claims);
+        resolve(IdentityProviderGroupSync::class)->apply($provider, $user->username, $claims);
+        $this->rememberSession($provider, $claims, $request->session()->getId());
+
+        return redirect()->intended(RouteServiceProvider::home($realm->getShortCode()));
+    }
+
+    /** @param  array<string, mixed>  $claims */
+    private function requestLinkConfirmation(Community $realm, RealmIdentityProvider $provider, User $user, string $email, string $sub, array $claims): RedirectResponse
+    {
+        $token = Str::random(40);
+
+        session([self::PENDING_LINK => [
+            'realm' => $realm->getShortCode(),
+            'provider_id' => $provider->id,
+            'sub' => $sub,
+            'user_id' => $user->id,
+            'claims' => $claims,
+            'token_hash' => hash('sha256', $token),
+        ]]);
+
+        $url = URL::temporarySignedRoute('identity-provider.link', now()->addMinutes(self::LINK_LIFETIME_MINUTES), [
+            'realm' => $realm, 'provider' => $provider->id, 'token' => $token,
+        ]);
+        $notification = new ConfirmIdentityProviderLink($url, $provider->name, (string) $realm->getLongName());
+
+        // Deferred - QUEUE_CONNECTION is "sync" with no worker.
+        dispatch(fn () => Notification::route('mail', $email)->notify($notification))->afterResponse();
+
+        return to_route('realm.login', $realm)->with('status', __('identity_providers.link_mail_sent', ['email' => $email]));
+    }
+
+    private function link(Community $realm, RealmIdentityProvider $provider, string $sub, User $user): void
+    {
+        $link = IdentityProviderLink::firstOrCreate(
+            ['provider_id' => $provider->id, 'external_sub' => $sub],
+            ['user_id' => $user->id]
+        );
+        abort_unless($link->user_id === $user->id, 409, 'This external account is already linked to another account.');
+
+        if ($link->wasRecentlyCreated) {
+            $user->ldapOrNull()?->recordAction('member.identity_provider_linked', $realm->getShortCode(), ['identity_provider' => $provider->name], $user);
+        }
     }
 
     /**

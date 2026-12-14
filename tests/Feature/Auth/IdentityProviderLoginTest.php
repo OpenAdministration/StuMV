@@ -1,15 +1,22 @@
 <?php
 
 use App\Ldap\User as LdapUser;
+use App\Models\ActivityLog;
+use App\Models\IdentityProviderLink;
 use App\Models\IdentityProviderSession;
 use App\Models\RealmIdentityProvider;
 use App\Models\RoleMembership;
+use App\Models\User;
+use App\Notifications\ConfirmIdentityProviderLink;
 use Firebase\JWT\JWT;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
 use Tests\Support\TestLdap;
 
 uses(RefreshDatabase::class);
@@ -122,18 +129,51 @@ function loginViaIdentityProvider(string $realmUid, RealmIdentityProvider $provi
     return identityProviderCallbackUrl($realmUid, $provider, $login, $userinfo, $idToken);
 }
 
-test('logging in via the identity provider with a matching email logs the existing account in directly', function (): void {
+function linkIdentity(RealmIdentityProvider $provider, User $user, string $sub = 'external-123'): void
+{
+    IdentityProviderLink::create(['provider_id' => $provider->id, 'external_sub' => $sub, 'user_id' => $user->id]);
+}
+
+function sentLinkConfirmationUrl(string $address): string
+{
+    $url = null;
+    Notification::assertSentOnDemand(ConfirmIdentityProviderLink::class, function (ConfirmIdentityProviderLink $notification, array $channels, AnonymousNotifiable $notifiable) use ($address, &$url): bool {
+        $url = $notification->url;
+
+        return $notifiable->routes['mail'] === $address;
+    });
+
+    return $url;
+}
+
+test('a matching email alone does not log in, it mails a link that does in the same browser', function (): void {
+    Notification::fake();
     $community = newCommunity();
     $existingUser = TestLdap::member($community);
     $provider = makeIdentityProvider($community->getShortCode());
-    $userinfo = [
-        'sub' => 'external-123',
-        'email' => $existingUser->email,
-        'given_name' => 'Ignored',
-        'family_name' => 'Ignored',
-    ];
+    $userinfo = ['sub' => 'external-123', 'email' => $existingUser->email, 'email_verified' => true];
+
+    $this->get(loginViaIdentityProvider($community->getShortCode(), $provider, $userinfo))
+        ->assertRedirect(route('realm.login', ['realm' => $community->getShortCode()]));
 
     $this->assertGuest();
+    expect(IdentityProviderLink::count())->toBe(0);
+
+    $this->get(sentLinkConfirmationUrl($existingUser->email))
+        ->assertRedirect(route('realms.dashboard', ['realm' => $community->getShortCode()]));
+
+    $this->assertAuthenticatedAs($existingUser->fresh());
+    expect(IdentityProviderLink::sole()->only(['provider_id', 'external_sub', 'user_id']))
+        ->toBe(['provider_id' => $provider->id, 'external_sub' => 'external-123', 'user_id' => $existingUser->id])
+        ->and(ActivityLog::where('action', 'member.identity_provider_linked')->count())->toBe(1);
+});
+
+test('a linked sub logs in directly, whatever email the provider asserts now', function (): void {
+    $community = newCommunity();
+    $existingUser = TestLdap::member($community);
+    $provider = makeIdentityProvider($community->getShortCode());
+    linkIdentity($provider, $existingUser);
+    $userinfo = ['sub' => 'external-123', 'email' => 'changed-at-the-idp@example.test'];
 
     $this->get(loginViaIdentityProvider($community->getShortCode(), $provider, $userinfo))
         ->assertRedirect(route('realms.dashboard', ['realm' => $community->getShortCode()]));
@@ -141,10 +181,46 @@ test('logging in via the identity provider with a matching email logs the existi
     $this->assertAuthenticatedAs($existingUser->fresh());
 });
 
+test('the confirmation link does nothing in another browser', function (): void {
+    Notification::fake();
+    $community = newCommunity();
+    $existingUser = TestLdap::member($community);
+    $provider = makeIdentityProvider($community->getShortCode());
+    $userinfo = ['sub' => 'external-123', 'email' => $existingUser->email];
+
+    $this->get(loginViaIdentityProvider($community->getShortCode(), $provider, $userinfo));
+    $url = sentLinkConfirmationUrl($existingUser->email);
+    $this->flushSession();
+
+    $this->get($url)->assertForbidden();
+
+    $this->assertGuest();
+    expect(IdentityProviderLink::count())->toBe(0);
+});
+
+test('a link with a token other than the mailed one does nothing', function (): void {
+    Notification::fake();
+    $community = newCommunity();
+    $existingUser = TestLdap::member($community);
+    $provider = makeIdentityProvider($community->getShortCode());
+    $userinfo = ['sub' => 'external-123', 'email' => $existingUser->email];
+
+    $this->get(loginViaIdentityProvider($community->getShortCode(), $provider, $userinfo));
+
+    $forged = URL::temporarySignedRoute('identity-provider.link', now()->addMinutes(30), [
+        'realm' => $community->getShortCode(), 'provider' => $provider->id, 'token' => 'guessed',
+    ]);
+    $this->get($forged)->assertForbidden();
+
+    $this->assertGuest();
+    expect(IdentityProviderLink::count())->toBe(0);
+});
+
 test('logging in via the identity provider records the sub->session mapping used for back-channel logout', function (): void {
     $community = newCommunity();
     $existingUser = TestLdap::member($community);
     $provider = makeIdentityProvider($community->getShortCode());
+    linkIdentity($provider, $existingUser);
     $userinfo = ['sub' => 'external-123', 'email' => $existingUser->email];
 
     $this->get(loginViaIdentityProvider($community->getShortCode(), $provider, $userinfo));
@@ -155,7 +231,8 @@ test('logging in via the identity provider records the sub->session mapping used
         ->and($mapping->session_id)->toBe(session()->getId());
 });
 
-test('a login asserting one of the account\'s additional email addresses finds that account', function (): void {
+test('a login asserting one of the account\'s additional email addresses mails the link there', function (): void {
+    Notification::fake();
     $community = newCommunity();
     $existingUser = TestLdap::member($community);
     $provider = makeIdentityProvider($community->getShortCode());
@@ -166,13 +243,14 @@ test('a login asserting one of the account\'s additional email addresses finds t
 
     $userinfo = ['sub' => 'external-123', 'email' => 'alias@example.test'];
 
-    $this->get(loginViaIdentityProvider($community->getShortCode(), $provider, $userinfo))
-        ->assertRedirect(route('realms.dashboard', ['realm' => $community->getShortCode()]));
+    $this->get(loginViaIdentityProvider($community->getShortCode(), $provider, $userinfo));
+    $this->get(sentLinkConfirmationUrl('alias@example.test'));
 
     $this->assertAuthenticatedAs($existingUser->fresh());
 });
 
 test('adding an additional address leaves the primary one matching as before', function (): void {
+    Notification::fake();
     $community = newCommunity();
     $existingUser = TestLdap::member($community);
     $provider = makeIdentityProvider($community->getShortCode());
@@ -183,8 +261,8 @@ test('adding an additional address leaves the primary one matching as before', f
 
     $userinfo = ['sub' => 'external-123', 'email' => $existingUser->email];
 
-    $this->get(loginViaIdentityProvider($community->getShortCode(), $provider, $userinfo))
-        ->assertRedirect(route('realms.dashboard', ['realm' => $community->getShortCode()]));
+    $this->get(loginViaIdentityProvider($community->getShortCode(), $provider, $userinfo));
+    $this->get(sentLinkConfirmationUrl($existingUser->email));
 
     $this->assertAuthenticatedAs($existingUser->fresh());
 });
@@ -248,6 +326,7 @@ test('a matching login grants roles mapped from the returned groups claim', func
     $committee = TestLdap::makeCommittee($community);
     $role = TestLdap::makeRole($committee);
     $provider = makeIdentityProvider($community->getShortCode());
+    linkIdentity($provider, $existingUser);
     $provider->roleMappings()->create([
         'external_group' => 'stura-member',
         'committee_dn' => $committee->getDn(),
@@ -293,7 +372,8 @@ test('an already-authenticated user completing the identity-provider flow as the
     expect(RoleMembership::where('username', $existingUser->username)
         ->where('role_cn', $role->getFirstAttribute('cn'))
         ->where('committee_dn', $committee->getDn())
-        ->count())->toBe(1);
+        ->count())->toBe(1)
+        ->and(IdentityProviderLink::where('external_sub', 'external-123')->value('user_id'))->toBe($existingUser->id);
 });
 
 test('an already-authenticated user cannot use the identity-provider flow to switch to a different account', function (): void {
@@ -370,6 +450,7 @@ test('a login with no id_token in the token response is rejected', function (): 
     $community = newCommunity();
     $existingUser = TestLdap::member($community);
     $provider = makeIdentityProvider($community->getShortCode());
+    linkIdentity($provider, $existingUser);
     $userinfo = ['sub' => 'external-123', 'email' => $existingUser->email];
 
     $login = startIdentityProviderLogin($community->getShortCode(), $provider);
@@ -384,6 +465,7 @@ test('an id_token with a mismatched nonce is rejected', function (): void {
     $community = newCommunity();
     $existingUser = TestLdap::member($community);
     $provider = makeIdentityProvider($community->getShortCode());
+    linkIdentity($provider, $existingUser);
     $userinfo = ['sub' => 'external-123', 'email' => $existingUser->email];
 
     $login = startIdentityProviderLogin($community->getShortCode(), $provider);
@@ -399,6 +481,7 @@ test('an id_token with the wrong issuer is rejected', function (): void {
     $community = newCommunity();
     $existingUser = TestLdap::member($community);
     $provider = makeIdentityProvider($community->getShortCode());
+    linkIdentity($provider, $existingUser);
     $userinfo = ['sub' => 'external-123', 'email' => $existingUser->email];
 
     $login = startIdentityProviderLogin($community->getShortCode(), $provider);
@@ -416,6 +499,7 @@ test('an id_token with the wrong audience is rejected', function (): void {
     $community = newCommunity();
     $existingUser = TestLdap::member($community);
     $provider = makeIdentityProvider($community->getShortCode());
+    linkIdentity($provider, $existingUser);
     $userinfo = ['sub' => 'external-123', 'email' => $existingUser->email];
 
     $login = startIdentityProviderLogin($community->getShortCode(), $provider);
@@ -433,6 +517,7 @@ test('an id_token signed by the wrong key is rejected', function (): void {
     $community = newCommunity();
     $existingUser = TestLdap::member($community);
     $provider = makeIdentityProvider($community->getShortCode());
+    linkIdentity($provider, $existingUser);
     $userinfo = ['sub' => 'external-123', 'email' => $existingUser->email];
 
     $login = startIdentityProviderLogin($community->getShortCode(), $provider);
@@ -463,6 +548,7 @@ test('an id_token can be verified against a JWKS whose keys omit the alg paramet
     $community = newCommunity();
     $existingUser = TestLdap::member($community);
     $provider = makeIdentityProvider($community->getShortCode());
+    linkIdentity($provider, $existingUser);
     $userinfo = ['sub' => 'external-123', 'email' => $existingUser->email];
 
     $login = startIdentityProviderLogin($community->getShortCode(), $provider);
@@ -480,6 +566,7 @@ test('an id_token signed without a kid header is verified against a single-key J
     $community = newCommunity();
     $existingUser = TestLdap::member($community);
     $provider = makeIdentityProvider($community->getShortCode());
+    linkIdentity($provider, $existingUser);
     $userinfo = ['sub' => 'external-123', 'email' => $existingUser->email];
 
     $login = startIdentityProviderLogin($community->getShortCode(), $provider);
@@ -495,6 +582,7 @@ test('an id_token issued a few seconds ahead of this server\'s clock is still ac
     $community = newCommunity();
     $existingUser = TestLdap::member($community);
     $provider = makeIdentityProvider($community->getShortCode());
+    linkIdentity($provider, $existingUser);
     $userinfo = ['sub' => 'external-123', 'email' => $existingUser->email];
 
     $login = startIdentityProviderLogin($community->getShortCode(), $provider);
@@ -512,6 +600,7 @@ test('an issuer the discovery document spells with a trailing slash is accepted,
     $community = newCommunity();
     $existingUser = TestLdap::member($community);
     $provider = makeIdentityProvider($community->getShortCode());
+    linkIdentity($provider, $existingUser);
     $userinfo = ['sub' => 'external-123', 'email' => $existingUser->email];
 
     $login = startIdentityProviderLogin($community->getShortCode(), $provider, [
@@ -531,6 +620,7 @@ test('an id_token naming the issuer without its scheme is accepted, as Google re
     $community = newCommunity();
     $existingUser = TestLdap::member($community);
     $provider = makeIdentityProvider($community->getShortCode());
+    linkIdentity($provider, $existingUser);
     $userinfo = ['sub' => 'external-123', 'email' => $existingUser->email];
 
     $login = startIdentityProviderLogin($community->getShortCode(), $provider);
@@ -548,6 +638,7 @@ test('a scheme-less issuer belonging to someone else is still rejected', functio
     $community = newCommunity();
     $existingUser = TestLdap::member($community);
     $provider = makeIdentityProvider($community->getShortCode());
+    linkIdentity($provider, $existingUser);
     $userinfo = ['sub' => 'external-123', 'email' => $existingUser->email];
 
     $login = startIdentityProviderLogin($community->getShortCode(), $provider);
@@ -565,6 +656,7 @@ test('a discovery document naming a different issuer than the configured one is 
     $community = newCommunity();
     $existingUser = TestLdap::member($community);
     $provider = makeIdentityProvider($community->getShortCode());
+    linkIdentity($provider, $existingUser);
     $userinfo = ['sub' => 'external-123', 'email' => $existingUser->email];
 
     $login = startIdentityProviderLogin($community->getShortCode(), $provider, [
@@ -584,6 +676,7 @@ test('a provider that publishes no userinfo endpoint logs in on the id_token cla
     $community = newCommunity();
     $existingUser = TestLdap::member($community);
     $provider = makeIdentityProvider($community->getShortCode());
+    linkIdentity($provider, $existingUser);
 
     $login = startIdentityProviderLogin($community->getShortCode(), $provider, ['userinfo_endpoint' => null]);
     $claims = validIdTokenClaims($provider, $login['nonce'], 'external-123');
@@ -602,6 +695,7 @@ test('a failing userinfo endpoint does not lose the login, the id_token claims c
     $community = newCommunity();
     $existingUser = TestLdap::member($community);
     $provider = makeIdentityProvider($community->getShortCode());
+    linkIdentity($provider, $existingUser);
 
     $login = startIdentityProviderLogin($community->getShortCode(), $provider);
     $claims = validIdTokenClaims($provider, $login['nonce'], 'external-123');
@@ -640,6 +734,7 @@ test('a groups claim carried only by the id_token still grants the mapped role',
     $committee = TestLdap::makeCommittee($community);
     $role = TestLdap::makeRole($committee);
     $provider = makeIdentityProvider($community->getShortCode());
+    linkIdentity($provider, $existingUser);
     $provider->roleMappings()->create([
         'external_group' => 'stura-member',
         'committee_dn' => $committee->getDn(),
@@ -674,7 +769,8 @@ test('a login whose email the provider reports as unverified is rejected', funct
     $this->assertGuest();
 });
 
-test('a provider with email verification disabled accepts an unverified address', function (): void {
+test('a provider with email verification disabled offers the link for an unverified address', function (): void {
+    Notification::fake();
     $community = newCommunity();
     $existingUser = TestLdap::member($community);
     $provider = makeIdentityProvider($community->getShortCode());
@@ -682,27 +778,32 @@ test('a provider with email verification disabled accepts an unverified address'
     $userinfo = ['sub' => 'external-123', 'email' => $existingUser->email, 'email_verified' => false];
 
     $this->get(loginViaIdentityProvider($community->getShortCode(), $provider, $userinfo))
-        ->assertRedirect(route('realms.dashboard', ['realm' => $community->getShortCode()]));
+        ->assertRedirect(route('realm.login', ['realm' => $community->getShortCode()]));
 
-    $this->assertAuthenticatedAs($existingUser->fresh());
+    $this->assertGuest();
+    sentLinkConfirmationUrl($existingUser->email);
 });
 
-test('a login whose email the provider confirms as verified is accepted', function (): void {
+test('a provider asserting someone else\'s verified address cannot sign in as them', function (): void {
+    Notification::fake();
     $community = newCommunity();
-    $existingUser = TestLdap::member($community);
+    $admin = TestLdap::admin($community);
     $provider = makeIdentityProvider($community->getShortCode());
-    $userinfo = ['sub' => 'external-123', 'email' => $existingUser->email, 'email_verified' => true];
+    $userinfo = ['sub' => 'attacker', 'email' => $admin->email, 'email_verified' => true];
 
     $this->get(loginViaIdentityProvider($community->getShortCode(), $provider, $userinfo))
-        ->assertRedirect(route('realms.dashboard', ['realm' => $community->getShortCode()]));
+        ->assertRedirect(route('realm.login', ['realm' => $community->getShortCode()]));
 
-    $this->assertAuthenticatedAs($existingUser->fresh());
+    $this->assertGuest();
+    expect(IdentityProviderLink::count())->toBe(0);
+    sentLinkConfirmationUrl($admin->email);
 });
 
 test('client credentials go in the request body by default', function (): void {
     $community = newCommunity();
     $existingUser = TestLdap::member($community);
     $provider = makeIdentityProvider($community->getShortCode());
+    linkIdentity($provider, $existingUser);
     $userinfo = ['sub' => 'external-123', 'email' => $existingUser->email];
 
     $login = startIdentityProviderLogin($community->getShortCode(), $provider);
@@ -721,6 +822,7 @@ test('discovery naming client_secret_basic as the supported auth method is honor
     $community = newCommunity();
     $existingUser = TestLdap::member($community);
     $provider = makeIdentityProvider($community->getShortCode());
+    linkIdentity($provider, $existingUser);
     $userinfo = ['sub' => 'external-123', 'email' => $existingUser->email];
 
     $login = startIdentityProviderLogin($community->getShortCode(), $provider, [
@@ -773,6 +875,7 @@ test('a userinfo response whose sub does not match the id_token is rejected', fu
     $community = newCommunity();
     $existingUser = TestLdap::member($community);
     $provider = makeIdentityProvider($community->getShortCode());
+    linkIdentity($provider, $existingUser);
     $userinfo = ['sub' => 'a-different-subject', 'email' => $existingUser->email];
 
     $login = startIdentityProviderLogin($community->getShortCode(), $provider);
@@ -788,6 +891,7 @@ test('an id_token without an issuer is rejected', function (): void {
     $community = newCommunity();
     $existingUser = TestLdap::member($community);
     $provider = makeIdentityProvider($community->getShortCode());
+    linkIdentity($provider, $existingUser);
     $userinfo = ['sub' => 'external-123', 'email' => $existingUser->email];
 
     $login = startIdentityProviderLogin($community->getShortCode(), $provider);

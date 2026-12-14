@@ -161,6 +161,7 @@ return [
             'created' => 'Mitglied angelegt',
             'imported' => 'Mitglied aus dem Uni-LDAP importiert',
             'registered' => 'Konto registriert',
+            'identity_provider_linked' => 'Mit Identity Provider verknüpft',
             'deleted' => 'Konto gelöscht',
             'locked' => 'Konto gesperrt',
             'unlocked' => 'Konto entsperrt',

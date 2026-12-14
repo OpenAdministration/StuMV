@@ -57,4 +57,10 @@ return [
     'complete_registration_explanation' => 'Es existiert noch kein Konto mit der E-Mail-Adresse :email. Wähle einen Benutzernamen, um eines anzulegen.',
     'complete_registration_submit' => 'Konto anlegen',
     'login_cancelled' => 'Die Anmeldung über den Identity Provider wurde abgebrochen.',
+    'link_mail_sent' => 'Wir haben einen Bestätigungslink an :email geschickt. Öffne ihn in diesem Browser, um dein Konto mit dem Identity Provider zu verknüpfen.',
+    'link_mail_subject' => 'Anmeldung über :provider bestätigen',
+    'link_mail_line' => 'Jemand möchte dein Konto bei :community mit dem Login über :provider verknüpfen. Danach ist die Anmeldung über :provider ohne dein Passwort möglich.',
+    'link_mail_action' => 'Verknüpfung bestätigen',
+    'link_mail_ignore_notice' => 'Wenn du dich nicht gerade über :provider angemeldet hast, ignoriere diese E-Mail. Dein Konto bleibt dann unverändert.',
+    'link_wrong_browser' => 'Der Link ist ungültig oder abgelaufen. Öffne ihn im selben Browser, in dem du die Anmeldung begonnen hast.',
 ];
