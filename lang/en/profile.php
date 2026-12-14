@@ -97,6 +97,7 @@ return [
         'copy_secret' => 'Copy code',
         'current_password' => 'Current password',
         'invalid_code' => 'The code is incorrect. Check that the time on your device is correct.',
+        'throttle' => 'Too many failed attempts. Please try again in :seconds seconds.',
         'enabled' => 'Two-factor authentication set up. Your other sessions have been ended.',
         'disable' => 'Disable',
         'disable_warning' => 'Are you sure you want to disable two-factor authentication? If so, confirm with your password and a one-time code from your authenticator app.',

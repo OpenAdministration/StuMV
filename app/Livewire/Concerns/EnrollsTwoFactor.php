@@ -12,6 +12,7 @@ use Flux\Flux;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 /** Shared by the profile's account page and the setup page enforcement sends people to. */
@@ -34,8 +35,12 @@ trait EnrollsTwoFactor
             'code' => ['required', 'string'],
         ]);
 
+        if ($this->isThrottled('code')) {
+            return;
+        }
+
         if (! Totp::verify($secret, $this->code)) {
-            $this->addError('code', __('profile.two_factor.invalid_code'));
+            $this->failAttempt('code', __('profile.two_factor.invalid_code'));
 
             return;
         }
@@ -43,11 +48,12 @@ trait EnrollsTwoFactor
         $ldapUser = $this->findLdapUser();
 
         if (! $ldapUser->checkPassword($this->password)) {
-            $this->addError('password', __('auth.password'));
+            $this->failAttempt('password', __('auth.password'));
 
             return;
         }
 
+        RateLimiter::clear($this->throttleKey());
         $ldapUser->enableTotp($secret);
         $ldapUser->recordAction('profile.two_factor_enabled', $this->realm_uid);
         $this->notifyPerson($ldapUser, 'enabled');
@@ -63,6 +69,29 @@ trait EnrollsTwoFactor
     }
 
     abstract protected function afterEnrollmentUrl(): string;
+
+    /** Password and code checks, for setting up and disabling alike. */
+    protected function isThrottled(string $field): bool
+    {
+        if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
+            return false;
+        }
+
+        $this->addError($field, __('profile.two_factor.throttle', ['seconds' => RateLimiter::availableIn($this->throttleKey())]));
+
+        return true;
+    }
+
+    protected function failAttempt(string $field, string $message): void
+    {
+        RateLimiter::hit($this->throttleKey());
+        $this->addError($field, $message);
+    }
+
+    protected function throttleKey(): string
+    {
+        return 'two-factor:'.$this->realm_uid.'|'.$this->currentUsername;
+    }
 
     protected function createPendingSecret(): void
     {

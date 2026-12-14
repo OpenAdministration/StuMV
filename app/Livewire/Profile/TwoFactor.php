@@ -10,6 +10,7 @@ use App\Support\Auth\Totp;
 use App\Support\Auth\TwoFactorEnforcement;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
@@ -64,14 +65,19 @@ class TwoFactor extends Component
             'code' => ['required', 'string'],
         ]);
 
+        if ($this->isThrottled('code')) {
+            return;
+        }
+
         $ldapUser = $this->findLdapUser();
 
         if (! Totp::isWellFormed($this->code) || ! $ldapUser->checkPassword($this->password.$this->code)) {
-            $this->addError('code', __('auth.two_factor_failed'));
+            $this->failAttempt('code', __('auth.two_factor_failed'));
 
             return;
         }
 
+        RateLimiter::clear($this->throttleKey());
         $ldapUser->disableTotp();
         $ldapUser->recordAction('profile.two_factor_disabled', $this->realm_uid);
         $this->notifyPerson($ldapUser, 'disabled');

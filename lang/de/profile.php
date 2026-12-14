@@ -97,6 +97,7 @@ return [
         'copy_secret' => 'Code kopieren',
         'current_password' => 'Aktuelles Passwort',
         'invalid_code' => 'Der Code stimmt nicht. Prüfe, ob die Uhrzeit auf deinem Gerät stimmt.',
+        'throttle' => 'Zu viele Fehlversuche. Bitte versuche es in :seconds Sekunden nochmal.',
         'enabled' => 'Zwei-Faktor-Authentifizierung eingerichtet. Deine anderen Sitzungen wurden beendet.',
         'disable' => 'Deaktivieren',
         'disable_warning' => 'Bist du dir sicher, dass du die Zwei-Faktor-Authentifizierung deaktivieren möchtest? Falls ja, bestätige dies mit deinem Passwort und einem Einmalcode aus der Authenticator-App.',

@@ -454,6 +454,47 @@ describe('profile page edge cases', function (): void {
         expect($user->ldap()->hasTotp())->toBeTrue();
     });
 
+    test('after five failed setup attempts even the right code is refused for a while', function (): void {
+        $community = newCommunity();
+        setTwoFactorMode($community, TwoFactorMode::Optional);
+        $user = memberWithPassword($community);
+        $this->actingAs($user);
+
+        $component = Livewire::test(TwoFactor::class, ['realm' => $community, 'username' => $user->username])
+            ->call('startEnrollment');
+        $secret = Crypt::decryptString(session('two_factor_pending_secret.'.$community->getShortCode().'.'.$user->username));
+
+        foreach (range(1, 5) as $attempt) {
+            $component->set('password', 'wrong-password')->set('code', Totp::code($secret))->call('confirmEnrollment');
+        }
+
+        $component->set('password', TWO_FACTOR_PASSWORD)
+            ->set('code', Totp::code($secret))
+            ->call('confirmEnrollment')
+            ->assertHasErrors('code');
+
+        expect($user->ldap()->hasTotp())->toBeFalse();
+    });
+
+    test('after five failed attempts to disable even the right code is refused for a while', function (): void {
+        $community = newCommunity();
+        setTwoFactorMode($community, TwoFactorMode::Optional);
+        [$user, $secret] = enrolledMember($community);
+        $this->actingAs($user);
+
+        $component = Livewire::test(TwoFactor::class, ['realm' => $community, 'username' => $user->username]);
+        foreach (range(1, 5) as $attempt) {
+            $component->set('password', TWO_FACTOR_PASSWORD)->set('code', '000000')->call('disable');
+        }
+
+        $component->set('password', TWO_FACTOR_PASSWORD)
+            ->set('code', Totp::code($secret))
+            ->call('disable')
+            ->assertHasErrors('code');
+
+        expect($user->ldap()->hasTotp())->toBeTrue();
+    });
+
     test('resetting an account without address or database row needs no mail and no logout', function (): void {
         Notification::fake();
         $community = newCommunity();
