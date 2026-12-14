@@ -16,6 +16,28 @@ final class SafeSvg
         $sanitizer = new Sanitizer;
         $sanitizer->removeRemoteReferences(true);
         $clean = $sanitizer->sanitize($svg);
+        if (! is_string($clean) || trim($clean) === '') {
+            return null;
+        }
+
+        return self::withoutExternalHrefs($clean);
+    }
+
+    /** The sanitizer keeps paths like /etc/…, which the PDF renderer and Imagick would read from disk. */
+    private static function withoutExternalHrefs(string $svg): ?string
+    {
+        $dom = new \DOMDocument;
+        if (! @$dom->loadXML($svg, LIBXML_NONET)) {
+            return null;
+        }
+
+        foreach (iterator_to_array(new \DOMXPath($dom)->query('//@*[local-name()="href"]') ?: []) as $href) {
+            if ($href instanceof \DOMAttr && ! preg_match('~^\s*(#|data:image/(png|gif|jpe?g);)~i', $href->value)) {
+                $href->ownerElement?->removeAttributeNode($href);
+            }
+        }
+
+        $clean = $dom->saveXML($dom->documentElement);
 
         return is_string($clean) && trim($clean) !== '' ? $clean : null;
     }

@@ -116,6 +116,21 @@ test('an SVG logo loses its scripts, and one that is no SVG is rejected', functi
     expect(RealmBranding::forRealm('demo')->logo_id)->toBe($logo);
 });
 
+test('an SVG logo keeps only internal and inline image references', function (): void {
+    Storage::fake('public');
+    actingAsAdmin('demo');
+    $png = 'data:image/png;base64,iVBORw0KGgo=';
+
+    Livewire::test(EditRealmBranding::class, ['realm' => Community::findByUid('demo')])
+        ->set('logo', UploadedFile::fake()->createWithContent('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">'
+            .'<defs><rect id="r" width="5" height="5"/></defs><use href="#r"/>'
+            .'<image href="/etc/passwd" width="5" height="5"/><image xlink:href="/var/www/.env" width="5" height="5"/>'
+            .'<image href="'.$png.'" width="5" height="5"/></svg>'));
+
+    $stored = Storage::disk('public')->get('realm-branding/'.RealmBranding::forRealm('demo')->logo_id);
+    expect($stored)->toContain('href="#r"', $png)->not->toContain('/etc/passwd', '.env');
+});
+
 test('a background image is scaled to 1920 pixels wide and can be removed again', function (): void {
     Storage::fake('public');
     actingAsAdmin('demo');
