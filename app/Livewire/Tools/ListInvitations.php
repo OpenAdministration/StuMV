@@ -6,7 +6,7 @@ use App\Ldap\Committee;
 use App\Ldap\Community;
 use App\Models\Invitation;
 use App\Models\InvitationRoleSelection;
-use App\Support\InvitationMailer;
+use App\Support\Accounts\InvitationMailer;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;

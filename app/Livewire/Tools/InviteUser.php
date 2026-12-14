@@ -11,7 +11,7 @@ use App\Models\InvitationRoleSelection;
 use App\Models\User;
 use App\Rules\NoPendingInvitation;
 use App\Rules\UniqueEmail;
-use App\Support\InvitationMailer;
+use App\Support\Accounts\InvitationMailer;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;

@@ -215,7 +215,7 @@ test('ending a session via end_session also notifies other clients via back-chan
 
     // Captured before the request, not inline as assertRedirect()'s argument -
     // the back-channel job (deferred via ->afterResponse(), see
-    // App\Support\EndsAuthenticatedSession) calls Community::issuerFor(),
+    // App\Support\Auth\EndsAuthenticatedSession) calls Community::issuerFor(),
     // which forces the URL generator to https as a side effect; evaluating
     // route() after the request would pick that up and no longer match the
     // response's own (unforced, plain http in this test) redirect.

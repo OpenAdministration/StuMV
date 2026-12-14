@@ -2,7 +2,7 @@
 
 use App\Models\ActivityLog;
 use App\Models\PassportClient;
-use App\Support\LdapPassword;
+use App\Support\Auth\LdapPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Laravel\Passport\AuthCode;

@@ -3,7 +3,7 @@
 namespace App\Ldap\Scopes;
 
 use App\Ldap\Community;
-use App\Support\RealmContext;
+use App\Support\Auth\RealmContext;
 use Illuminate\Support\Facades\Auth;
 use LdapRecord\Models\Model;
 use LdapRecord\Models\Scope;
@@ -17,7 +17,7 @@ use LdapRecord\Query\Model\Builder;
  *
  *   1. The current route's {realm} parameter - the normal case, covers
  *      {realm}/login and any other realm-scoped auth route.
- *   2. App\Support\RealmContext - an explicit fallback for guest flows that
+ *   2. App\Support\Auth\RealmContext - an explicit fallback for guest flows that
  *      resolve their community some other way (e.g. RegisterUser derives it
  *      from the registration email's domain, not a URL segment).
  *   3. The already-authenticated user's own realm - covers routes that

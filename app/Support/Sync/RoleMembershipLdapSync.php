@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Support;
+namespace App\Support\Sync;
 
 use App\Jobs\SyncPeopleToMailmanLists;
 use App\Ldap\Community;

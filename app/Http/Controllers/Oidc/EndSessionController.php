@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Ldap\Community;
 use App\Models\PassportClient;
 use App\Services\Oidc\SigningKeyFile;
-use App\Support\EndsAuthenticatedSession;
+use App\Support\Auth\EndsAuthenticatedSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;

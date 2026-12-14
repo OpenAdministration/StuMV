@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Support;
+namespace App\Support\Sync;
 
 use App\Ldap\Community;
 use Illuminate\Support\Facades\Cache;

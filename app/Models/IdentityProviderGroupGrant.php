@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Records that App\Support\IdentityProviderGroupSync itself attached a user
+ * Records that App\Support\Sync\IdentityProviderGroupSync itself attached a user
  * to an LDAP group, since LDAP group membership (uniqueMember) has no room
  * for that kind of per-member provenance. Only rows recorded here are ever
  * candidates for that sync to later detach - a membership that pre-dates the

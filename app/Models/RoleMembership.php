@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use App\Support\ActivityLogger;
-use App\Support\LdapSyncState;
+use App\Support\Sync\LdapSyncState;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;

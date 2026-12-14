@@ -1,7 +1,9 @@
 <?php
 
-namespace App\Support;
+namespace App\Support\Accounts;
 
+use App\Support\Auth\LdapPassword;
+use App\Support\Auth\RealmContext;
 use App\Ldap\Community;
 use App\Ldap\User as LdapUser;
 use App\Models\User;

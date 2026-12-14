@@ -5,7 +5,7 @@ namespace App\Livewire\Profile;
 use App\Ldap\Community;
 use App\Ldap\User;
 use App\Livewire\Concerns\SortsMemberships;
-use App\Support\MembershipCertificate;
+use App\Support\Pdf\MembershipCertificate;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Component;

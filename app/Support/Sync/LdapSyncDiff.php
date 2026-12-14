@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Support;
+namespace App\Support\Sync;
 
 use App\Console\Commands\Concerns\DiffsUniqueMembers;
 use App\Ldap\Committee;

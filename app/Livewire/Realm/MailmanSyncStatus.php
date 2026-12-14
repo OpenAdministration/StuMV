@@ -5,7 +5,7 @@ namespace App\Livewire\Realm;
 use App\Ldap\Community;
 use App\Models\GroupMailmanList;
 use App\Models\User;
-use App\Support\MailmanListSyncStatus;
+use App\Support\Mailman\MailmanListSyncStatus;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Lazy;

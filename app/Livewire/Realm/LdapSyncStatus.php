@@ -4,7 +4,7 @@ namespace App\Livewire\Realm;
 
 use App\Ldap\Community;
 use App\Models\User;
-use App\Support\LdapSyncState;
+use App\Support\Sync\LdapSyncState;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Log;

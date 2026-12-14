@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Ldap\Community;
 use App\Models\RealmBranding;
-use App\Support\LdapPassword;
+use App\Support\Auth\LdapPassword;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;

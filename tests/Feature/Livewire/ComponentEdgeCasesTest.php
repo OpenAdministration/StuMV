@@ -20,7 +20,7 @@ use App\Livewire\Settings\Oidc\ListOidcClients;
 use App\Livewire\SyncLdap;
 use App\Livewire\SyncMailman;
 use App\Models\ActivityLog;
-use App\Support\LdapSyncState;
+use App\Support\Sync\LdapSyncState;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;

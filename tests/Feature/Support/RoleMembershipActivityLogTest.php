@@ -6,7 +6,7 @@ use App\Livewire\Committee\ListRoleMembers;
 use App\Livewire\Committee\TerminateRoleMemberships;
 use App\Models\ActivityLog;
 use App\Models\RoleMembership;
-use App\Support\IdentityProviderGroupRoleSync;
+use App\Support\Sync\IdentityProviderGroupRoleSync;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\Support\TestLdap;

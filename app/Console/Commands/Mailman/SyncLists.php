@@ -4,9 +4,10 @@ namespace App\Console\Commands\Mailman;
 
 use App\Models\GroupMailmanList;
 use App\Models\GroupMailmanListGroup;
-use App\Support\MailmanClient;
-use App\Support\MailmanListSyncStatus;
-use App\Support\MailmanRolePlan;
+use App\Support\Mailman\MailmanClient;
+use App\Support\Mailman\MailmanListSyncStatus;
+use App\Support\Mailman\MailmanMember;
+use App\Support\Mailman\MailmanRolePlan;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -107,7 +108,7 @@ class SyncLists extends Command
 
     /**
      * @param  array<int, string>  $desiredEmails
-     * @param  array<int, array{email: string, self_link: string, as_user: bool}>  $current
+     * @param  array<int, MailmanMember>  $current
      */
     private function syncListMembers(MailmanClient $mailman, string $listId, array $desiredEmails, array $current): bool
     {
@@ -117,7 +118,7 @@ class SyncLists extends Command
         $removals = $currentByEmail->except($desiredEmails)->values()->all();
 
         foreach ($removals as $member) {
-            $this->comment("  |-> Remove: {$member['email']}");
+            $this->comment("  |-> Remove: {$member->email}");
         }
         $failedRemovals = $mailman->unsubscribe($listId, $removals);
 
@@ -143,12 +144,12 @@ class SyncLists extends Command
      *
      * @param  'moderator'  $role
      * @param  array<int, string>  $desiredEmails
-     * @param  array<int, array{email: string, self_link: string, as_user: bool}>  $current
+     * @param  array<int, MailmanMember>  $current
      */
     private function syncRole(MailmanClient $mailman, string $listId, string $role, array $desiredEmails, array $current): bool
     {
         $desiredByLower = collect($desiredEmails)->keyBy(fn (string $email): string => strtolower($email));
-        $currentByLower = collect($current)->keyBy(fn (array $member): string => strtolower($member['email']));
+        $currentByLower = collect($current)->keyBy(fn (MailmanMember $member): string => strtolower($member->email));
         $additions = $desiredByLower->diffKeys($currentByLower)->values()->all();
         $removals = $currentByLower->diffKeys($desiredByLower)->values()->all();
 
@@ -158,7 +159,7 @@ class SyncLists extends Command
         $failedAdditions = $mailman->addRole($listId, $role, $additions);
 
         foreach ($removals as $member) {
-            $this->comment("  |-> Remove {$role}: {$member['email']}");
+            $this->comment("  |-> Remove {$role}: {$member->email}");
         }
         $failedRemovals = $mailman->removeRole($listId, $role, $removals);
 

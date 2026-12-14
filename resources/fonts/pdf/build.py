@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the font files used by tc-lib-pdf (App\\Support\\MembershipCertificate).
+"""Builds the font files used by tc-lib-pdf (App\\Support\\Pdf\\MembershipCertificate).
 
 tc-lib-pdf neither handles variable fonts nor applies OpenType features, so the
 variable AdwaitaSans-Regular.ttf and AdwaitaSans-Italic.ttf are instanced into static

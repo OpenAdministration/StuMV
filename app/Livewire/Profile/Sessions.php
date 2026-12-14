@@ -5,7 +5,7 @@ namespace App\Livewire\Profile;
 use App\Ldap\Community;
 use App\Ldap\User;
 use App\Models\User as EloquentUser;
-use App\Support\UserAgentParser;
+use App\Support\Auth\UserAgentParser;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
@@ -93,7 +93,7 @@ class Sessions extends Component
      * Ends one specific session, never the visitor's own current one - that
      * always goes through the normal logout flow instead (which also tears
      * down the auth guard and back-channel-notifies OIDC clients, not just
-     * the session store - see App\Support\EndsAuthenticatedSession).
+     * the session store - see App\Support\Auth\EndsAuthenticatedSession).
      */
     public function logoutSession(string $sessionId): void
     {

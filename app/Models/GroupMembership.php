@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Support\LdapSyncState;
+use App\Support\Sync\LdapSyncState;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\Table;

@@ -1,6 +1,6 @@
 <?php
 
-use App\Support\Totp;
+use App\Support\Auth\Totp;
 
 // RFC 6238 appendix B, SHA256, truncated to six digits
 test('codes match the RFC 6238 test vectors', function (int $timestamp, string $code): void {

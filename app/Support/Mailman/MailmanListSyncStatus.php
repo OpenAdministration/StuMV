@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Support;
+namespace App\Support\Mailman;
 
 use App\Models\GroupMailmanList;
 use App\Models\GroupMailmanListGroup;
@@ -105,7 +105,7 @@ class MailmanListSyncStatus
 
                 // Members keep the exact comparison mailman:sync-lists has always used.
                 $normalize = $role === 'member' ? fn (array $emails): array => $emails : fn (array $emails): array => array_map(strtolower(...), $emails);
-                $actual = $normalize(array_column($roster, 'email'));
+                $actual = $normalize(array_map(fn (MailmanMember $member): string => $member->email, $roster));
                 $desired = $normalize($plans[$mapping->id][$role]['desired']);
                 $diffs[$mapping->id]['pending'] += count(array_diff($desired, $actual));
                 $diffs[$mapping->id]['stale'] += count(array_diff($actual, $desired));

@@ -10,7 +10,7 @@ use App\Models\RealmBranding;
 use App\Models\RealmIdentityProvider;
 use App\Models\User;
 use App\Providers\RouteServiceProvider;
-use App\Support\EndsAuthenticatedSession;
+use App\Support\Auth\EndsAuthenticatedSession;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;

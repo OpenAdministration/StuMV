@@ -1,7 +1,7 @@
 <?php
 
 use App\Ldap\User as LdapUser;
-use App\Support\LdapPassword;
+use App\Support\Auth\LdapPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\TestLdap;
 

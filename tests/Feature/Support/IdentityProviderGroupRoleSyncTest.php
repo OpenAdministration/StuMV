@@ -1,7 +1,7 @@
 <?php
 
 use App\Models\RoleMembership;
-use App\Support\IdentityProviderGroupRoleSync;
+use App\Support\Sync\IdentityProviderGroupRoleSync;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\TestLdap;
 

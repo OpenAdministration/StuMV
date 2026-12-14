@@ -1,6 +1,6 @@
 <?php
 
-use App\Support\LdapPassword;
+use App\Support\Auth\LdapPassword;
 use Diglactic\Breadcrumbs\Breadcrumbs;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;

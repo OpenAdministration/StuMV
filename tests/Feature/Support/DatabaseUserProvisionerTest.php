@@ -1,7 +1,7 @@
 <?php
 
 use App\Models\User;
-use App\Support\DatabaseUserProvisioner;
+use App\Support\Accounts\DatabaseUserProvisioner;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\TestLdap;
 

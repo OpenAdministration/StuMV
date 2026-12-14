@@ -6,7 +6,7 @@ use App\Ldap\Community;
 use App\Ldap\Group;
 use App\Models\GroupMailmanList;
 use App\Models\MailmanDomainRealm;
-use App\Support\MailmanClient;
+use App\Support\Mailman\MailmanClient;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Client\RequestException;

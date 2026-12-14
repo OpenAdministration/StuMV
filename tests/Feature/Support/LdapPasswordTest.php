@@ -1,6 +1,6 @@
 <?php
 
-use App\Support\LdapPassword;
+use App\Support\Auth\LdapPassword;
 
 test('ldap passwords are argon2id hashes with the configured cost', function (): void {
     config(['hashing.argon' => ['memory' => 2048, 'threads' => 1, 'time' => 2]]);

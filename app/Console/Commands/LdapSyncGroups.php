@@ -8,7 +8,7 @@ use App\Ldap\Group;
 use App\Ldap\User as LdapUser;
 use App\Models\GroupMembership;
 use App\Models\RoleMembership;
-use App\Support\LdapSyncState;
+use App\Support\Sync\LdapSyncState;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;

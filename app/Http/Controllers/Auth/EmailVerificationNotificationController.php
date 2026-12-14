@@ -24,7 +24,7 @@ class EmailVerificationNotificationController extends Controller
 
         // ->afterResponse(): neither the notification nor any listener here
         // is queued, so without this, the redirect would wait on a real SMTP
-        // round-trip (same reasoning as App\Support\EndsAuthenticatedSession
+        // round-trip (same reasoning as App\Support\Auth\EndsAuthenticatedSession
         // and App\Livewire\RegisterUser).
         $user = User::current();
         dispatch(function () use ($user): void {

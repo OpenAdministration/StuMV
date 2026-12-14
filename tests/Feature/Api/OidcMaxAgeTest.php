@@ -3,7 +3,7 @@
 use App\Ldap\Community;
 use App\Ldap\User as LdapUser;
 use App\Models\User;
-use App\Support\LdapPassword;
+use App\Support\Auth\LdapPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Passport\ClientRepository;
 use Tests\Support\TestLdap;

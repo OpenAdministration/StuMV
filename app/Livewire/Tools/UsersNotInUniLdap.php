@@ -7,7 +7,7 @@ use App\Ldap\Domain;
 use App\Ldap\Uni\User as UniLdapUser;
 use App\Ldap\User;
 use App\Models\RoleMembership;
-use App\Support\AccountPurger;
+use App\Support\Accounts\AccountPurger;
 use Flux\Flux;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;

@@ -1,7 +1,7 @@
 <?php
 
 use App\Models\RoleMembership;
-use App\Support\MembershipCertificate;
+use App\Support\Pdf\MembershipCertificate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tests\Support\TestLdap;

@@ -6,7 +6,7 @@ use App\Ldap\Community;
 use App\Ldap\User as LdapUser;
 use App\Models\AccountDeletionMark;
 use App\Models\User;
-use App\Support\AccountPurger;
+use App\Support\Accounts\AccountPurger;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;

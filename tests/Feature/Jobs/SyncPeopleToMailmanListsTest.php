@@ -3,7 +3,8 @@
 use App\Jobs\SyncPeopleToMailmanLists;
 use App\Models\GroupMembership;
 use App\Models\RoleMembership;
-use App\Support\MailmanClient;
+use App\Support\Mailman\MailmanClient;
+use App\Support\Mailman\MailmanMember;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -76,7 +77,7 @@ test('a Mailman client that throws is logged once for the whole list', function 
     $member = TestLdap::member($community);
     makeMailmanList(['realm' => $community->getShortCode(), 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
     $mailman = Mockery::mock(MailmanClient::class);
-    $mailman->shouldReceive('listMembersMany')->andReturn(['newsletter.lists.example.org' => [['email' => $member->ldap()->getFirstAttribute('mail'), 'self_link' => 'x', 'as_user' => false]]]);
+    $mailman->shouldReceive('listMembersMany')->andReturn(['newsletter.lists.example.org' => [new MailmanMember($member->ldap()->getFirstAttribute('mail'), 'x')]]);
     $mailman->shouldReceive('unsubscribe')->andThrow(new RuntimeException('Mailman is down'));
     app()->instance(MailmanClient::class, $mailman);
     Log::spy();

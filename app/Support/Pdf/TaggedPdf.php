@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Support;
+namespace App\Support\Pdf;
 
 use Com\Tecnick\Pdf\Tcpdf;
 

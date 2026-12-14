@@ -8,7 +8,7 @@ use App\Livewire\Concerns\LowercasesIdentifiers;
 use App\Models\RealmBranding;
 use App\Rules\DomainRegistrationRule;
 use App\Rules\UniqueEmail;
-use App\Support\LdapAccountRegistrar;
+use App\Support\Accounts\LdapAccountRegistrar;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -152,7 +152,7 @@ class RegisterUser extends Component
             // notification is queued, so without this, the redirect below
             // would wait on a real SMTP round-trip (MAIL_MAILER=smtp) -
             // QUEUE_CONNECTION is "sync" everywhere with no worker running
-            // (same reasoning as App\Support\EndsAuthenticatedSession).
+            // (same reasoning as App\Support\Auth\EndsAuthenticatedSession).
             dispatch(function () use ($eloquentUser): void {
                 event(new Registered($eloquentUser));
             })->afterResponse();

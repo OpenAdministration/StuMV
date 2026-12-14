@@ -2,7 +2,7 @@
 
 use App\Livewire\Profile\Sessions;
 use App\Models\User;
-use App\Support\LdapPassword;
+use App\Support\Auth\LdapPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;

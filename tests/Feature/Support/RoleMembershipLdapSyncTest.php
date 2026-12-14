@@ -5,7 +5,7 @@ use App\Livewire\Committee\AddUserToRole;
 use App\Livewire\Committee\ListRoleMembers;
 use App\Models\GroupMembership;
 use App\Models\RoleMembership;
-use App\Support\RoleMembershipLdapSync;
+use App\Support\Sync\RoleMembershipLdapSync;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;

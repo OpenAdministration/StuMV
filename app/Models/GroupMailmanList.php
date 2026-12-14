@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\RecordsActions;
-use App\Support\MailmanListSyncStatus;
+use App\Support\Mailman\MailmanListSyncStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;

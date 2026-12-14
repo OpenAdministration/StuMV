@@ -3,7 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
-use App\Support\TwoFactorEnforcement;
+use App\Support\Auth\TwoFactorEnforcement;
 use Closure;
 use Illuminate\Http\Request;
 use Livewire\Livewire;

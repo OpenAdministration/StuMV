@@ -3,7 +3,7 @@
 namespace App\Livewire\Settings;
 
 use App\Ldap\Community;
-use App\Support\MailmanClient;
+use App\Support\Mailman\MailmanClient;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Component;

@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
-use App\Support\Totp;
+use App\Support\Auth\Totp;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 

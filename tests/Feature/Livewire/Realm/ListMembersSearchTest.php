@@ -3,8 +3,8 @@
 use App\Livewire\Realm\ListMembers;
 use App\Models\ActivityLog;
 use App\Models\User;
-use App\Support\LdapPassword;
-use App\Support\Totp;
+use App\Support\Auth\LdapPassword;
+use App\Support\Auth\Totp;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use LdapRecord\Container;
 use Livewire\Livewire;

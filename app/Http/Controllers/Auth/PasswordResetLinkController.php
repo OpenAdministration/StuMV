@@ -51,7 +51,7 @@ class PasswordResetLinkController extends Controller
         // $status below), but the actual notification - a real SMTP
         // round-trip, since neither it nor any listener here is queued - is
         // deferred past the response via this callback, same reasoning as
-        // App\Support\EndsAuthenticatedSession and App\Livewire\RegisterUser.
+        // App\Support\Auth\EndsAuthenticatedSession and App\Livewire\RegisterUser.
         $status = Password::sendResetLink(
             $request->only('mail'),
             function ($user, string $token): void {

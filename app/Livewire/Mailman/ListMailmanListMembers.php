@@ -6,9 +6,9 @@ use App\Ldap\Community;
 use App\Ldap\Group;
 use App\Ldap\User as LdapUser;
 use App\Models\GroupMailmanList;
-use App\Support\MailmanClient;
-use App\Support\MailmanDesiredMembers;
-use App\Support\MailmanListSyncStatus;
+use App\Support\Mailman\MailmanClient;
+use App\Support\Mailman\MailmanDesiredMembers;
+use App\Support\Mailman\MailmanListSyncStatus;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -134,7 +134,7 @@ class ListMailmanListMembers extends Component
         $actualByEmail = [];
         try {
             foreach ($mailman->listMembers($this->mailmanListId) as $entry) {
-                $actualByEmail[$entry['email']] = true;
+                $actualByEmail[$entry->email] = true;
             }
         } catch (Throwable $e) {
             $fetchFailed = true;

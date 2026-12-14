@@ -10,7 +10,7 @@ use App\Models\RealmSecuritySetting;
 use App\Models\RealmTerms;
 use App\Models\RealmTermsVersion;
 use App\Models\TermsAcceptance;
-use App\Support\AccountPurger;
+use App\Support\Accounts\AccountPurger;
 use App\Support\TermsOfUse;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Facades\Event;

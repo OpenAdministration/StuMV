@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Support;
+namespace App\Support\Accounts;
 
 use App\Ldap\Community;
 use App\Models\UserAdditionalEmail;

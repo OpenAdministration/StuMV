@@ -2,7 +2,8 @@
 
 namespace App\Console\Commands\Mailman;
 
-use App\Support\MailmanClient;
+use App\Support\Mailman\MailmanClient;
+use App\Support\Mailman\PendingSubscription;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -27,7 +28,7 @@ class DiscardPending extends Command
         $owners = $this->option('moderator') ? ['subscriber', 'moderator'] : ['subscriber'];
 
         try {
-            $pending = array_filter($mailman->pendingSubscriptions($listId), fn (array $request): bool => in_array($request['owner'], $owners, true));
+            $pending = array_filter($mailman->pendingSubscriptions($listId), fn (PendingSubscription $request): bool => in_array($request->owner, $owners, true));
         } catch (Throwable $e) {
             $this->error("Could not read the pending requests of $listId: {$e->getMessage()}");
 
@@ -42,14 +43,14 @@ class DiscardPending extends Command
 
         $failed = 0;
         foreach ($pending as $email => $request) {
-            $this->comment("  |-> Discard: $email (waiting for {$request['owner']})");
+            $this->comment("  |-> Discard: $email (waiting for {$request->owner})");
 
             if ($this->option('dry-run')) {
                 continue;
             }
 
             try {
-                $mailman->discardPendingSubscription($listId, $request['token'], $request['owner']);
+                $mailman->discardPendingSubscription($listId, $request);
             } catch (Throwable $e) {
                 $failed++;
                 $this->error("  |   |-> Failed: {$e->getMessage()}");

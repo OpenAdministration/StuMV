@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Support;
+namespace App\Support\Sync;
 
 use App\Models\IdentityProviderRoleMapping;
 use App\Models\RealmIdentityProvider;

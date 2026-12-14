@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Support;
+namespace App\Support\Mailman;
 
 use App\Ldap\Group;
 use App\Models\GroupMailmanList;

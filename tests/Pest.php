@@ -5,7 +5,7 @@ use App\Models\GroupMailmanList;
 use App\Models\PassportClient;
 use App\Models\RealmIdentityProvider;
 use App\Models\User;
-use App\Support\OidcProviderFactory;
+use App\Support\Auth\OidcProviderFactory;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;

@@ -5,7 +5,7 @@ namespace App\Console\Commands;
 use App\Ldap\Community;
 use App\Ldap\User as LdapUser;
 use App\Models\User;
-use App\Support\DatabaseUserProvisioner;
+use App\Support\Accounts\DatabaseUserProvisioner;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;

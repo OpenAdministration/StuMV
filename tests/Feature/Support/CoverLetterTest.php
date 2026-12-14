@@ -8,9 +8,9 @@ use App\Ldap\User;
 use App\Models\MembershipExportTemplate;
 use App\Models\Realm;
 use App\Models\RealmContact;
-use App\Support\CoverLetter;
-use App\Support\LetterPlaceholders;
-use App\Support\MembershipCertificatePdf;
+use App\Support\Pdf\CoverLetter;
+use App\Support\Pdf\LetterPlaceholders;
+use App\Support\Pdf\MembershipCertificatePdf;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Date;
 

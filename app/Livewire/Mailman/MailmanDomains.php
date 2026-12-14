@@ -5,7 +5,7 @@ namespace App\Livewire\Mailman;
 use App\Ldap\Community;
 use App\Models\MailmanDomainRealm;
 use App\Support\ActivityLogger;
-use App\Support\MailmanClient;
+use App\Support\Mailman\MailmanClient;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;

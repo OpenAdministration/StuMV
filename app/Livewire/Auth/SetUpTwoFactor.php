@@ -9,7 +9,7 @@ use App\Models\RealmBranding;
 use App\Models\RealmSecuritySetting;
 use App\Models\User;
 use App\Providers\RouteServiceProvider;
-use App\Support\TwoFactorEnforcement;
+use App\Support\Auth\TwoFactorEnforcement;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Component;

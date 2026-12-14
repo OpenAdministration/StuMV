@@ -1,8 +1,7 @@
 <?php
 
-namespace App\Support;
+namespace App\Support\Mailman;
 
-use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
@@ -23,21 +22,19 @@ class MailmanClient
 {
     private const int POSTORIUS_CHUNK_SIZE = 25;
 
-    private readonly CookieJar $postoriusCookies;
-
-    private bool $postoriusLoggedIn = false;
+    private readonly ?PostoriusSession $postorius;
 
     public function __construct(
         private readonly string $baseUrl,
         private readonly string $apiUser,
         private readonly string $apiKey,
         private readonly bool|string $apiVerifyTls = true,
-        private readonly ?string $webUrl = null,
-        private readonly ?string $webUser = null,
-        private readonly ?string $webPassword = null,
-        private readonly bool|string $webVerifyTls = true,
+        ?string $webUrl = null,
+        ?string $webUser = null,
+        ?string $webPassword = null,
+        bool|string $webVerifyTls = true,
     ) {
-        $this->postoriusCookies = new CookieJar;
+        $this->postorius = $webUrl ? new PostoriusSession($webUrl, (string) $webUser, (string) $webPassword, $webVerifyTls) : null;
     }
 
     public static function listCreationEnabled(): bool
@@ -80,7 +77,7 @@ class MailmanClient
     }
 
     /**
-     * @return array<int, array{email: string, self_link: string, as_user: bool}>
+     * @return array<int, MailmanMember>
      */
     public function listMembers(string $listId, string $role = 'member'): array
     {
@@ -92,7 +89,7 @@ class MailmanClient
      *
      * @param  array<int, string>  $listIds
      * @param  int<0, max>  $concurrency
-     * @return array<string, array<int, array{email: string, self_link: string, as_user: bool}>|Throwable> keyed by list id
+     * @return array<string, array<int, MailmanMember>|Throwable> keyed by list id
      */
     public function listMembersMany(array $listIds, string $role = 'member', int $concurrency = 10): array
     {
@@ -121,17 +118,16 @@ class MailmanClient
     }
 
     /**
-     * @return array<int, array{email: string, self_link: string, as_user: bool}>
+     * @return array<int, MailmanMember>
      */
     private function mapMembers(Response $response): array
     {
         return collect(Arr::wrap($response->json('entries', [])))
-            ->map(fn (array $entry): array => [
-                'email' => $entry['email'],
-                'self_link' => $entry['self_link'],
-                // Subscribed via a Mailman user account rather than the address itself.
-                'as_user' => ($entry['subscription_mode'] ?? null) === 'as_user',
-            ])
+            ->map(fn (array $entry): MailmanMember => new MailmanMember(
+                $entry['email'],
+                $entry['self_link'],
+                ($entry['subscription_mode'] ?? null) === 'as_user',
+            ))
             ->all();
     }
 
@@ -151,8 +147,8 @@ class MailmanClient
             return [];
         }
 
-        if ($this->usesPostorius()) {
-            return $this->viaPostorius($listId, 'mass_subscribe', $emails, true, [
+        if ($this->postorius instanceof PostoriusSession) {
+            return $this->viaPostorius($this->postorius, $listId, 'mass_subscribe', $emails, true, [
                 'pre_verified' => 'on',
                 'pre_confirmed' => 'on',
                 'pre_approved' => 'on',
@@ -183,10 +179,10 @@ class MailmanClient
 
     /**
      * $members are entries from listMembers(); over REST each one's
-     * self_link is deleted directly, so Mailman's member-id URL scheme
+     * selfLink is deleted directly, so Mailman's member-id URL scheme
      * never has to be known here.
      *
-     * @param  array<int, array{email: string, self_link: string, as_user?: bool}>  $members
+     * @param  array<int, MailmanMember>  $members
      * @return array<string, string> failed address => reason
      */
     public function unsubscribe(string $listId, array $members): array
@@ -195,12 +191,12 @@ class MailmanClient
             return [];
         }
 
-        if ($this->usesPostorius()) {
-            $failed = $this->viaPostorius($listId, 'mass_removal', array_column($members, 'email'), false);
+        if ($this->postorius instanceof PostoriusSession) {
+            $failed = $this->viaPostorius($this->postorius, $listId, 'mass_removal', $this->emails($members), false);
 
             foreach ($members as $member) {
-                if (($member['as_user'] ?? false) && isset($failed[$member['email']])) {
-                    $failed[$member['email']] .= '; the membership belongs to a Mailman user account, which some Mailman versions cannot remove by address';
+                if ($member->asUser && isset($failed[$member->email])) {
+                    $failed[$member->email] .= '; the membership belongs to a Mailman user account, which some Mailman versions cannot remove by address';
                 }
             }
 
@@ -210,9 +206,9 @@ class MailmanClient
         $failed = [];
         foreach ($members as $member) {
             try {
-                $this->request()->delete($member['self_link'])->throw();
+                $this->request()->delete($member->selfLink)->throw();
             } catch (Throwable $e) {
-                $failed[$member['email']] = $e->getMessage();
+                $failed[$member->email] = $e->getMessage();
             }
         }
 
@@ -232,64 +228,13 @@ class MailmanClient
             ->timeout(10);
     }
 
-    private function usesPostorius(): bool
-    {
-        return (bool) $this->webUrl;
-    }
-
     /**
-     * @param  array<string, string>  $fields
-     * @return array<int, string> Postorius' non-success messages from the response
-     */
-    private function submitPostoriusForm(string $path, array $fields, string $formMarker = 'name="emails"'): array
-    {
-        $this->loginToPostorius();
-
-        $url = $this->postoriusUrl($path);
-        $response = $this->postoriusRequest()->get($url);
-
-        if ($response->forbidden()) {
-            throw new RuntimeException("{$this->webUser} is not an owner of this list in Postorius");
-        }
-
-        $form = $response->throw()->body();
-
-        // A lost session redirects to the login page instead.
-        if (! str_contains($form, $formMarker)) {
-            throw new RuntimeException("Postorius did not show the form at {$url} - session lost?");
-        }
-
-        $html = $this->postoriusRequest()
-            ->withHeaders(['Referer' => $url])
-            ->asForm()
-            ->post($url, ['csrfmiddlewaretoken' => $this->csrfToken($form)] + $fields)
-            ->throw()
-            ->body();
-
-        return $this->postoriusNotices($html);
-    }
-
-    /**
-     * Django flash messages other than successes, e.g. "HTTP Error 400:
-     * Membership is banned" - Postorius reports failures this way with a 200.
-     *
+     * @param  array<int, MailmanMember>  $members
      * @return array<int, string>
      */
-    private function postoriusNotices(string $html): array
+    private function emails(array $members): array
     {
-        preg_match_all('/<div class="alert alert-(\w+)[^>]*>(.*?)<\/div>/s', $html, $alerts, PREG_SET_ORDER);
-
-        return collect($alerts)
-            ->reject(fn (array $alert): bool => $alert[1] === 'success')
-            ->map(function (array $alert): string {
-                $text = html_entity_decode(strip_tags((string) preg_replace('/<button\b.*?<\/button>/s', '', $alert[2])));
-
-                // Collapse whitespace and drop a leftover "×" close mark.
-                return trim((string) preg_replace(['/\s+/u', '/\s*×$/u'], [' ', ''], trim($text)));
-            })
-            ->filter()
-            ->values()
-            ->all();
+        return array_map(fn (MailmanMember $member): string => $member->email, $members);
     }
 
     /**
@@ -305,8 +250,8 @@ class MailmanClient
             return [];
         }
 
-        if ($this->usesPostorius()) {
-            return $this->viaPostoriusRole($listId, $role, $emails, true);
+        if ($this->postorius instanceof PostoriusSession) {
+            return $this->viaPostoriusRole($this->postorius, $listId, $role, $emails, true);
         }
 
         $failed = [];
@@ -323,7 +268,7 @@ class MailmanClient
 
     /**
      * @param  'moderator'  $role
-     * @param  array<int, array{email: string, self_link: string, as_user: bool}>  $members  entries from listMembers($listId, $role)
+     * @param  array<int, MailmanMember>  $members  entries from listMembers($listId, $role)
      * @return array<string, string> failed address => reason
      */
     public function removeRole(string $listId, string $role, array $members): array
@@ -332,16 +277,16 @@ class MailmanClient
             return [];
         }
 
-        if ($this->usesPostorius()) {
-            return $this->viaPostoriusRole($listId, $role, array_column($members, 'email'), false);
+        if ($this->postorius instanceof PostoriusSession) {
+            return $this->viaPostoriusRole($this->postorius, $listId, $role, $this->emails($members), false);
         }
 
         $failed = [];
         foreach ($members as $member) {
             try {
-                $this->request()->delete($member['self_link'])->throw();
+                $this->request()->delete($member->selfLink)->throw();
             } catch (Throwable $e) {
-                $failed[$member['email']] = $e->getMessage();
+                $failed[$member->email] = $e->getMessage();
             }
         }
 
@@ -352,7 +297,7 @@ class MailmanClient
      * Subscriptions Mailman holds back for confirmation ("subscriber") or
      * moderator approval ("moderator").
      *
-     * @return array<string, array{token: string, owner: string}> keyed by lowercased address
+     * @return array<string, PendingSubscription> keyed by lowercased address
      */
     public function pendingSubscriptions(string $listId): array
     {
@@ -360,10 +305,10 @@ class MailmanClient
 
         return collect(Arr::wrap($entries))
             ->where('type', 'subscription')
-            ->mapWithKeys(fn (array $entry): array => [strtolower((string) $entry['email']) => [
-                'token' => (string) $entry['token'],
-                'owner' => (string) ($entry['token_owner'] ?? 'unknown'),
-            ]])
+            ->mapWithKeys(fn (array $entry): array => [strtolower((string) $entry['email']) => new PendingSubscription(
+                (string) $entry['token'],
+                (string) ($entry['token_owner'] ?? 'unknown'),
+            )])
             ->all();
     }
 
@@ -372,48 +317,19 @@ class MailmanClient
      * (e.g. an old, never confirmed self sign-up) otherwise makes Mailman
      * refuse a pre-approved subscribe with a 409.
      */
-    public function discardPendingSubscription(string $listId, string $token, string $owner): void
+    public function discardPendingSubscription(string $listId, PendingSubscription $request): void
     {
-        if (! $this->usesPostorius()) {
-            $this->request()->asForm()->post("lists/{$listId}/requests/{$token}", ['action' => 'discard'])->throw();
+        if ($this->postorius instanceof PostoriusSession) {
+            $this->postorius->discardSubscription($listId, $request);
 
             return;
         }
 
-        $this->loginToPostorius();
-
-        $page = $this->postoriusUrl($owner === 'subscriber'
-            ? "postorius/lists/{$listId}/pending_confirmation"
-            : "postorius/lists/{$listId}/subscription_requests");
-        $html = $this->postoriusRequest()->get($page)->throw()->body();
-        $handleUrl = $this->postoriusUrl("postorius/lists/{$listId}/handle_subscription_request/{$token}/");
-        $response = null;
-
-        // Postorius >= 1.3.6 takes the action as a POSTed form field ...
-        if (preg_match('/name="csrfmiddlewaretoken" value="([^"]+)"/', $html, $csrf)) {
-            $response = $this->postoriusRequest()
-                ->withHeaders(['Referer' => $page])
-                ->asForm()
-                ->post($handleUrl, [
-                    'csrfmiddlewaretoken' => $csrf[1],
-                    'discard' => '1',
-                    'kind' => $owner === 'subscriber' ? 'confirmation' : 'subscription',
-                ]);
-        }
-
-        // ... older ones (e.g. 1.3.4) only link to it as a GET path segment, without a form.
-        if ($response === null || $response->notFound()) {
-            $response = $this->postoriusRequest()->withHeaders(['Referer' => $page])->get($handleUrl.'discard');
-        }
-
-        $notices = $this->postoriusNotices($response->throw()->body());
-        if ($notices !== []) {
-            throw new RuntimeException(implode(' | ', $notices));
-        }
+        $this->request()->asForm()->post("lists/{$listId}/requests/{$request->token}", ['action' => 'discard'])->throw();
     }
 
     /**
-     * @return array<string, array{token: string, owner: string}>
+     * @return array<string, PendingSubscription>
      */
     private function pendingRequests(string $listId): array
     {
@@ -422,54 +338,6 @@ class MailmanClient
         } catch (Throwable) {
             return [];
         }
-    }
-
-    private function loginToPostorius(): void
-    {
-        if ($this->postoriusLoggedIn) {
-            return;
-        }
-
-        $url = $this->postoriusUrl('accounts/login/');
-        $form = $this->postoriusRequest()->get($url)->throw()->body();
-
-        $response = $this->postoriusRequest()
-            ->withHeaders(['Referer' => $url])
-            ->asForm()
-            ->post($url, [
-                'csrfmiddlewaretoken' => $this->csrfToken($form),
-                'login' => (string) $this->webUser,
-                'password' => (string) $this->webPassword,
-            ])
-            ->throw();
-
-        // Bad credentials re-render the login form with a 200.
-        if (str_contains($response->body(), 'name="password"')) {
-            throw new RuntimeException("Postorius login failed for {$this->webUser}");
-        }
-
-        $this->postoriusLoggedIn = true;
-    }
-
-    private function postoriusRequest(): PendingRequest
-    {
-        // Generous: a mass form subscribes every address before it responds.
-        return Http::withOptions(['verify' => $this->webVerifyTls, 'cookies' => $this->postoriusCookies])
-            ->timeout(60);
-    }
-
-    private function postoriusUrl(string $path): string
-    {
-        return rtrim((string) $this->webUrl, '/').'/'.$path;
-    }
-
-    private function csrfToken(string $html): string
-    {
-        if (! preg_match('/name="csrfmiddlewaretoken" value="([^"]+)"/', $html, $matches)) {
-            throw new RuntimeException('No CSRF token in Postorius response');
-        }
-
-        return $matches[1];
     }
 
     /**
@@ -481,7 +349,7 @@ class MailmanClient
      * @param  array<string, string>  $fields
      * @return array<string, string> failed address => reason
      */
-    private function viaPostorius(string $listId, string $form, array $emails, bool $subscribed, array $fields = []): array
+    private function viaPostorius(PostoriusSession $postorius, string $listId, string $form, array $emails, bool $subscribed, array $fields = []): array
     {
         $failed = [];
         $submitted = [];
@@ -489,7 +357,7 @@ class MailmanClient
         $discardErrors = [];
 
         try {
-            $this->loginToPostorius();
+            $postorius->login();
         } catch (Throwable $e) {
             return array_fill_keys($emails, $e->getMessage());
         }
@@ -498,7 +366,7 @@ class MailmanClient
             foreach ($this->pendingRequests($listId) as $email => $request) {
                 if (in_array($email, array_map(strtolower(...), $emails), true)) {
                     try {
-                        $this->discardPendingSubscription($listId, $request['token'], $request['owner']);
+                        $this->discardPendingSubscription($listId, $request);
                     } catch (Throwable $e) {
                         // Still try to subscribe; reported below if that fails too.
                         $discardErrors[$email] = $e->getMessage();
@@ -510,7 +378,7 @@ class MailmanClient
         // Chunked so each form response stays well within the HTTP timeout.
         foreach (array_chunk($emails, self::POSTORIUS_CHUNK_SIZE) as $chunk) {
             try {
-                $chunkNotices = $this->submitPostoriusForm("postorius/lists/{$listId}/{$form}/", ['emails' => implode("\n", $chunk)] + $fields);
+                $chunkNotices = $postorius->submitForm("postorius/lists/{$listId}/{$form}/", ['emails' => implode("\n", $chunk)] + $fields);
                 array_push($submitted, ...$chunk);
                 foreach ($chunk as $email) {
                     $notices[$email] = $chunkNotices;
@@ -525,7 +393,7 @@ class MailmanClient
         }
 
         try {
-            $roster = array_map(strtolower(...), array_column($this->listMembers($listId), 'email'));
+            $roster = array_map(strtolower(...), $this->emails($this->listMembers($listId)));
         } catch (Throwable $e) {
             return $failed + array_fill_keys($submitted, $e->getMessage());
         }
@@ -547,7 +415,7 @@ class MailmanClient
             if ($subscribed) {
                 $pending ??= $this->pendingRequests($listId);
                 if (isset($pending[strtolower($email)])) {
-                    $reason[] = 'pending in Mailman, waiting for '.$pending[strtolower($email)]['owner'];
+                    $reason[] = 'pending in Mailman, waiting for '.$pending[strtolower($email)]->owner;
                 }
                 if (isset($discardErrors[strtolower($email)])) {
                     $reason[] = 'discarding the pending request failed: '.$discardErrors[strtolower($email)];
@@ -565,10 +433,10 @@ class MailmanClient
      * @param  array<int, string>  $emails
      * @return array<string, string> failed address => reason
      */
-    private function viaPostoriusRole(string $listId, string $role, array $emails, bool $add): array
+    private function viaPostoriusRole(PostoriusSession $postorius, string $listId, string $role, array $emails, bool $add): array
     {
         try {
-            $this->loginToPostorius();
+            $postorius->login();
         } catch (Throwable $e) {
             return array_fill_keys($emails, $e->getMessage());
         }
@@ -578,8 +446,8 @@ class MailmanClient
         foreach ($emails as $email) {
             try {
                 $notices[$email] = $add
-                    ? $this->submitPostoriusForm("postorius/lists/{$listId}/members/{$role}/", ['email' => $email, 'display_name' => ''], 'name="email"')
-                    : $this->submitPostoriusForm("postorius/lists/{$listId}/remove/{$role}/".rawurlencode($email), [], 'csrfmiddlewaretoken');
+                    ? $postorius->submitForm("postorius/lists/{$listId}/members/{$role}/", ['email' => $email, 'display_name' => ''], 'name="email"')
+                    : $postorius->submitForm("postorius/lists/{$listId}/remove/{$role}/".rawurlencode($email), [], 'csrfmiddlewaretoken');
             } catch (Throwable $e) {
                 $failed[$email] = $e->getMessage();
             }
@@ -592,7 +460,7 @@ class MailmanClient
 
         // Postorius answers with a 200 either way, so the roster decides.
         try {
-            $roster = array_map(strtolower(...), array_column($this->listMembers($listId, $role), 'email'));
+            $roster = array_map(strtolower(...), $this->emails($this->listMembers($listId, $role)));
         } catch (Throwable $e) {
             return $failed + array_fill_keys($submitted, $e->getMessage());
         }

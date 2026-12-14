@@ -6,7 +6,7 @@ use App\Ldap\Committee;
 use App\Ldap\Community;
 use App\Ldap\User;
 use App\Models\RoleMembership;
-use App\Support\RoleMembershipLdapSync;
+use App\Support\Sync\RoleMembershipLdapSync;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;

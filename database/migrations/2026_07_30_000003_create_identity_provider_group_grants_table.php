@@ -14,7 +14,7 @@ return new class extends Migration
         // LDAP group membership (uniqueMember) carries no per-member metadata
         // at all, so unlike role_user_relation there's nowhere on the LDAP
         // side to stamp "granted by this provider" - this table is that
-        // record on the StuMV side instead. App\Support\IdentityProviderGroupSync
+        // record on the StuMV side instead. App\Support\Sync\IdentityProviderGroupSync
         // only ever detaches a membership it finds a grant row for here, so a
         // membership that pre-dates the mapping (or was added by an admin, or
         // by the role-derived ldap:sync-groups path) is never touched.

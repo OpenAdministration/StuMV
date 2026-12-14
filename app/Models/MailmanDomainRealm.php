@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Support\MailmanClient;
+use App\Support\Mailman\MailmanClient;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;

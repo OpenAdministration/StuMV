@@ -6,9 +6,10 @@ use App\Ldap\Community;
 use App\Ldap\User as LdapUser;
 use App\Models\GroupMailmanList;
 use App\Models\GroupMailmanListGroup;
-use App\Support\MailmanClient;
-use App\Support\MailmanListSyncStatus;
-use App\Support\MailmanRolePlan;
+use App\Support\Mailman\MailmanClient;
+use App\Support\Mailman\MailmanListSyncStatus;
+use App\Support\Mailman\MailmanMember;
+use App\Support\Mailman\MailmanRolePlan;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -81,13 +82,13 @@ class SyncPeopleToMailmanLists
      *
      * @param  array<int, string>  $mails
      * @param  array<int, string>  $desiredEmails
-     * @param  array<int, array{email: string, self_link: string, as_user: bool}>  $roster
+     * @param  array<int, MailmanMember>  $roster
      * @param  'member'|'moderator'  $role
      */
     private function syncRole(MailmanClient $mailman, string $listId, string $role, array $mails, array $desiredEmails, array $roster): void
     {
         $desired = collect($desiredEmails)->map(strtolower(...))->flip();
-        $current = collect($roster)->keyBy(fn (array $member): string => strtolower((string) $member['email']))->all();
+        $current = collect($roster)->keyBy(fn (MailmanMember $member): string => strtolower($member->email))->all();
 
         $additions = [];
         $removals = [];

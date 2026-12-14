@@ -7,7 +7,7 @@ use App\Ldap\Group;
 use App\Models\GroupMailmanList;
 use App\Models\GroupMailmanListGroup;
 use App\Models\MailmanDomainRealm;
-use App\Support\MailmanListSyncStatus;
+use App\Support\Mailman\MailmanListSyncStatus;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Pagination\LengthAwarePaginator;

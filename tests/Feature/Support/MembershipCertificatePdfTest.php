@@ -1,9 +1,9 @@
 <?php
 
 use App\Models\RealmContact;
-use App\Support\CoverLetter;
-use App\Support\LetterPlaceholders;
-use App\Support\MembershipCertificatePdf;
+use App\Support\Pdf\CoverLetter;
+use App\Support\Pdf\LetterPlaceholders;
+use App\Support\Pdf\MembershipCertificatePdf;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 

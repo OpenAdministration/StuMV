@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::table('role_user_relation', function (Blueprint $table) {
             // Null means "manually granted" (or granted before this column
-            // existed) - App\Support\IdentityProviderGroupRoleSync only ever
+            // existed) - App\Support\Sync\IdentityProviderGroupRoleSync only ever
             // revokes/reactivates rows it stamped with its own provider's id,
             // so a manually-granted role is never touched just because an
             // external group mapping happens to match the same committee+role.

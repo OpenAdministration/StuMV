@@ -5,7 +5,7 @@ namespace App\Livewire;
 use App\Ldap\Community;
 use App\Ldap\User as LdapUser;
 use App\Models\User;
-use App\Support\LdapSyncDiff;
+use App\Support\Sync\LdapSyncDiff;
 use Flux\Flux;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;

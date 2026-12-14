@@ -40,7 +40,7 @@ Die Architekturdokumentation folgt der Gliederung von [arc42](https://arc42.org/
 | `app/Ldap/` | LDAP-Modelle (LdapRecord): Studierendenschaften, Personen, Gremien, Rollen, Gruppen, Domains |
 | `app/Models/` | Eloquent-Modelle: Mitgliedschaften, Clients, Identity Provider, Protokoll, Einstellungen |
 | `app/Policies/`, `app/Http/Middleware/` | Berechtigungen |
-| `app/Support/` | fachliche Dienste, z. B. LDAP-Abgleich, Mailman, PDF, Protokoll |
+| `app/Support/` | fachliche Dienste, gegliedert in `Accounts/`, `Auth/`, `Mailman/`, `Pdf/` und `Sync/`; dazu z. B. das Protokoll |
 | `app/Services/Oidc/` | Anpassungen am OpenID-Connect-Provider |
 | `app/Console/Commands/` | Artisan-Befehle für Abgleich, Wartung und Migration |
 | `routes/` | `web.php` (Oberfläche, OIDC), `api.php` (Verzeichnis-API) |

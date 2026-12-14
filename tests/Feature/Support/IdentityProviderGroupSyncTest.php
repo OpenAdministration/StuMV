@@ -1,7 +1,7 @@
 <?php
 
 use App\Models\IdentityProviderGroupGrant;
-use App\Support\IdentityProviderGroupSync;
+use App\Support\Sync\IdentityProviderGroupSync;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\TestLdap;
 

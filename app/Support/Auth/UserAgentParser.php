@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Support;
+namespace App\Support\Auth;
 
 /**
  * Turns a raw User-Agent header into a short "Browser Version (OS)"

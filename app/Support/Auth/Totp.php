@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Support;
+namespace App\Support\Auth;
 
 use Com\Tecnick\Barcode\Barcode;
 use ParagonIE\ConstantTime\Base32;
