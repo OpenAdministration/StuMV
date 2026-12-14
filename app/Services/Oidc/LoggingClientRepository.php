@@ -2,9 +2,11 @@
 
 namespace App\Services\Oidc;
 
+use App\Ldap\Community;
 use App\Models\PassportClient;
 use Illuminate\Support\Facades\Log;
 use Laravel\Passport\Bridge\ClientRepository as BaseClientRepository;
+use League\OAuth2\Server\Entities\ClientEntityInterface;
 
 /**
  * League OAuth2 Server's own invalid_client response (thrown from
@@ -19,6 +21,26 @@ use Laravel\Passport\Bridge\ClientRepository as BaseClientRepository;
  */
 class LoggingClientRepository extends BaseClientRepository
 {
+    // League looks clients up by the client_id it actually uses, so the realm binding is enforced here
+    #[\Override]
+    public function getClientEntity(string $clientIdentifier): ?ClientEntityInterface
+    {
+        $record = $this->clients->findActive($clientIdentifier);
+        $realm = request()->route('realm');
+
+        if ($record instanceof PassportClient && (! $realm instanceof Community || $record->community_uid !== $realm->getShortCode())) {
+            Log::warning('OIDC client rejected: bound to a different realm', [
+                'client_id' => $clientIdentifier,
+                'client_realm' => $record->community_uid,
+                'realm' => $realm instanceof Community ? $realm->getShortCode() : null,
+            ]);
+
+            return null;
+        }
+
+        return parent::getClientEntity($clientIdentifier);
+    }
+
     #[\Override]
     public function validateClient(string $clientIdentifier, ?string $clientSecret, ?string $grantType): bool
     {

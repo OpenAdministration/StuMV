@@ -27,7 +27,7 @@ class EnsureOidcClientMatchesRealm
         $realm = $request->route('realm');
         abort_unless($realm instanceof Community, 404);
 
-        $clientId = $request->input('client_id') ?? $request->getUser();
+        $clientId = $this->clientId($request);
 
         if (! is_string($clientId) || $clientId === '') {
             Log::warning('OIDC request rejected: no client_id given', ['realm' => $realm->getShortCode(), 'path' => $request->path()]);
@@ -52,5 +52,19 @@ class EnsureOidcClientMatchesRealm
         }
 
         return $next($request);
+    }
+
+    // Same source as League: query on authorize, body on token, else HTTP Basic
+    private function clientId(Request $request): mixed
+    {
+        $value = $request->isMethod('GET')
+            ? $request->query->all()['client_id'] ?? null
+            : $request->request->all()['client_id'] ?? null;
+
+        if (is_string($value)) {
+            $value = trim($value);
+        }
+
+        return $value === null || $value === '' ? $request->getUser() : $value;
     }
 }

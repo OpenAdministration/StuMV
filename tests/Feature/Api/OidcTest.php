@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureOidcClientMatchesRealm;
 use App\Ldap\Community;
 use App\Models\PassportClient;
 use App\Models\ProfilePicture;
@@ -278,6 +279,47 @@ test('authorizing against a client bound to a different realm is rejected', func
         'response_type' => 'code',
         'scope' => 'openid',
     ]))->assertForbidden();
+});
+
+test('a client_id smuggled in a JSON body does not bypass the realm binding on authorize', function (): void {
+    $community = newCommunity();
+    $otherCommunity = newCommunity();
+    $this->actingAs(TestLdap::member($community));
+
+    $ownClient = resolve(ClientRepository::class)->createAuthorizationCodeGrantClient('Own App', ['https://own.example.test/callback']);
+    $ownClient->forceFill(['community_uid' => $community->getShortCode()])->save();
+    $foreignClient = resolve(ClientRepository::class)->createAuthorizationCodeGrantClient('Foreign App', ['https://example.test/callback']);
+    $foreignClient->forceFill(['community_uid' => $otherCommunity->getShortCode(), 'requires_consent' => false])->save();
+
+    $uri = route('realm.passport.authorizations.authorize', [
+        'realm' => $community->getShortCode(),
+        'client_id' => $foreignClient->id,
+        'redirect_uri' => 'https://example.test/callback',
+        'response_type' => 'code',
+        'scope' => 'openid',
+    ]);
+
+    $this->call('GET', $uri, [], [], [], ['CONTENT_TYPE' => 'application/json'], json_encode(['client_id' => $ownClient->id]))
+        ->assertForbidden();
+});
+
+test('the client repository refuses a client of another realm even without the realm middleware', function (): void {
+    $community = newCommunity();
+    $otherCommunity = newCommunity();
+    $this->actingAs(TestLdap::member($community));
+
+    $client = resolve(ClientRepository::class)->createAuthorizationCodeGrantClient('Foreign App', ['https://example.test/callback']);
+    $client->forceFill(['community_uid' => $otherCommunity->getShortCode(), 'requires_consent' => false])->save();
+
+    $this->withoutMiddleware(EnsureOidcClientMatchesRealm::class)
+        ->get(route('realm.passport.authorizations.authorize', [
+            'realm' => $community->getShortCode(),
+            'client_id' => $client->id,
+            'redirect_uri' => 'https://example.test/callback',
+            'response_type' => 'code',
+            'scope' => 'openid',
+        ]))
+        ->assertUnauthorized();
 });
 
 test('an account of another realm has to sign in again before authorizing', function (bool $superadmin): void {
