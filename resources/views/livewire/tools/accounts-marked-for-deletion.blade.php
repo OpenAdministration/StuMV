@@ -32,8 +32,8 @@
                         </flux:table.cell>
                         <flux:table.cell>{{ $mark->username }}</flux:table.cell>
                         <flux:table.cell>{{ $mark->email }}</flux:table.cell>
-                        <flux:table.cell class="tabular-nums">{{ $mark->notified_at->translatedFormat('d.m.Y') }}</flux:table.cell>
-                        <flux:table.cell class="tabular-nums">{{ $mark->delete_after->translatedFormat('d.m.Y') }}</flux:table.cell>
+                        <flux:table.cell class="tabular-nums">{{ $mark->notified_at->isoFormat('L') }}</flux:table.cell>
+                        <flux:table.cell class="tabular-nums">{{ $mark->delete_after->isoFormat('L') }}</flux:table.cell>
                     </flux:table.row>
                 @endforeach
             </flux:table.rows>

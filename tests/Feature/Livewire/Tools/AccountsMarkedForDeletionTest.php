@@ -37,7 +37,7 @@ test('lists the marked accounts of the realm only', function (): void {
     Livewire::test(AccountsMarkedForDeletion::class, ['realm' => $community])
         ->assertSee($ldap->getFirstAttribute('cn'))
         ->assertSee('kept@example.org')
-        ->assertSee(Date::now()->addDays(25)->translatedFormat('d.m.Y'))
+        ->assertSee(Date::now()->addDays(25)->isoFormat('L'))
         ->assertDontSee('other@example.org');
 });
 

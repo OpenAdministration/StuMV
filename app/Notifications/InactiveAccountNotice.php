@@ -34,9 +34,9 @@ class InactiveAccountNotice extends Notification
             ->subject(__('accounts.inactive_mail_subject', ['realm' => $this->realmName]))
             ->greeting(__('accounts.inactive_mail_greeting', ['name' => $this->name]))
             ->line($this->lastLogin
-                ? __('accounts.inactive_mail_last_login', [...$replace, 'date' => $this->lastLogin->format('d.m.Y')])
+                ? __('accounts.inactive_mail_last_login', [...$replace, 'date' => $this->lastLogin->isoFormat('L')])
                 : __('accounts.inactive_mail_never_logged_in', $replace))
-            ->line(__('accounts.inactive_mail_deadline', ['date' => $this->deleteAfter->format('d.m.Y')]))
+            ->line(__('accounts.inactive_mail_deadline', ['date' => $this->deleteAfter->isoFormat('L')]))
             ->action(__('accounts.inactive_mail_action'), $this->loginUrl)
             ->line(__('accounts.inactive_mail_nothing_to_do'));
     }

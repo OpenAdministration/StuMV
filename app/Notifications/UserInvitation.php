@@ -28,6 +28,6 @@ class UserInvitation extends Notification
             ->subject(__('invitations.mail_subject', ['community' => $this->communityName]))
             ->line(__('invitations.mail_line_between_greeting_and_action', ['community' => $this->communityName]))
             ->action(__('invitations.mail_button_action'), $this->url)
-            ->line(__('invitations.mail_expire_notice', ['date' => $this->invitation->expires_at->translatedFormat('d.m.Y')]));
+            ->line(__('invitations.mail_expire_notice', ['date' => $this->invitation->expires_at->isoFormat('L')]));
     }
 }

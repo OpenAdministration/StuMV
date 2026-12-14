@@ -88,8 +88,8 @@
                                 :status="$status['isPending'] ? 'yellow' : ($status['isActive'] ? 'green' : 'gray')"
                             >
                                 <x-slot:details>
-                                    <span class="whitespace-nowrap">{{ \Carbon\Carbon::parse($member->from)->format('Y-m-d') }} {{ __('profile.until') }}</span>
-                                    <span class="whitespace-nowrap">{{ empty($member->until) ? __('profile.today') : \Carbon\Carbon::parse($member->until)->format('Y-m-d') }}</span>
+                                    <span class="whitespace-nowrap">{{ \Carbon\Carbon::parse($member->from)->isoFormat('L') }} –</span>
+                                    <span class="whitespace-nowrap">{{ empty($member->until) ? __('profile.today') : \Carbon\Carbon::parse($member->until)->isoFormat('L') }}</span>
                                 </x-slot:details>
                                 @if($isModerator)
                                     <x-slot:menu>
@@ -175,19 +175,19 @@
                             {{ $displayName }}
                         @endif
                     </flux:table.cell>
-                    <flux:table.cell class="tabular-nums">{{ \Carbon\Carbon::parse($member->from)->format('Y-m-d') }}</flux:table.cell>
+                    <flux:table.cell class="tabular-nums">{{ \Carbon\Carbon::parse($member->from)->isoFormat('L') }}</flux:table.cell>
                     <flux:table.cell class="tabular-nums">
                         @empty($member->until)
                             <flux:separator />
                         @else
-                            {{ \Carbon\Carbon::parse($member->until)->format('Y-m-d') }}
+                            {{ \Carbon\Carbon::parse($member->until)->isoFormat('L') }}
                         @endempty
                     </flux:table.cell>
                     <flux:table.cell class="tabular-nums">
                         @empty($member->decided)
                             <flux:separator />
                         @else
-                            {{ \Carbon\Carbon::parse($member->decided)->format('Y-m-d') }}
+                            {{ \Carbon\Carbon::parse($member->decided)->isoFormat('L') }}
                         @endempty
                     </flux:table.cell>
                     <flux:table.cell>
