@@ -21,7 +21,6 @@ use App\Support\Sync\RoleMembershipLdapSync;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Notifications\VerifyEmail;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
@@ -212,8 +211,6 @@ class AppServiceProvider extends ServiceProvider
             ->numbers()
             ->symbols()
             ->uncompromised());
-
-        Builder::macro('search', fn ($field, $string) => $string ? $this->orWhereLike($field, '%'.$string.'%') : $this);
 
         // RequestHandled (not SetContentSecurityPolicy::handle() itself)
         // fires for every response, including one rendered by the exception
