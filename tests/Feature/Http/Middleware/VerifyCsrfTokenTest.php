@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\VerifyCsrfToken;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 
 /**
@@ -20,9 +21,8 @@ test('the OIDC/OAuth machine endpoints are exempt from CSRF verification', funct
 
     foreach ([
         'demo/oauth/token',
-        'demo/oauth/token/refresh',
-        'demo/oauth/device/code',
         'demo/oauth/end-session',
+        'demo/oauth/revoke',
         'demo/oauth/introspect',
         'demo/identity-provider/some-provider-id/backchannel-logout',
     ] as $path) {
@@ -36,9 +36,17 @@ test('the browser-facing OAuth authorization endpoints still require CSRF verifi
 
     foreach ([
         'demo/oauth/authorize',
-        'demo/oauth/device/authorize',
+        // session-authenticated (transient API token cookie)
+        'demo/oauth/token/refresh',
     ] as $path) {
         expect(collect($excluded)->contains(fn (string $pattern): bool => Str::is($pattern, $path)))
             ->toBeFalse("$path should still require CSRF verification");
     }
+});
+
+test('the device authorization grant is not offered', function (): void {
+    expect(collect(Route::getRoutes()->getRoutesByName())->keys()->filter(fn (string $name): bool => str_contains($name, 'device')))
+        ->toBeEmpty();
+
+    $this->get('/'.newCommunity()->getShortCode().'/oauth/device')->assertNotFound();
 });

@@ -13,11 +13,10 @@ class VerifyCsrfToken extends Middleware
      * "realm.passport." group) *inside* this file, which the
      * RouteServiceProvider already wraps in the "web" middleware group -
      * unlike a normal Passport install, where routes/web.php's own
-     * 'middleware' => 'throttle' (deliberately NOT 'web') on /token,
-     * /token/refresh and /device/code is what's actually registered, these
-     * three end up CSRF-checked anyway just by virtue of living in this
-     * file. All three are called server-to-server by an OIDC/OAuth client,
-     * never from a form this app rendered - there's no session or CSRF
+     * 'middleware' => 'throttle' (deliberately NOT 'web') on /token is what's
+     * actually registered, it ends up CSRF-checked anyway just by virtue of
+     * living in this file. It's called server-to-server by an OIDC/OAuth
+     * client, never from a form this app rendered - there's no session or CSRF
      * token to check in the first place, so every such call got rejected
      * with 419 right after an otherwise-successful login+consent.
      * oauth/end-session is the same story from the other direction: a
@@ -39,8 +38,6 @@ class VerifyCsrfToken extends Middleware
      */
     protected $except = [
         '*/oauth/token',
-        '*/oauth/token/refresh',
-        '*/oauth/device/code',
         '*/oauth/end-session',
         '*/oauth/introspect',
         '*/oauth/revoke',

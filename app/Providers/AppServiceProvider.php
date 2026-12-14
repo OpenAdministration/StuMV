@@ -87,6 +87,9 @@ class AppServiceProvider extends ServiceProvider
         // provider's boot()), since OpenIDConnect\Laravel\PassportServiceProvider
         // - registered before this one - checks this flag in its own boot().
         Passport::ignoreRoutes();
+
+        // No device flow: its routes would be registered but unusable (no views, grant never enabled)
+        Passport::$deviceCodeGrantEnabled = false;
     }
 
     /**
