@@ -52,8 +52,7 @@
 
                     @if($hasIdentityProviders)
                         <div class="px-6 pb-6 md:pt-6 flex flex-col md:justify-center gap-4 md:border-l border-zinc-200 dark:border-zinc-700 md:bg-zinc-100 md:dark:bg-zinc-900/40">
-                            <flux:separator text="{{ __('auth.or_log_in_with') }}" class="md:hidden" />
-                            <flux:subheading class="hidden md:block text-center first-letter:uppercase">{{ __('auth.or_log_in_with') }}</flux:subheading>
+                            <flux:separator text="{{ __('auth.or_log_in_with') }}" class="[&>span]:text-xs [&>span]:uppercase [&>span]:tracking-wider" />
 
                             <div class="flex flex-col gap-2">
                                 @foreach($identityProviders as $identityProvider)
