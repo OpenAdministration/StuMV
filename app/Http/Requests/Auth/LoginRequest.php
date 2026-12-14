@@ -18,6 +18,13 @@ use LdapRecord\LdapRecordException;
 
 class LoginRequest extends FormRequest
 {
+    // Per account across all IPs, so distributed guessing (also of TOTP codes) stalls; high enough that locking someone out is costly
+    private const int ACCOUNT_MAX_ATTEMPTS = 10;
+
+    private const int ACCOUNT_DECAY_SECONDS = 900;
+
+    private ?string $accountThrottleKey = null;
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -78,6 +85,7 @@ class LoginRequest extends FormRequest
         }
         if (! $auth) {
             RateLimiter::hit($this->throttleKey());
+            RateLimiter::hit($this->accountThrottleKey(), self::ACCOUNT_DECAY_SECONDS);
 
             if ($this->code() === '' && $this->resendVerificationIfUnconfirmed($attribute, $value)) {
                 throw ValidationException::withMessages(['uid' => trans('auth.unverified')]);
@@ -89,6 +97,7 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+        RateLimiter::clear($this->accountThrottleKey());
     }
 
     /**
@@ -99,13 +108,19 @@ class LoginRequest extends FormRequest
      */
     public function ensureIsNotRateLimited(): void
     {
-        if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
+        $key = match (true) {
+            RateLimiter::tooManyAttempts($this->throttleKey(), 5) => $this->throttleKey(),
+            RateLimiter::tooManyAttempts($this->accountThrottleKey(), self::ACCOUNT_MAX_ATTEMPTS) => $this->accountThrottleKey(),
+            default => null,
+        };
+
+        if ($key === null) {
             return;
         }
 
         event(new Lockout($this));
 
-        $seconds = RateLimiter::availableIn($this->throttleKey());
+        $seconds = RateLimiter::availableIn($key);
 
         throw ValidationException::withMessages([
             'uid' => trans('auth.throttle', [
@@ -121,6 +136,23 @@ class LoginRequest extends FormRequest
     public function throttleKey(): string
     {
         return Str::lower($this->login()).'|'.$this->ip();
+    }
+
+    /** Keyed by the account's own uid, so its username and email share one count. */
+    public function accountThrottleKey(): string
+    {
+        if ($this->accountThrottleKey !== null) {
+            return $this->accountThrottleKey;
+        }
+
+        [$attribute, $value] = $this->loginAttribute();
+        $realm = $this->route('realm');
+        $uid = $realm instanceof Community
+            ? LdapUser::query()->in($realm->peopleDn())->where($attribute, '=', $value)->first()?->getFirstAttribute('uid')
+            : null;
+
+        return $this->accountThrottleKey = 'login-account:'.($realm instanceof Community ? $realm->getShortCode() : '')
+            .'|'.Str::lower(is_string($uid) ? $uid : $this->login());
     }
 
     // Locked until confirmed, so the bind fails; resend the link instead of a bare "unknown credentials"

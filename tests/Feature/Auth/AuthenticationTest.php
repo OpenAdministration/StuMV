@@ -119,6 +119,20 @@ test('after five failed attempts further logins are throttled', function (): voi
     expect(session('errors')->first('uid'))->toStartWith(Str::before(__('auth.throttle'), ':seconds'));
 });
 
+test('failed attempts from many addresses are throttled per account, username and email alike', function (): void {
+    $community = newCommunity();
+    $user = TestLdap::member($community);
+    $attempt = fn (int $i, string $login) => $this->withServerVariables(['REMOTE_ADDR' => "198.51.100.{$i}"])
+        ->post(route('realm.login', $community), ['uid' => $login, 'password' => 'wrong-password']);
+
+    foreach (range(1, 10) as $i) {
+        $attempt($i, $i % 2 === 0 ? $user->username : $user->email)->assertSessionHasErrors(['uid' => __('auth.failed')]);
+    }
+
+    $attempt(99, strtoupper($user->email))->assertSessionHasErrors('uid');
+    expect(session('errors')->first('uid'))->toStartWith(Str::before(__('auth.throttle'), ':seconds'));
+});
+
 test('picking a realm leads to its login page, and logged-in users skip both pages', function (): void {
     $community = newCommunity();
 

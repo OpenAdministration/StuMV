@@ -10,7 +10,6 @@ Sortiert nach geschätzter Bedeutung.
 | R2 | **Kopplung an die OpenLDAP-Konfiguration** (`dynlist` für `memberOf`, Zugriffsregeln, `ppolicy`) | Abweichende Server-Konfigurationen führen zu fehlenden Rechten oder fehlgeschlagenen Schreibzugriffen | Referenzkonfiguration in `docker/openldap/config.ldif`, Tests gegen dieses Image, Anleitung im [Administrationshandbuch](/admin/openldap) |
 | R3 | **Konsistenz zwischen Datenbank und LDAP** (z. B. beim Umbenennen oder Verschieben von Rollen und Gremien, deren DNs in der Datenbank stehen) | Verwaiste Mitgliedschaften oder Zuordnungen | eigene Befehle für Umbenennen und Verschieben (`app:rename-role`, `app:move-committee`, `app:move-role-to-committee`) |
 | R4 | **`Community::adminsGroup()` ist nicht nullable**, eine unvollständige Studierendenschaft (fehlende `cn=admins`) führt zu einem `TypeError` | Die Liste der Studierendenschaften bricht ab | robuster machen oder Grundstruktur beim Laden prüfen |
-| R5 | **Der Login verrät Konten mit Zwei-Faktor-Anmeldung.** Das `otp`-Overlay nimmt bei solchen Konten nur Passwort und Code zusammen an, deshalb folgt die Code-Seite vor jeder Passwortprüfung. | Wer einen Benutzernamen eingibt, sieht ohne Passwort, ob das Konto existiert und 2FA nutzt. Das Rate-Limit zählt pro Benutzername und bremst ein Durchprobieren vieler Namen nicht. | bewusst hingenommen, Benutzernamen gelten als nicht geheim. Abhilfe wäre ein einziges Formular mit optionalem Code-Feld und einheitlicher Fehlermeldung. |
 
 ## Technische Schulden
 
