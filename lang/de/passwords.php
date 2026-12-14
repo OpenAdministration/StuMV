@@ -14,7 +14,7 @@ return [
     */
 
     'reset' => 'Dein Passwort wurde zurückgesetzt!',
-    'sent' => 'Wir haben dir einen Link zum Zurücksetzen per Mail zugesendet!',
+    'sent' => 'Falls zu dieser Adresse ein Konto gehört, haben wir dir einen Link zum Zurücksetzen geschickt.',
     'throttled' => 'Bitte warte etwas bis zu deinem nächten Versuch.',
     'token' => 'Dieser Token zum Zurücksetzen des Passwortes ist ungültig.',
     'user' => 'Wir können keine:n Benutzer:in mit der angegebenen E-Mail-Adresse finden.',

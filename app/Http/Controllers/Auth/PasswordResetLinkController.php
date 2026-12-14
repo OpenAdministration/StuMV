@@ -52,7 +52,7 @@ class PasswordResetLinkController extends Controller
         // round-trip, since neither it nor any listener here is queued - is
         // deferred past the response via this callback, same reasoning as
         // App\Support\Auth\EndsAuthenticatedSession and App\Livewire\RegisterUser.
-        $status = Password::sendResetLink(
+        Password::sendResetLink(
             $request->only('mail'),
             function ($user, string $token): void {
                 dispatch(function () use ($user, $token): void {
@@ -61,9 +61,7 @@ class PasswordResetLinkController extends Controller
             }
         );
 
-        return $status == Password::RESET_LINK_SENT
-                    ? back()->with('status', __($status))
-                    : back()->withInput($request->only('mail'))
-                        ->withErrors(['mail' => __($status)]);
+        // Same answer whether or not the address has an account, so the form can't be used to look up members
+        return back()->with('status', __(Password::RESET_LINK_SENT));
     }
 }

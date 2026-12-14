@@ -53,6 +53,7 @@ Route::middleware('guest')->group(function (): void {
         ->name('password.request');
 
     Route::post('{realm}/forgot-password', [PasswordResetLinkController::class, 'store'])
+        ->middleware('throttle:6,1')
         ->name('password.email');
 
     Route::get('{realm}/reset-password/{token}', [NewPasswordController::class, 'create'])

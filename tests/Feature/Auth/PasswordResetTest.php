@@ -36,16 +36,29 @@ test('requesting a reset link for a known email sends the notification after the
     );
 });
 
-test('requesting a reset link for an unknown email does not send a notification', function (): void {
+test('requesting a reset link for an unknown email sends nothing but answers the same', function (): void {
     $community = newCommunity();
 
     Notification::fake();
 
     $this->post(route('password.email', ['realm' => $community->getShortCode()]), [
         'mail' => 'nobody-'.bin2hex(random_bytes(4)).'@example.test',
-    ])->assertSessionHasErrors('mail');
+    ])
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('status', __('passwords.sent'));
 
     Notification::assertNothingSent();
+});
+
+test('reset link requests are throttled', function (): void {
+    $community = newCommunity();
+    $request = fn () => $this->post(route('password.email', ['realm' => $community->getShortCode()]), ['mail' => 'nobody@example.test']);
+
+    foreach (range(1, 6) as $ignored) {
+        $request()->assertRedirect();
+    }
+
+    $request()->assertTooManyRequests();
 });
 
 test('the reset password form can be rendered', function (): void {
