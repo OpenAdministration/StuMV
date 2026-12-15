@@ -7,6 +7,7 @@ use App\Livewire\Concerns\SortsColumns;
 use App\Models\RealmIdentityProvider;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -65,6 +66,9 @@ class ListIdentityProviders extends Component
         $provider = RealmIdentityProvider::where('realm', $this->uid)->findOrFail($this->deleteProviderId);
         $mappings = $provider->mappingsForActivityLog();
         $provider->delete();
+        if ($provider->logo_id) {
+            Storage::disk('public')->delete('identity-provider-logos/'.$provider->logo_id);
+        }
         $provider->recordAction('deleted', $mappings);
 
         Flux::toast(variant: 'success', text: __('identity_providers.deleted_success'));

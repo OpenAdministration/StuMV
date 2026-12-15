@@ -56,8 +56,16 @@
 
                             <div class="flex flex-col gap-2">
                                 @foreach($identityProviders as $identityProvider)
-                                    <flux:button href="{{ route('identity-provider.redirect', ['realm' => $realm, 'provider' => $identityProvider->id]) }}">
-                                        {{ $identityProvider->name }}
+                                    <flux:button align="start" class="h-13! ps-2.5! pe-3! gap-3!" href="{{ route('identity-provider.redirect', ['realm' => $realm, 'provider' => $identityProvider->id]) }}">
+                                        <span class="size-8 shrink-0 flex items-center justify-center rounded-md bg-white border border-zinc-200 dark:border-transparent">
+                                            @if($identityProvider->logo_id)
+                                                <img class="size-6 object-contain" src="{{ asset('storage/identity-provider-logos/'.$identityProvider->logo_id) }}" alt="">
+                                            @else
+                                                <flux:icon.landmark class="size-5 text-zinc-500" />
+                                            @endif
+                                        </span>
+                                        <span class="min-w-0 flex-1 truncate text-start">{{ $identityProvider->name }}</span>
+                                        <flux:icon.chevron-right class="size-4 shrink-0 text-zinc-400" />
                                     </flux:button>
                                 @endforeach
                             </div>
@@ -66,9 +74,9 @@
                 </div>
 
                 <div class="p-6 grid {{ $realm->isAdminRealm() ? '' : 'sm:grid-cols-2 gap-2' }}">
-                    <flux:button wire:navigate href="{{ route('password.request', $realm) }}">{{ __('auth.forgot_password') }}</flux:button>
+                    <flux:button icon="key-round" wire:navigate href="{{ route('password.request', $realm) }}">{{ __('auth.forgot_password') }}</flux:button>
                     @unless($realm->isAdminRealm())
-                        <flux:button wire:navigate href="{{ route('realm.register', $realm) }}">{{ __('auth.sign_up_prompt') }}</flux:button>
+                        <flux:button icon="user-plus" wire:navigate href="{{ route('realm.register', $realm) }}">{{ __('auth.sign_up_prompt') }}</flux:button>
                     @endunless
                 </div>
             </flux:card>

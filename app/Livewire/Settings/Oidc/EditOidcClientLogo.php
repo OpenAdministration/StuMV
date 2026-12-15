@@ -3,7 +3,7 @@
 namespace App\Livewire\Settings\Oidc;
 
 use App\Ldap\Community;
-use App\Livewire\Concerns\StoresOidcClientLogo;
+use App\Livewire\Concerns\StoresLogo;
 use App\Models\PassportClient;
 use Flux\Flux;
 use Illuminate\Contracts\View\Factory;
@@ -26,7 +26,7 @@ use Livewire\WithFileUploads;
  */
 class EditOidcClientLogo extends Component
 {
-    use StoresOidcClientLogo;
+    use StoresLogo;
     use WithFileUploads;
 
     #[Locked]
@@ -58,7 +58,7 @@ class EditOidcClientLogo extends Component
         // Explicit, rather than relying on #[Validate]'s own on-update
         // validation to run (and throw) before this hook fires - that
         // ordering isn't guaranteed, and an unvalidated file reaching
-        // storeOidcClientLogo() would surface as an uncaught exception
+        // storeLogo() would surface as an uncaught exception
         // instead of a validation error (same reasoning as
         // App\Livewire\Settings\EditRealmBranding::updatedLogo()).
         $this->validateOnly('logo');
@@ -68,8 +68,8 @@ class EditOidcClientLogo extends Component
         $logo = $this->logo;
 
         $client = $this->client();
-        $filename = $this->storeOidcClientLogo($logo);
-        $this->deleteOidcClientLogo($client->logo_id);
+        $filename = $this->storeLogo($logo, 'oidc-client-logos');
+        $this->deleteLogo($client->logo_id, 'oidc-client-logos');
         $client->forceFill(['logo_id' => $filename])->save();
         $client->recordAction('updated');
         $this->reset('logo');
@@ -82,7 +82,7 @@ class EditOidcClientLogo extends Component
         $this->authorizeAdmin();
 
         $client = $this->client();
-        $this->deleteOidcClientLogo($client->logo_id);
+        $this->deleteLogo($client->logo_id, 'oidc-client-logos');
         $client->forceFill(['logo_id' => null])->save();
         $client->recordAction('updated');
 

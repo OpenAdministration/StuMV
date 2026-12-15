@@ -4,6 +4,7 @@ use App\Livewire\Settings\IdentityProvider\ListIdentityProviders;
 use App\Models\RealmIdentityProvider;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -38,9 +39,12 @@ test('sortBy toggles direction and re-sorts providers descending', function (): 
     expect($names)->toBe(['Zebra IdP', 'Apple IdP']);
 });
 
-test('a provider can be deleted', function (): void {
+test('a provider can be deleted, along with its logo', function (): void {
+    Storage::fake('public');
+    Storage::disk('public')->put('identity-provider-logos/logo.webp', 'fake-bytes');
     $community = newCommunity();
     $provider = makeIdentityProvider($community->getShortCode());
+    $provider->forceFill(['logo_id' => 'logo.webp'])->save();
     actingAsAdmin($community);
 
     Livewire::test(ListIdentityProviders::class, ['realm' => $community])
@@ -48,6 +52,7 @@ test('a provider can be deleted', function (): void {
         ->call('deleteCommit');
 
     expect(RealmIdentityProvider::find($provider->id))->toBeNull();
+    Storage::disk('public')->assertMissing('identity-provider-logos/logo.webp');
 });
 
 test('an admin cannot delete another realm\'s identity provider', function (): void {

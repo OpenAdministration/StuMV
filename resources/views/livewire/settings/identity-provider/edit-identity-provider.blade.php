@@ -22,6 +22,10 @@
 
                     <flux:separator />
 
+                    <livewire:settings.identity-provider.edit-identity-provider-logo :provider-id="$providerId" :realm-uid="$uid" :key="'logo-'.$providerId" />
+
+                    <flux:separator />
+
                     <flux:field>
                         <flux:label>{{ __('identity_providers.issuer') }}</flux:label>
                         <flux:description>{{ __('identity_providers.issuer_description') }}</flux:description>

@@ -19,6 +19,17 @@ test('a regular realm\'s login page links to registration', function (): void {
         ->assertSee(__('auth.sign_up_prompt'));
 });
 
+test('the login page shows enabled identity providers with their logo', function (): void {
+    $community = newCommunity();
+    makeIdentityProvider($community->getShortCode(), 'With Logo')->forceFill(['logo_id' => 'logo.webp'])->save();
+    makeIdentityProvider($community->getShortCode(), 'Without Logo');
+    makeIdentityProvider($community->getShortCode(), 'Switched Off', enabled: false);
+
+    $this->get(route('realm.login', ['realm' => $community->getShortCode()]))
+        ->assertSee(['With Logo', 'Without Logo', 'storage/identity-provider-logos/logo.webp'])
+        ->assertDontSee('Switched Off');
+});
+
 test('the admin realm\'s login page has no registration link', function (): void {
     $this->get(route('realm.login', ['realm' => 'admin']))
         ->assertDontSee(__('auth.sign_up_prompt'));
