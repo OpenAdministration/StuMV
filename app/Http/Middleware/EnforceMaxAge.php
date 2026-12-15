@@ -34,14 +34,14 @@ class EnforceMaxAge
             Auth::guard()->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
-            // a login after this moment satisfies max_age, however the seconds fall
-            $request->session()->put(self::REAUTH_REQUESTED_AT, time());
+            // a login after this moment satisfies max_age for this very request, however the seconds fall
+            $request->session()->put(self::REAUTH_REQUESTED_AT, ['at' => time(), 'request' => self::fingerprint($request)]);
 
             throw new AuthenticationException;
         }
 
-        // one login satisfies the re-authentication it was asked for, not every later max_age
-        if (self::satisfiesRequestedReauth($request)) {
+        // the first authorize request after the login uses up the marker, whether it was the one it was for or not
+        if (Auth::check()) {
             $request->session()->forget(self::REAUTH_REQUESTED_AT);
         }
 
@@ -73,9 +73,17 @@ class EnforceMaxAge
 
     private static function satisfiesRequestedReauth(Request $request): bool
     {
-        $requestedAt = $request->session()->get(self::REAUTH_REQUESTED_AT);
+        $requested = $request->session()->get(self::REAUTH_REQUESTED_AT);
         $authTime = $request->session()->get('auth_time');
 
-        return Auth::check() && is_numeric($requestedAt) && is_numeric($authTime) && (int) $authTime >= (int) $requestedAt;
+        return Auth::check()
+            && is_array($requested) && is_int($requested['at'] ?? null) && is_string($requested['request'] ?? null)
+            && hash_equals($requested['request'], self::fingerprint($request))
+            && is_numeric($authTime) && (int) $authTime >= $requested['at'];
+    }
+
+    private static function fingerprint(Request $request): string
+    {
+        return hash('sha256', $request->fullUrl());
     }
 }

@@ -207,3 +207,36 @@ test('a forced re-login satisfies only the request it was forced for, not every 
     // left behind, it would let every later max_age through on this session
     $this->assertFalse(session()->has('oidc_reauth_requested_at'));
 });
+
+test('a forced re-login does not satisfy a different authorize request that comes first', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    $password = 'Aa1!'.bin2hex(random_bytes(6));
+    $user = makeLdapMemberWithKnownPassword($community, $password);
+    $login = fn () => $this->post(route('realm.login', ['realm' => $uid]), ['uid' => $user->username, 'password' => $password]);
+
+    $client = resolve(ClientRepository::class)->createAuthorizationCodeGrantClient('Other Request MaxAge Client', ['https://example.test/callback']);
+    $client->forceFill(['community_uid' => $uid, 'requires_consent' => false])->save();
+    $authorizeUrl = fn (string $state): string => route('realm.passport.authorizations.authorize', [
+        'realm' => $uid,
+        'client_id' => $client->id,
+        'redirect_uri' => 'https://example.test/callback',
+        'response_type' => 'code',
+        'scope' => 'openid',
+        'state' => $state,
+        'max_age' => 60,
+    ]);
+
+    $login()->assertRedirect();
+    session(['auth_time' => time() - 7200]);
+    $this->get($authorizeUrl('first'))->assertRedirect(route('realm.login', ['realm' => $uid]));
+
+    // the forced login, then hours without returning to the first request
+    $marker = session('oidc_reauth_requested_at');
+    session(['oidc_reauth_requested_at' => ['at' => $marker['at'] - 7300] + $marker]);
+    $login()->assertRedirect();
+    session(['auth_time' => time() - 7200]);
+
+    $this->get($authorizeUrl('second'))->assertRedirect(route('realm.login', ['realm' => $uid]));
+    $this->assertGuest();
+});

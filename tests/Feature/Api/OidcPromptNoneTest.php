@@ -105,7 +105,7 @@ test('a login forced by max_age is accepted on return even within the same secon
 
     // what the login form does: sign in, stamp auth_time, keep the session
     test()->actingAs($user);
-    session(['auth_time' => (int) session('oidc_reauth_requested_at')]);
+    session(['auth_time' => session('oidc_reauth_requested_at')['at']]);
 
     $query = callbackQuery(silentAuthorize($community, $client, ['prompt' => '', ...$params]));
     expect($query)->toHaveKey('code');
