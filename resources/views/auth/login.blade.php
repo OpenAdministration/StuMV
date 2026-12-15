@@ -16,8 +16,8 @@
                     <x-auth-logo :branding="$branding" />
                 </div>
 
-                <div @class(['grid', 'md:grid-cols-2' => $hasIdentityProviders])>
-                    <div @class(['p-6 flex flex-col space-y-4', 'max-md:pb-4' => $hasIdentityProviders])>
+                <div @class(['grid grid-cols-1', 'md:grid-cols-2' => $hasIdentityProviders])>
+                    <div @class(['p-6 flex flex-col space-y-4', 'max-md:pb-8' => $hasIdentityProviders])>
                         @if($loginNotice = $branding?->loginNoticeHtml())
                             <flux:callout icon="info" color="sky">
                                 <flux:callout.text class="space-y-2 [&_a]:underline [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-5 [&_ol]:pl-5">
