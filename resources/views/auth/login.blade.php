@@ -47,7 +47,7 @@
                             class="w-full! [&>*]:flex-1! [&>*]:w-auto!"
                         />
 
-                        <flux:button variant="primary" icon="log-in" type="submit">{{ __('auth.log_in') }}</flux:button>
+                        <flux:button variant="primary" icon="log-in" type="submit" class="mt-4">{{ __('auth.log_in') }}</flux:button>
                     </div>
 
                     @if($hasIdentityProviders)
@@ -58,9 +58,7 @@
                                 @foreach($identityProviders as $identityProvider)
                                     <flux:button align="start" class="h-13! ps-2.5! pe-3! gap-3!" href="{{ route('identity-provider.redirect', ['realm' => $realm, 'provider' => $identityProvider->id]) }}">
                                         @if($identityProvider->logo_id)
-                                            <span class="relative size-8 shrink-0 rounded-md overflow-hidden after:absolute after:inset-0 after:rounded-md after:inset-ring-[1px] after:inset-ring-black/7 dark:after:inset-ring-white/10">
-                                                <img class="size-full object-contain" src="{{ asset('storage/identity-provider-logos/'.$identityProvider->logo_id) }}" alt="">
-                                            </span>
+                                            <flux:avatar size="sm" class="shrink-0" src="{{ asset('storage/identity-provider-logos/'.$identityProvider->logo_id) }}" alt="" />
                                         @else
                                             <flux:avatar size="sm" class="shrink-0"><flux:icon.landmark class="size-5 opacity-75" /></flux:avatar>
                                         @endif
