@@ -58,11 +58,11 @@
                                 @foreach($identityProviders as $identityProvider)
                                     <flux:button align="start" class="h-13! ps-2.5! pe-3! gap-3!" href="{{ route('identity-provider.redirect', ['realm' => $realm, 'provider' => $identityProvider->id]) }}">
                                         @if($identityProvider->logo_id)
-                                            <img class="size-8 shrink-0 object-contain" src="{{ asset('storage/identity-provider-logos/'.$identityProvider->logo_id) }}" alt="">
-                                        @else
-                                            <span class="size-8 shrink-0 flex items-center justify-center">
-                                                <flux:icon.landmark class="size-5 text-zinc-500 dark:text-zinc-400" />
+                                            <span class="relative size-8 shrink-0 rounded-md overflow-hidden after:absolute after:inset-0 after:rounded-md after:inset-ring-[1px] after:inset-ring-black/7 dark:after:inset-ring-white/10">
+                                                <img class="size-full object-contain" src="{{ asset('storage/identity-provider-logos/'.$identityProvider->logo_id) }}" alt="">
                                             </span>
+                                        @else
+                                            <flux:avatar size="sm" icon="landmark" class="shrink-0" />
                                         @endif
                                         <span class="min-w-0 flex-1 truncate text-start">{{ $identityProvider->name }}</span>
                                         <flux:icon.chevron-right class="size-4 shrink-0 text-zinc-400" />
