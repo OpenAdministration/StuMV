@@ -191,3 +191,11 @@ test('with two-factor authentication the current password needs the code too', f
         ->call('changePassword')
         ->assertHasNoErrors();
 });
+
+test('profile urls with a username in other case do not exist', function (string $route): void {
+    $community = newCommunity();
+    $admin = actingAsAdmin($community);
+
+    $this->get(route($route, ['realm' => $community->getShortCode(), 'username' => strtoupper($admin->username)]))
+        ->assertNotFound();
+})->with(['profile', 'profile.memberships', 'profile.memberships.export', 'profile.picture', 'profile.account', 'profile.sessions']);

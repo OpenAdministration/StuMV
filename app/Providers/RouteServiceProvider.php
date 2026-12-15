@@ -21,6 +21,7 @@ class RouteServiceProvider extends ServiceProvider
         $this->configureRateLimiting();
 
         Route::model('realm', Community::class);
+        Route::pattern('username', '[0-9a-z_.\-]+');
 
         $this->routes(function (): void {
             Route::middleware('api')
