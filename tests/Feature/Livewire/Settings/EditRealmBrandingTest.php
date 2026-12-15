@@ -116,6 +116,19 @@ test('an SVG logo loses its scripts, and one that is no SVG is rejected', functi
     expect(RealmBranding::forRealm('demo')->logo_id)->toBe($logo);
 });
 
+test('an SVG named like a raster image is still sanitized', function (): void {
+    Storage::fake('public');
+    actingAsAdmin('demo');
+
+    Livewire::test(EditRealmBranding::class, ['realm' => Community::findByUid('demo')])
+        ->set('logo', UploadedFile::fake()->createWithContent('logo.png', '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><script>alert(1)</script><rect width="5" height="5"/></svg>')->mimeType('image/svg+xml'))
+        ->assertHasNoErrors();
+
+    $logo = RealmBranding::forRealm('demo')->logo_id;
+    expect($logo)->toEndWith('.svg')
+        ->and(Storage::disk('public')->get("realm-branding/$logo"))->toContain('<rect')->not->toContain('alert');
+});
+
 test('an SVG logo keeps only internal and inline image references', function (): void {
     Storage::fake('public');
     actingAsAdmin('demo');

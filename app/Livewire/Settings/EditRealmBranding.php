@@ -74,8 +74,7 @@ class EditRealmBranding extends Component
 
     private function saveLogo(TemporaryUploadedFile $logo): void
     {
-        // SVGs stay vector graphics, sanitized
-        if (strtolower($logo->getClientOriginalExtension()) === 'svg') {
+        if ($logo->guessExtension() === 'svg') {
             $filename = Str::uuid().'.svg';
             SafeSvg::store($logo, 'realm-branding/'.$filename, 'logo');
         } else {

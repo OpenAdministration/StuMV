@@ -148,6 +148,22 @@ test('an SVG logo is stored, and clearing the upload is rejected', function (): 
     expect($client->refresh()->logo_id)->toBe($logo);
 });
 
+test('an SVG named like a raster image is still sanitized', function (): void {
+    Storage::fake('public');
+    $community = newCommunity();
+    $client = resolve(ClientRepository::class)->createAuthorizationCodeGrantClient('My SSO App', ['https://app.example.com/callback']);
+    $client->forceFill(['community_uid' => $community->getShortCode()])->save();
+    actingAsAdmin($community);
+
+    Livewire::test(EditOidcClientLogo::class, ['clientId' => $client->id, 'realmUid' => $community->getShortCode()])
+        ->set('logo', UploadedFile::fake()->createWithContent('logo.png', '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><script>alert(1)</script><rect width="5" height="5"/></svg>')->mimeType('image/svg+xml'))
+        ->assertHasNoErrors();
+
+    $logo = $client->refresh()->logo_id;
+    expect($logo)->toEndWith('.svg')
+        ->and(Storage::disk('public')->get("oidc-client-logos/$logo"))->toContain('<rect')->not->toContain('alert');
+});
+
 test('an SVG logo loses its scripts, and one that is no SVG keeps the previous logo', function (): void {
     Storage::fake('public');
     $community = newCommunity();

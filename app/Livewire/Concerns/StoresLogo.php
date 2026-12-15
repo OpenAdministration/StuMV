@@ -13,7 +13,7 @@ trait StoresLogo
 {
     private function storeLogo(TemporaryUploadedFile $upload, string $folder): string
     {
-        if (strtolower((string) $upload->getClientOriginalExtension()) === 'svg') {
+        if ($upload->guessExtension() === 'svg') {
             $filename = Str::uuid().'.svg';
             SafeSvg::store($upload, $folder.'/'.$filename, 'logo');
 
