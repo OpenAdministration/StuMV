@@ -68,4 +68,7 @@ return [
     'link_mail_action' => 'Verknüpfung bestätigen',
     'link_mail_ignore_notice' => 'Wenn du dich nicht gerade über :provider angemeldet hast, ignoriere diese E-Mail. Dein Konto bleibt dann unverändert.',
     'link_wrong_browser' => 'Der Link ist ungültig oder abgelaufen. Öffne ihn im selben Browser, in dem du die Anmeldung begonnen hast.',
+    'link_credentials_title' => 'Verknüpfung bestätigen',
+    'link_credentials_text' => 'Dein Konto ist mit Zwei-Faktor-Authentifizierung geschützt. Gib dein Passwort und einen Einmalcode ein, um es mit :provider zu verknüpfen.',
+    'link_credentials_submit' => 'Verknüpfen und anmelden',
 ];

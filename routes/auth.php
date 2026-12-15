@@ -71,6 +71,11 @@ Route::get('{realm}/identity-provider/{provider}/callback', [OidcLoginController
 Route::get('{realm}/identity-provider/{provider}/link/{token}', [OidcLoginController::class, 'confirmLink'])
     ->middleware(['signed', 'throttle:6,1'])
     ->name('identity-provider.link');
+Route::get('{realm}/identity-provider/{provider}/confirm-link', [OidcLoginController::class, 'showLinkCredentials'])
+    ->middleware('guest')
+    ->name('identity-provider.link.credentials');
+Route::post('{realm}/identity-provider/{provider}/confirm-link', [OidcLoginController::class, 'confirmLinkCredentials'])
+    ->middleware(['guest', 'throttle:6,1']);
 
 // OpenID Connect Back-Channel Logout 1.0
 Route::post('{realm}/identity-provider/{provider}/backchannel-logout', [OidcLoginController::class, 'backChannelLogout'])

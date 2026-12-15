@@ -7,20 +7,24 @@ use App\Ldap\Community;
 use App\Ldap\User as LdapUser;
 use App\Models\IdentityProviderLink;
 use App\Models\IdentityProviderSession;
+use App\Models\RealmBranding;
 use App\Models\RealmIdentityProvider;
 use App\Models\User;
 use App\Notifications\ConfirmIdentityProviderLink;
 use App\Providers\RouteServiceProvider;
 use App\Support\Auth\OidcProviderFactory;
+use App\Support\Auth\Totp;
 use App\Support\Auth\TwoFactorEnforcement;
 use App\Support\Sync\IdentityProviderGroupRoleSync;
 use App\Support\Sync\IdentityProviderGroupSync;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -29,6 +33,8 @@ use SocialiteProviders\OpenIDConnect\Provider;
 class OidcLoginController extends Controller
 {
     private const string PENDING_LINK = 'identity_provider_link_pending';
+
+    private const string PENDING_CREDENTIALS = 'identity_provider_link_credentials_pending';
 
     private const int LINK_LIFETIME_MINUTES = 30;
 
@@ -192,9 +198,80 @@ class OidcLoginController extends Controller
         $user = User::where('id', $pending['user_id'])->where('realm', $realm->getShortCode())->firstOrFail();
         abort_if(Auth::check() && Auth::id() !== $user->id, 409, 'You are already signed in as a different account.');
 
+        // The mailbox alone must not stand in for a second factor
+        if (! Auth::check() && $user->ldapOrNull()?->hasTotp()) {
+            $request->session()->put(self::PENDING_CREDENTIALS, $pending + ['expires_at' => now()->addMinutes(self::LINK_LIFETIME_MINUTES)->getTimestamp()]);
+
+            return to_route('identity-provider.link.credentials', ['realm' => $realm, 'provider' => $provider->id]);
+        }
+
         $this->link($realm, $provider, $pending['sub'], $user);
 
         return $this->logIn($realm, $provider, $user, $pending['claims'], $request);
+    }
+
+    public function showLinkCredentials(Community $realm, RealmIdentityProvider $provider, Request $request): View
+    {
+        $this->pendingCredentials($realm, $provider, $request);
+
+        return view('auth.confirm-identity-provider-link', [
+            'realm' => $realm,
+            'provider' => $provider,
+            'branding' => RealmBranding::forRealm($realm->getShortCode()),
+        ]);
+    }
+
+    public function confirmLinkCredentials(Community $realm, RealmIdentityProvider $provider, Request $request): RedirectResponse
+    {
+        $pending = $this->pendingCredentials($realm, $provider, $request);
+
+        $request->validate([
+            'password' => ['required', 'string'],
+            'code' => ['required', 'string'],
+        ]);
+
+        $user = User::where('id', $pending['user_id'])->where('realm', $realm->getShortCode())->firstOrFail();
+        $throttleKey = 'identity-provider-link:'.$user->id;
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            return back()->withErrors(['code' => __('auth.throttle', ['seconds' => RateLimiter::availableIn($throttleKey)])]);
+        }
+
+        $code = (string) $request->input('code');
+        if (! Totp::isWellFormed($code) || ! $user->ldap()->checkPassword($request->input('password').$code)) {
+            RateLimiter::hit($throttleKey, 15 * 60);
+
+            return back()->withErrors(['code' => __('auth.two_factor_failed')]);
+        }
+
+        RateLimiter::clear($throttleKey);
+        $request->session()->forget(self::PENDING_CREDENTIALS);
+
+        $this->link($realm, $provider, $pending['sub'], $user);
+
+        return $this->logIn($realm, $provider, $user, $pending['claims'], $request);
+    }
+
+    /** @return array{sub: string, user_id: int, claims: array<mixed>} */
+    private function pendingCredentials(Community $realm, RealmIdentityProvider $provider, Request $request): array
+    {
+        $this->authorizeProvider($realm, $provider);
+
+        $pending = $request->session()->get(self::PENDING_CREDENTIALS);
+
+        abort_unless(
+            is_array($pending)
+                && $pending['realm'] === $realm->getShortCode()
+                && $pending['provider_id'] === $provider->id
+                && is_int($pending['expires_at'] ?? null) && $pending['expires_at'] >= time()
+                && is_string($pending['sub'] ?? null)
+                && is_int($pending['user_id'] ?? null)
+                && is_array($pending['claims'] ?? null),
+            403,
+            __('identity_providers.link_wrong_browser')
+        );
+
+        return ['sub' => $pending['sub'], 'user_id' => $pending['user_id'], 'claims' => $pending['claims']];
     }
 
     /** @param  array<string, mixed>  $claims */

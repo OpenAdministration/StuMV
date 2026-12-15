@@ -1,5 +1,6 @@
 <?php
 
+use App\Ldap\Community;
 use App\Ldap\User as LdapUser;
 use App\Models\ActivityLog;
 use App\Models\IdentityProviderLink;
@@ -8,6 +9,8 @@ use App\Models\RealmIdentityProvider;
 use App\Models\RoleMembership;
 use App\Models\User;
 use App\Notifications\ConfirmIdentityProviderLink;
+use App\Support\Auth\LdapPassword;
+use App\Support\Auth\Totp;
 use Firebase\JWT\JWT;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
@@ -166,6 +169,77 @@ test('a matching email alone does not log in, it mails a link that does in the s
     expect(IdentityProviderLink::sole()->only(['provider_id', 'external_sub', 'user_id']))
         ->toBe(['provider_id' => $provider->id, 'external_sub' => 'external-123', 'user_id' => $existingUser->id])
         ->and(ActivityLog::where('action', 'member.identity_provider_linked')->count())->toBe(1);
+});
+
+/** @return array{User, string} */
+function totpMemberAwaitingLink(object $test, RealmIdentityProvider $provider, string $realmUid): array
+{
+    Notification::fake();
+    $ldap = TestLdap::makeUser(community: $community = Community::findByUid($realmUid));
+    $ldap->setAttribute('userPassword', LdapPassword::hash('Aa1!link-test'));
+    $ldap->save();
+    $user = TestLdap::databaseUser($ldap, $community);
+    $secret = Totp::generateSecret();
+    $user->ldap()->enableTotp($secret);
+
+    $test->get(loginViaIdentityProvider($realmUid, $provider, ['sub' => 'external-123', 'email' => $user->email]));
+    $test->get(sentLinkConfirmationUrl($user->email))
+        ->assertRedirect(route('identity-provider.link.credentials', ['realm' => $realmUid, 'provider' => $provider->id]));
+
+    return [$user, $secret];
+}
+
+test('for an account with TOTP the mailed link alone does not link, it asks for password and code', function (): void {
+    $community = newCommunity();
+    $provider = makeIdentityProvider($community->getShortCode());
+    totpMemberAwaitingLink($this, $provider, $community->getShortCode());
+
+    $this->get(route('identity-provider.link.credentials', ['realm' => $community->getShortCode(), 'provider' => $provider->id]))
+        ->assertOk();
+
+    $this->assertGuest();
+    expect(IdentityProviderLink::count())->toBe(0);
+});
+
+test('password and code complete the link for an account with TOTP', function (): void {
+    $community = newCommunity();
+    $provider = makeIdentityProvider($community->getShortCode());
+    [$user, $secret] = totpMemberAwaitingLink($this, $provider, $community->getShortCode());
+
+    $this->post(route('identity-provider.link.credentials', ['realm' => $community->getShortCode(), 'provider' => $provider->id]), [
+        'password' => 'Aa1!link-test',
+        'code' => Totp::code($secret),
+    ])->assertRedirect(route('realms.dashboard', ['realm' => $community->getShortCode()]));
+
+    $this->assertAuthenticatedAs($user->fresh());
+    expect(IdentityProviderLink::sole()->user_id)->toBe($user->id);
+});
+
+test('a wrong code does not complete the link for an account with TOTP', function (): void {
+    $community = newCommunity();
+    $provider = makeIdentityProvider($community->getShortCode());
+    [, $secret] = totpMemberAwaitingLink($this, $provider, $community->getShortCode());
+    $wrongCode = str_pad((string) ((((int) Totp::code($secret)) + 500000) % 1000000), 6, '0', STR_PAD_LEFT);
+
+    $this->post(route('identity-provider.link.credentials', ['realm' => $community->getShortCode(), 'provider' => $provider->id]), [
+        'password' => 'Aa1!link-test',
+        'code' => $wrongCode,
+    ])->assertSessionHasErrors(['code' => __('auth.two_factor_failed')]);
+
+    $this->assertGuest();
+    expect(IdentityProviderLink::count())->toBe(0);
+});
+
+test('the password and code step cannot be reached without a confirmed link', function (): void {
+    $community = newCommunity();
+    $provider = makeIdentityProvider($community->getShortCode());
+
+    $this->post(route('identity-provider.link.credentials', ['realm' => $community->getShortCode(), 'provider' => $provider->id]), [
+        'password' => 'x',
+        'code' => '123456',
+    ])->assertForbidden();
+
+    expect(IdentityProviderLink::count())->toBe(0);
 });
 
 test('a linked sub logs in directly, whatever email the provider asserts now', function (): void {

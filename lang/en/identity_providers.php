@@ -68,4 +68,7 @@ return [
     'link_mail_action' => 'Confirm link',
     'link_mail_ignore_notice' => 'If you did not just sign in via :provider, ignore this email. Your account stays unchanged.',
     'link_wrong_browser' => 'This link is invalid or has expired. Open it in the same browser you started signing in with.',
+    'link_credentials_title' => 'Confirm link',
+    'link_credentials_text' => 'Your account is protected by two-factor authentication. Enter your password and a one-time code to link it to :provider.',
+    'link_credentials_submit' => 'Link and sign in',
 ];
