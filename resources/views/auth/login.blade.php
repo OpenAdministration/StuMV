@@ -57,13 +57,13 @@
                             <div class="flex flex-col gap-2">
                                 @foreach($identityProviders as $identityProvider)
                                     <flux:button align="start" class="h-13! ps-2.5! pe-3! gap-3!" href="{{ route('identity-provider.redirect', ['realm' => $realm, 'provider' => $identityProvider->id]) }}">
-                                        <span class="size-8 shrink-0 flex items-center justify-center rounded-md bg-white border border-zinc-200 dark:border-transparent">
-                                            @if($identityProvider->logo_id)
-                                                <img class="size-6 object-contain" src="{{ asset('storage/identity-provider-logos/'.$identityProvider->logo_id) }}" alt="">
-                                            @else
-                                                <flux:icon.landmark class="size-5 text-zinc-500" />
-                                            @endif
-                                        </span>
+                                        @if($identityProvider->logo_id)
+                                            <img class="size-8 shrink-0 object-contain" src="{{ asset('storage/identity-provider-logos/'.$identityProvider->logo_id) }}" alt="">
+                                        @else
+                                            <span class="size-8 shrink-0 flex items-center justify-center">
+                                                <flux:icon.landmark class="size-5 text-zinc-500 dark:text-zinc-400" />
+                                            </span>
+                                        @endif
                                         <span class="min-w-0 flex-1 truncate text-start">{{ $identityProvider->name }}</span>
                                         <flux:icon.chevron-right class="size-4 shrink-0 text-zinc-400" />
                                     </flux:button>

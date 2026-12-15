@@ -15,7 +15,7 @@ return [
     'name' => 'Name',
     'name_placeholder' => 'z. B. TU Ilmenau',
     'logo' => 'Logo',
-    'logo_description' => 'Optional. Wird auf der Anmeldeseite im Button des Providers angezeigt, auf weißem Grund. SVG, PNG, JPEG oder WebP.',
+    'logo_description' => 'Optional. Wird auf der Anmeldeseite im Button des Providers angezeigt. SVG, PNG, JPEG oder WebP.',
     'remove_logo' => 'Logo entfernen',
     'logo_removed' => 'Das Logo wurde entfernt.',
     'logo_saved' => 'Das Logo wurde gespeichert.',

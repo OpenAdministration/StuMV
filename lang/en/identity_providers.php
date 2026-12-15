@@ -15,7 +15,7 @@ return [
     'name' => 'Name',
     'name_placeholder' => 'e.g. TU Ilmenau',
     'logo' => 'Logo',
-    'logo_description' => 'Optional. Shown on a white background in the provider\'s button on the login page. SVG, PNG, JPEG, or WebP.',
+    'logo_description' => 'Optional. Shown in the provider\'s button on the login page. SVG, PNG, JPEG, or WebP.',
     'remove_logo' => 'Remove logo',
     'logo_removed' => 'The logo was removed.',
     'logo_saved' => 'The logo was saved.',
