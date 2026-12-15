@@ -62,7 +62,7 @@
                                                 <img class="size-full object-contain" src="{{ asset('storage/identity-provider-logos/'.$identityProvider->logo_id) }}" alt="">
                                             </span>
                                         @else
-                                            <flux:avatar size="sm" icon="landmark" class="shrink-0" />
+                                            <flux:avatar size="sm" class="shrink-0"><flux:icon.landmark class="size-5 opacity-75" /></flux:avatar>
                                         @endif
                                         <span class="min-w-0 flex-1 truncate text-start">{{ $identityProvider->name }}</span>
                                         <flux:icon.chevron-right class="size-4 shrink-0 text-zinc-400" />
