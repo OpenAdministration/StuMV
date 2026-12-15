@@ -39,7 +39,8 @@ class NewGroup extends Component
     /** @return false|RedirectResponse */
     public function save()
     {
-        $this->authorize('admin', Community::findOrFailByUid($this->realm_uid));
+        $community = Community::findOrFailByUid($this->realm_uid);
+        $this->authorize('admin', $community);
         $this->validate();
         try {
             $group = new Group([
@@ -48,6 +49,7 @@ class NewGroup extends Component
                 'uniqueMember' => '',
             ]);
             $group->setDn("cn=$this->cn,ou=Groups,ou=$this->realm_uid,ou=Communities,{$group->getBaseDn()}");
+            $community->ensureBranch('Groups');
             $group->save();
             resolve(ActivityLogger::class)->recordEntry('group.created', $this->realm_uid, $group);
 

@@ -29,7 +29,7 @@ Die Zuständigkeiten sind LDAP-Gruppen, ausgewertet über das von `dynlist` erze
 1. **Middleware in `routes/web.php`:** `communityMember`, `communityMod` (Moderator:in der Studierendenschaft oder eines übergeordneten Gremiums), `communityAdmin`, `SuperAdminMiddleware`, `denyAdminRealm` sowie Laravel-Gates (`can:moderator,realm`, `can:tools,realm`).
 2. **Policies in `app/Policies/`:** `CommunityPolicy`, `CommitteePolicy`, `RolePolicy`, `GroupPolicy`, `DomainPolicy`, `MembershipPolicy`, `UserPolicy`.
 
-Superadmins haben über `CommunityPolicy` in jeder Studierendenschaft die Rechte von Moderator:innen und Administrator:innen. Die Studierendenschaft `admin` selbst hat keine Gremien, Gruppen oder Domains; Seiten dafür sind mit `denyAdminRealm` gesperrt.
+Superadmins haben über `CommunityPolicy` in jeder Studierendenschaft die Rechte von Moderator:innen und Administrator:innen. Die Studierendenschaft `admin` selbst kann Gremien, Rollen und Rechtegruppen haben, aber keine eigenen Moderator:innen, Administrator:innen, Mailinglisten oder Domains; Seiten dafür sind mit `denyAdminRealm` gesperrt.
 
 ::: info Livewire-Aktionen
 Folgeaktionen einer Livewire-Komponente (z. B. „Speichern“) laufen über Livewires eigenen Endpunkt. Damit die Zuständigkeiten auch dort geprüft werden, sind die fünf Middlewares in `AppServiceProvider::boot()` per `Livewire::addPersistentMiddleware()` registriert. Livewire stellt dabei die ursprüngliche Route nur auf der Anfrage wieder her – Middlewares müssen Parameter deshalb über `$request->route('realm')` lesen, nicht über `Route::current()`. Abgesichert durch `tests/Feature/Http/LivewirePersistentMiddlewareTest.php`.

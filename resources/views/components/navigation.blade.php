@@ -28,15 +28,13 @@
                 {{ __('profile.breadcrumb') }}
             </flux:sidebar.item>
             @php($currentCommunity = \Illuminate\Support\Facades\Route::current()->parameter('realm'))
-            @unless($currentCommunity->isAdminRealm())
-                <flux:sidebar.item
-                    icon="list-tree"
-                    wire:navigate
-                    :href="route('committees.list', ['realm' => $realm])"
-                >
-                    {{ __('realms.nav_committees_and_roles') }}
-                </flux:sidebar.item>
-            @endunless
+            <flux:sidebar.item
+                icon="list-tree"
+                wire:navigate
+                :href="route('committees.list', ['realm' => $realm])"
+            >
+                {{ __('realms.nav_committees_and_roles') }}
+            </flux:sidebar.item>
             <flux:sidebar.item
                 icon="users"
                 wire:navigate
@@ -62,7 +60,7 @@
                     {{ __('realms.dashboard.admin_headline') }}
                 </flux:sidebar.item>
             @endif
-            @if(! $currentCommunity->isAdminRealm() && (auth()->user()->can('admin', $currentCommunity) || auth()->user()->can('superadmin', \App\Models\User::class)))
+            @if(auth()->user()->can('admin', $currentCommunity) || auth()->user()->can('superadmin', \App\Models\User::class))
                 <flux:sidebar.item
                     icon="key-round"
                     wire:navigate
@@ -70,13 +68,15 @@
                 >
                     {{ __('realms.dashboard.groups_headline') }}
                 </flux:sidebar.item>
-                <flux:sidebar.item
-                    icon="mail"
-                    wire:navigate
-                    :href="route('realms.group-mailman-lists', ['realm' => $realm])"
-                >
-                    {{ __('realms.dashboard.group_mailman_lists_headline') }}
-                </flux:sidebar.item>
+                @unless($currentCommunity->isAdminRealm())
+                    <flux:sidebar.item
+                        icon="mail"
+                        wire:navigate
+                        :href="route('realms.group-mailman-lists', ['realm' => $realm])"
+                    >
+                        {{ __('realms.dashboard.group_mailman_lists_headline') }}
+                    </flux:sidebar.item>
+                @endunless
             @endif
             @php($showSettings = auth()->user()->can('admin', $currentCommunity) || auth()->user()->can('superadmin', \App\Models\User::class))
             @php($showTools = ! $currentCommunity->isAdminRealm() && auth()->user()->can('tools', $currentCommunity))

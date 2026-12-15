@@ -42,12 +42,14 @@
                 :heading="__('api_clients.list_title')"
                 :description="__('api_clients.explanation')"
             />
-            <x-dashboard-tile
-                :href="route('realms.oidc-clients', $uid)"
-                icon="network"
-                :heading="__('oidc_clients.list_title')"
-                :description="__('oidc_clients.explanation')"
-            />
+        @endunless
+        <x-dashboard-tile
+            :href="route('realms.oidc-clients', $uid)"
+            icon="network"
+            :heading="__('oidc_clients.list_title')"
+            :description="__('oidc_clients.explanation')"
+        />
+        @unless($isAdminRealm)
             <x-dashboard-tile
                 :href="route('realms.terms', $uid)"
                 icon="file-check"

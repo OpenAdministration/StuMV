@@ -3,7 +3,7 @@
 | Begriff | Im Code | Bedeutung |
 | --- | --- | --- |
 | **Studierendenschaft** | `Community`, `realm`, `uid` / Kürzel | ein Mandant; im LDAP `ou=<kürzel>,ou=Communities` |
-| **Admin-Realm** | `Community::ADMIN_REALM_UID` = `admin` | Studierendenschaft, die nur die Konten der Superadmins enthält |
+| **Admin-Realm** | `Community::ADMIN_REALM_UID` = `admin` | Studierendenschaft, die die Konten der Superadmins und deren Gremien und Rechtegruppen enthält |
 | **Mitglied** | `App\Ldap\User`, `App\Models\User` | Konto in `ou=People` einer Studierendenschaft |
 | **Gremium** | `Committee`, `ou` | Gremium, Organisation oder Gliederung; verschachtelbare `organizationalUnit` unter `ou=Committees` |
 | **Rolle** | `Role`, `cn` | Funktion innerhalb eines Gremiums; `groupOfUniqueNames` |

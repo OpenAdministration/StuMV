@@ -279,6 +279,14 @@ description: Superadmins
 dn: ou=People,ou=admin,ou=Communities,dc=stumv,dc=de
 objectClass: organizationalUnit
 ou: People
+
+dn: ou=Groups,ou=admin,ou=Communities,dc=stumv,dc=de
+objectClass: organizationalUnit
+ou: Groups
+
+dn: ou=Committees,ou=admin,ou=Communities,dc=stumv,dc=de
+objectClass: organizationalUnit
+ou: Committees
 ```
 :::
 

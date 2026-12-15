@@ -1,5 +1,6 @@
 <?php
 
+use App\Ldap\Community;
 use App\Livewire\Settings\Oidc\NewOidcClient;
 use App\Models\PassportClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -302,8 +303,20 @@ test('a non-admin cannot register an OIDC client', function (): void {
     $this->get(route('realms.oidc-clients.new', ['realm' => $community->getShortCode()]))->assertForbidden();
 });
 
-test('the admin realm has no OIDC clients feature', function (): void {
+test('a superadmin can register and edit an OIDC client in the admin realm', function (): void {
     actingAsSuperAdmin();
 
-    $this->get(route('realms.oidc-clients.new', ['realm' => 'admin']))->assertNotFound();
+    $this->get(route('realms.oidc-clients.new', ['realm' => 'admin']))->assertOk();
+
+    Livewire::test(NewOidcClient::class, ['realm' => Community::findOrFailByUid('admin')])
+        ->set('name', 'Admin Tool')
+        ->set('redirectUris', 'https://app.example.com/callback')
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertSet('created', true);
+
+    $client = PassportClient::where('name', 'Admin Tool')->sole();
+    expect($client->community_uid)->toBe('admin');
+
+    $this->get(route('realms.oidc-clients.edit', ['realm' => 'admin', 'client' => $client]))->assertOk();
 });

@@ -132,6 +132,7 @@ class NewCommittee extends Component
             'description' => $this->description,
         ]);
         $c->setDn($dn);
+        Community::findOrFailByUid($this->realm_uid)->ensureBranch('Committees');
         $c->save();
         $log = resolve(ActivityLogger::class);
         $log->recordEntry('committee.created', $this->realm_uid, $c);

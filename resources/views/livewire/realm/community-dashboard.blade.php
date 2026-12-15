@@ -18,14 +18,12 @@
             :heading="__('profile.breadcrumb')"
             :description="__('realms.dashboard.profile_explanation', ['name' => $name])"
         />
-        @unless($community->isAdminRealm())
-            <x-dashboard-tile
-                :href="route('committees.list', $uid)"
-                icon="list-tree"
-                :heading="__('realms.nav_committees_and_roles')"
-                :description="__('realms.dashboard.committee_explanation', ['name' => $name])"
-            />
-        @endunless
+        <x-dashboard-tile
+            :href="route('committees.list', $uid)"
+            icon="list-tree"
+            :heading="__('realms.nav_committees_and_roles')"
+            :description="__('realms.dashboard.committee_explanation', ['name' => $name])"
+        />
         <x-dashboard-tile
             :href="route('realms.members', $uid)"
             icon="users"
@@ -48,7 +46,7 @@
                 :description="__('realms.dashboard.admin_explanation', ['name' => $name])"
             />
         @endif
-        @if(! $community->isAdminRealm() && auth()->user()->can('viewAny', [\App\Ldap\Group::class, $community]))
+        @if(auth()->user()->can('viewAny', [\App\Ldap\Group::class, $community]))
             <x-dashboard-tile
                 :href="route('realms.groups', $uid)"
                 icon="key-round"
