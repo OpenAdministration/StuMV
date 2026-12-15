@@ -7,6 +7,7 @@ use App\Models\User as DbUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use LdapRecord\Connection;
 use LdapRecord\Container;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Tests\Support\TestLdap;
 
@@ -100,11 +101,13 @@ test('a single match in the university LDAP prefills the form', function (): voi
 });
 
 test('creating the account writes it to LDAP, provisions a verified database user and resets the form', function (): void {
+    $uniUser = TestLdap::makeUser('erika.import');
     $community = newCommunity();
     actingAsAdmin($community);
 
     Livewire::test(ImportUsersFromUniLdap::class, ['realm' => $community])
-        ->set('email', 'erika@uni.example.test')
+        ->set('email', $uniUser->getFirstAttribute('mail'))
+        ->call('getUserData')
         ->set('username', 'erika')
         ->set('firstname', 'Erika')
         ->set('lastname', 'Musterfrau')
@@ -115,20 +118,61 @@ test('creating the account writes it to LDAP, provisions a verified database use
 
     $ldapUser = LdapUser::query()->in($community->peopleDn())->where('uid', '=', 'erika')->first();
     expect($ldapUser?->getFirstAttribute('cn'))->toBe('Erika Musterfrau')
+        ->and($ldapUser?->getFirstAttribute('mail'))->toBe('erika.import@example.test')
         ->and(DbUser::where('username', 'erika')->where('realm', $community->getShortCode())->first()?->email_verified_at)->not->toBeNull()
         ->and(ActivityLog::where('action', 'member.imported')->exists())->toBeTrue();
+});
+
+test('an account cannot be created without a match in the university LDAP', function (): void {
+    $community = newCommunity();
+    actingAsAdmin($community);
+
+    Livewire::test(ImportUsersFromUniLdap::class, ['realm' => $community])
+        ->set('email', 'made-up@example.test')
+        ->set('username', 'madeup')
+        ->set('firstname', 'Made')
+        ->set('lastname', 'Up')
+        ->call('createUser')
+        ->assertHasErrors(['email']);
+
+    expect(LdapUser::query()->in($community->peopleDn())->where('uid', '=', 'madeup')->exists())->toBeFalse();
+});
+
+test('an address changed after the lookup is not the one the account gets', function (): void {
+    $uniUser = TestLdap::makeUser('erika.import');
+    $community = newCommunity();
+    actingAsAdmin($community);
+
+    Livewire::test(ImportUsersFromUniLdap::class, ['realm' => $community])
+        ->set('email', $uniUser->getFirstAttribute('mail'))
+        ->call('getUserData')
+        ->set('email', 'someone-else@example.test')
+        ->set('username', 'erika')
+        ->call('createUser')
+        ->assertHasNoErrors();
+
+    expect(LdapUser::query()->in($community->peopleDn())->where('uid', '=', 'erika')->first()?->getFirstAttribute('mail'))
+        ->toBe('erika.import@example.test');
+});
+
+test('the looked-up address cannot be swapped by the client', function (): void {
+    $community = newCommunity();
+    actingAsAdmin($community);
+
+    expect(fn () => Livewire::test(ImportUsersFromUniLdap::class, ['realm' => $community])->set('foundEmail', 'someone-else@example.test'))
+        ->toThrow(CannotUpdateLockedPropertyException::class);
 });
 
 test('an LDAP error while creating the account is shown on the username', function (): void {
     $community = newCommunity();
     TestLdap::makeUser('erika', $community);
+    $uniUser = TestLdap::makeUser('erika.other');
     actingAsAdmin($community);
 
     Livewire::test(ImportUsersFromUniLdap::class, ['realm' => $community])
-        ->set('email', 'erika.other@uni.example.test')
+        ->set('email', $uniUser->getFirstAttribute('mail'))
+        ->call('getUserData')
         ->set('username', 'erika')
-        ->set('firstname', 'Erika')
-        ->set('lastname', 'Musterfrau')
         ->call('createUser')
         ->assertHasErrors(['username']);
 });

@@ -31,6 +31,9 @@ class ImportUsersFromUniLdap extends Component
 
     public string $email = '';
 
+    #[Locked]
+    public ?string $foundEmail = null;
+
     #[Validate('required|string|min:3|max:255|regex:/^[0-9a-z_\-\.]*$/')]
     public string $username = '';
 
@@ -67,15 +70,12 @@ class ImportUsersFromUniLdap extends Component
     public function getUserData(): void
     {
         $this->searchCompleted = false;
+        $this->foundEmail = null;
 
-        try {
-            $matches = UniLdapUser::where('mail', '=', $this->email)->get();
-        } catch (LdapRecordException) {
-            $matches = collect();
-        }
+        $entry = $this->uniEntryFor($this->email);
 
-        if ($matches->count() === 1) {
-            $entry = $matches->first();
+        if ($entry instanceof UniLdapUser) {
+            $this->foundEmail = $this->email;
             $this->firstname = $entry->getFirstAttribute('givenname');
             $this->lastname = $entry->getFirstAttribute('sn');
 
@@ -90,6 +90,13 @@ class ImportUsersFromUniLdap extends Component
 
     public function createUser(): void
     {
+        if ($this->foundEmail === null || ! $this->uniEntryFor($this->foundEmail) instanceof UniLdapUser) {
+            $this->addError('email', __('tools.user_not_found_in_uni_ldap'));
+
+            return;
+        }
+
+        $this->email = $this->foundEmail;
         $this->validate();
 
         $community = Community::findByOrFail('ou', $this->uid);
@@ -116,6 +123,7 @@ class ImportUsersFromUniLdap extends Component
             Flux::toast(variant: 'success', text: __('tools.userCreatedSuccessfully'));
 
             $this->searchCompleted = false;
+            $this->foundEmail = null;
             $this->email = '';
             $this->username = '';
             $this->firstname = '';
@@ -124,5 +132,16 @@ class ImportUsersFromUniLdap extends Component
             report($ldapRecordException);
             $this->addError('username', $ldapRecordException->getDetailedError()?->getErrorMessage() ?? __('user.error.registration_failed'));
         }
+    }
+
+    private function uniEntryFor(string $email): ?UniLdapUser
+    {
+        try {
+            $matches = UniLdapUser::where('mail', '=', $email)->get();
+        } catch (LdapRecordException) {
+            return null;
+        }
+
+        return $matches->count() === 1 ? $matches->first() : null;
     }
 }
