@@ -56,6 +56,8 @@ return [
     'user_is_active_description' => 'Disable to lock this account and prevent the user from logging in.',
     'keep_when_inactive' => 'Exclude from the deletion of inactive accounts',
     'keep_when_inactive_description' => 'For system and service accounts nobody logs in with: the account is never marked for deletion because of inactivity. An existing mark is removed.',
+    'keep_on_lists_when_locked' => 'Keep on mailing lists despite the lock',
+    'keep_on_lists_when_locked_description' => 'The locked account stays on the mailing lists of its groups, e.g. for a shared function address.',
     'breadcrumb' => 'Profile',
     'change_password_title' => 'Change Password',
     'password_confirm_label' => 'Password confirm',

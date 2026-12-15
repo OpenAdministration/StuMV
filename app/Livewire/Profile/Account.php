@@ -6,6 +6,7 @@ use App\Jobs\SyncPeopleToMailmanLists;
 use App\Ldap\Community;
 use App\Ldap\User;
 use App\Models\AccountDeletionMark;
+use App\Models\GroupMailmanList;
 use App\Models\User as DbUser;
 use App\Support\Accounts\AccountPurger;
 use App\Support\Accounts\DatabaseUserProvisioner;
@@ -31,6 +32,8 @@ class Account extends Component
 
     public bool $keepWhenInactive = false;
 
+    public bool $keepOnListsWhenLocked = false;
+
     public string $deleteConfirmation = '';
 
     public string $password = '';
@@ -48,7 +51,9 @@ class Account extends Component
         $this->currentUsername = $username;
         $user = $this->findUserWithLockStatus();
         $this->userIsActive = ! $this->isLocked($user);
-        $this->keepWhenInactive = (bool) DbUser::where('uid', $user->getConvertedGuid())->value('keep_when_inactive');
+        $account = DbUser::where('uid', $user->getConvertedGuid())->first(['keep_when_inactive', 'keep_on_lists_when_locked']);
+        $this->keepWhenInactive = (bool) $account?->keep_when_inactive;
+        $this->keepOnListsWhenLocked = (bool) $account?->keep_on_lists_when_locked;
     }
 
     public function render(): View
@@ -60,6 +65,7 @@ class Account extends Component
             'sn' => $user->getFirstAttribute('sn'),
             'canToggleActive' => DbUser::current()->can('admin', $this->community()),
             'inactiveCleanup' => config('accounts.inactive_after_days') !== null,
+            'hasMailingLists' => GroupMailmanList::where('realm', $this->realm_uid)->exists(),
             'canDelete' => $this->canDelete(),
             'confirmsCurrentPassword' => $this->isOwnAccount(),
             'confirmsCurrentCode' => $this->isOwnAccount() && $user->hasTotp(),
@@ -107,6 +113,20 @@ class Account extends Component
         }
 
         $user->recordAction($this->keepWhenInactive ? 'member.kept_when_inactive' : 'member.not_kept_when_inactive', $this->realm_uid);
+        Flux::toast(variant: 'success', text: __('common.saved'));
+    }
+
+    public function updatedKeepOnListsWhenLocked(): void
+    {
+        $this->authorize('admin', $this->community());
+
+        $user = $this->findUserWithLockStatus();
+        DatabaseUserProvisioner::ensure($this->community(), $user)
+            ->forceFill(['keep_on_lists_when_locked' => $this->keepOnListsWhenLocked])
+            ->save();
+
+        $user->recordAction($this->keepOnListsWhenLocked ? 'member.kept_on_lists_when_locked' : 'member.not_kept_on_lists_when_locked', $this->realm_uid);
+        $this->syncMailmanListsAfterResponse($user);
         Flux::toast(variant: 'success', text: __('common.saved'));
     }
 

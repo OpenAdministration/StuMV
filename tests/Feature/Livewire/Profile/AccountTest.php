@@ -246,3 +246,40 @@ test('a super admin can delete another account and stays logged in', function ()
     expect(LdapUser::query()->in($community->peopleDn())->where('uid', '=', $target->username)->first())->toBeNull();
     $this->assertAuthenticatedAs($admin);
 });
+
+test('an admin can keep a locked account on the mailing lists', function (): void {
+    Bus::fake();
+    $community = newCommunity();
+    $target = TestLdap::member($community);
+    $ldap = TestLdap::findByUsername($target->username);
+    $ldap->setAttribute('pwdAccountLockedTime', '00000101000000Z');
+    $ldap->save();
+    makeMailmanList(['realm' => $community->getShortCode(), 'mailman_list_id' => 'newsletter.lists.example.org'], [TestLdap::makeGroup($community, 'newsletter')->getDn()]);
+    actingAsAdmin($community);
+
+    Livewire::test(Account::class, ['realm' => $community, 'username' => $target->username])
+        ->assertSee(__('profile.keep_on_lists_when_locked'))
+        ->set('keepOnListsWhenLocked', true)
+        ->assertHasNoErrors();
+
+    expect($target->fresh()->keep_on_lists_when_locked)->toBeTrue()
+        ->and(ActivityLog::where('action', 'member.kept_on_lists_when_locked')->exists())->toBeTrue();
+    Bus::assertDispatchedSync(SyncPeopleToMailmanLists::class, fn (SyncPeopleToMailmanLists $job): bool => $job->usernames === [$target->username]);
+});
+
+test('the mailing list switch is only shown for locked accounts in realms with lists', function (bool $locked, bool $hasList): void {
+    $community = newCommunity();
+    $target = TestLdap::member($community);
+    if ($locked) {
+        $ldap = TestLdap::findByUsername($target->username);
+        $ldap->setAttribute('pwdAccountLockedTime', '00000101000000Z');
+        $ldap->save();
+    }
+    if ($hasList) {
+        makeMailmanList(['realm' => $community->getShortCode(), 'mailman_list_id' => 'newsletter.lists.example.org'], [TestLdap::makeGroup($community, 'newsletter')->getDn()]);
+    }
+    actingAsAdmin($community);
+
+    Livewire::test(Account::class, ['realm' => $community, 'username' => $target->username])
+        ->assertDontSee(__('profile.keep_on_lists_when_locked'));
+})->with(['active with list' => [false, true], 'locked without list' => [true, false]]);

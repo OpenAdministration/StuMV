@@ -167,6 +167,8 @@ return [
             'unlocked' => 'Account unlocked',
             'kept_when_inactive' => 'Excluded from the deletion of inactive accounts',
             'not_kept_when_inactive' => 'Exclusion from the deletion of inactive accounts removed',
+            'kept_on_lists_when_locked' => 'Kept on mailing lists despite the lock',
+            'not_kept_on_lists_when_locked' => 'Removed from mailing lists again while locked',
         ],
         'profile' => [
             'updated' => 'Profile changed',

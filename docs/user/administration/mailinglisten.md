@@ -41,6 +41,8 @@ Alle Listen werden jede Nacht automatisch abgeglichen. Mit **Synchronisieren** b
 Beim Synchronisieren werden Adressen, die nicht mehr zur Gruppe gehören, **von der Liste entfernt**. Wer zusätzlich zu den Gruppenmitgliedern auf der Liste stehen soll, braucht deshalb eine passende Rolle.
 :::
 
+Gesperrte Konten bleiben in ihren Gruppen, werden aber von den Listen entfernt. Soll ein gesperrtes Konto weiter Mails bekommen, schalte im Profil unter **Konto** **Trotz Sperre auf Mailinglisten belassen** ein.
+
 ## Liste deaktivieren oder Zuordnung löschen
 
 - **Deaktivieren** pausiert den Abgleich, die Zuordnung bleibt erhalten. Mit **Aktivieren** geht es weiter.

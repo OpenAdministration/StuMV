@@ -7,6 +7,7 @@ use App\Ldap\User as LdapUser;
 use App\Models\GroupMailmanList;
 use App\Models\GroupMembership;
 use App\Models\RoleMembership;
+use App\Models\User;
 use Illuminate\Support\Collection;
 
 /**
@@ -76,6 +77,7 @@ class MailmanDesiredMembers
                     ->whereIn('uid', $usernames)
                     ->get()
                     ->keyBy(fn (LdapUser $user): string => $user->getFirstAttribute('uid'));
+            $keptWhenLocked = User::where('realm', $realm)->where('keep_on_lists_when_locked', true)->whereNotNull('uid')->pluck('uid')->flip();
 
             foreach ($realmMappings as $mapping) {
                 $desiredByEmail = [];
@@ -89,8 +91,8 @@ class MailmanDesiredMembers
 
                             continue;
                         }
-                        // locked accounts stay in their groups, but not on lists
-                        if ($user->isLocked()) {
+                        // locked accounts stay in their groups, but not on lists unless an admin keeps them
+                        if ($user->isLocked() && ! $keptWhenLocked->has($user->getConvertedGuid())) {
                             continue;
                         }
                         $mail = $user->getFirstAttribute('mail');

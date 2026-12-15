@@ -19,6 +19,16 @@
             </flux:card>
         @endif
 
+        @if($canToggleActive && $hasMailingLists && ! $userIsActive)
+            <flux:card class="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
+                <div class="flex-1">
+                    <flux:heading size="lg">{{ __('profile.keep_on_lists_when_locked') }}</flux:heading>
+                    <flux:text class="mt-2">{{ __('profile.keep_on_lists_when_locked_description') }}</flux:text>
+                </div>
+                <flux:switch wire:model.live="keepOnListsWhenLocked" :aria-label="__('profile.keep_on_lists_when_locked')" />
+            </flux:card>
+        @endif
+
         @if($canToggleActive && $inactiveCleanup)
             <flux:card class="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
                 <div class="flex-1">

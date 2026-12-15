@@ -23,6 +23,7 @@ use LdapRecord\Models\ModelNotFoundException;
  * @property ?string $uid LDAP entryUUID; added by a loop migration Larastan cannot read.
  * @property ?Carbon $last_login_at
  * @property bool $keep_when_inactive never marked for deletion as an inactive account
+ * @property bool $keep_on_lists_when_locked stays on mailing lists while locked
  */
 #[Fillable([
     'full_name',
@@ -103,6 +104,7 @@ class User extends Authenticatable implements LdapAuthenticatable, MustVerifyEma
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
             'keep_when_inactive' => 'boolean',
+            'keep_on_lists_when_locked' => 'boolean',
         ];
     }
 }

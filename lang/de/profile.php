@@ -56,6 +56,8 @@ return [
     'user_is_active_description' => 'Deaktivieren, um dieses Konto zu sperren und die Anmeldung zu verhindern.',
     'keep_when_inactive' => 'Von der Löschung inaktiver Konten ausnehmen',
     'keep_when_inactive_description' => 'Für System- und Funktionskonten, mit denen sich niemand anmeldet: Das Konto wird nie wegen Inaktivität zur Löschung vorgemerkt. Eine bestehende Vormerkung wird aufgehoben.',
+    'keep_on_lists_when_locked' => 'Trotz Sperre auf Mailinglisten belassen',
+    'keep_on_lists_when_locked_description' => 'Das gesperrte Konto bleibt auf den Mailinglisten seiner Gruppen, etwa für eine Funktionsadresse.',
     'breadcrumb' => 'Profil',
     'change_password_title' => 'Passwort ändern',
     'password_confirm_label' => 'Passwort wiederholen',

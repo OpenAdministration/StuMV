@@ -87,7 +87,7 @@ test('a Mailman client that throws is logged once for the whole list', function 
     Log::shouldHaveReceived('error')->with('Mailman people sync failed', Mockery::on(fn (array $context): bool => $context['email'] === '*' && $context['exception'] === 'Mailman is down'));
 });
 
-test('a locked member is taken off every list, though still in its groups', function (): void {
+test('a locked member is taken off every list unless an admin keeps them, though still in its groups', function (bool $kept): void {
     $community = newCommunity();
     $uid = $community->getShortCode();
     $committee = TestLdap::makeCommittee($community, 'fsr');
@@ -101,6 +101,7 @@ test('a locked member is taken off every list, though still in its groups', func
     $mail = $ldap->getFirstAttribute('mail');
     $ldap->setAttribute('pwdAccountLockedTime', '00000101000000Z');
     $ldap->save();
+    $member->forceFill(['keep_on_lists_when_locked' => $kept])->save();
 
     $mailman = Mockery::mock(MailmanClient::class);
     $mailman->shouldReceive('listMembersMany')->andReturn(['newsletter.lists.example.org' => [new MailmanMember($mail, 'x')]]);
@@ -108,9 +109,9 @@ test('a locked member is taken off every list, though still in its groups', func
     $mailman->shouldReceive('removeRole')->andReturn([]);
     $mailman->shouldReceive('addRole')->andReturn([]);
     $mailman->shouldReceive('unsubscribe')->once()
-        ->withArgs(fn (string $list, array $removals): bool => $list === 'newsletter.lists.example.org' && array_map(fn (MailmanMember $m): string => $m->email, $removals) === [$mail])
+        ->withArgs(fn (string $list, array $removals): bool => $list === 'newsletter.lists.example.org' && array_map(fn (MailmanMember $m): string => $m->email, $removals) === ($kept ? [] : [$mail]))
         ->andReturn([]);
     app()->instance(MailmanClient::class, $mailman);
 
     dispatch_sync(SyncPeopleToMailmanLists::onAllLists($uid, $member->username));
-});
+})->with(['locked' => false, 'locked but kept' => true]);
