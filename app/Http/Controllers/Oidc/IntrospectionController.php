@@ -49,11 +49,8 @@ class IntrospectionController extends Controller
 
         $accessToken = $this->accessTokenVerifier->verify($token);
 
-        if ($accessToken === null || ! $this->belongsToRealm($accessToken, $realm)) {
-            // Same response either way: a token whose own client lives in a
-            // different realm must not be distinguishable from one that's
-            // simply invalid/expired/revoked - anything else would leak
-            // cross-realm information about which token strings are "real".
+        if ($accessToken === null || (string) $accessToken->oauth_client_id !== (string) $client->getKey()) {
+            // only the token's own client may introspect it (RFC 7662 §4), and it can't tell another's from an invalid one
             Log::info('OIDC introspection: token inactive', ['client_id' => $clientId, 'realm' => $realm->getShortCode()]);
 
             return response()->json(['active' => false]);
@@ -62,24 +59,6 @@ class IntrospectionController extends Controller
         Log::info('OIDC introspection: token active', ['client_id' => $clientId, 'token_client_id' => $accessToken->oauth_client_id, 'realm' => $realm->getShortCode()]);
 
         return response()->json($this->activeResponse($accessToken, $realm));
-    }
-
-    /**
-     * The calling client is already realm-checked above, but that only
-     * proves the *caller* may use this realm's introspection endpoint - it
-     * says nothing about which realm actually issued the token being
-     * introspected. Without this check, a realm B client could learn that a
-     * token belonging to a realm A client is active, its scopes, its user,
-     * etc., since access tokens are all signed with the same server-wide
-     * key regardless of realm.
-     *
-     * @param  AccessToken<mixed>  $accessToken
-     */
-    private function belongsToRealm(AccessToken $accessToken, Community $realm): bool
-    {
-        $tokenClient = PassportClient::find($accessToken->oauth_client_id);
-
-        return $tokenClient !== null && $tokenClient->community_uid === $realm->getShortCode();
     }
 
     /**

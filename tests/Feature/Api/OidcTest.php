@@ -1201,6 +1201,21 @@ test('introspecting a token whose own client belongs to a different realm return
     ])->assertOk()->assertJson(['active' => false]);
 });
 
+test('a client cannot introspect a token issued to another client of the same realm', function (): void {
+    $community = newCommunity();
+    $user = TestLdap::member($community);
+    [, $othersToken] = issueRealAccessToken($community, $user);
+
+    $prying = resolve(ClientRepository::class)->createAuthorizationCodeGrantClient('Prying Client', ['https://example.test/callback']);
+    $prying->forceFill(['community_uid' => $community->getShortCode()])->save();
+
+    $this->postJson(route('realm.openid.introspection', ['realm' => $community->getShortCode()]), [
+        'client_id' => $prying->id,
+        'client_secret' => $prying->plainSecret,
+        'token' => $othersToken,
+    ])->assertOk()->assertExactJson(['active' => false]);
+});
+
 test('introspection is rate-limited per client_id', function (): void {
     $community = newCommunity();
     $user = TestLdap::member($community);
@@ -1305,7 +1320,7 @@ test('revoking a token that belongs to a different client still returns 200, per
     $community = newCommunity();
     $uid = $community->getShortCode();
     $user = TestLdap::member($community);
-    [, $accessToken] = issueRealAccessToken($community, $user);
+    [$ownClient, $accessToken] = issueRealAccessToken($community, $user);
 
     $otherClient = resolve(ClientRepository::class)->createAuthorizationCodeGrantClient('Other Client', ['https://example.test/callback']);
     $otherClient->forceFill(['community_uid' => $uid])->save();
@@ -1320,13 +1335,10 @@ test('revoking a token that belongs to a different client still returns 200, per
         'token' => $accessToken,
     ])->assertOk();
 
-    // Introspection itself doesn't require the caller to *own* the token
-    // (any authenticated same-realm client may check any realm token, the
-    // usual resource-server pattern) - still active proves the revoke call
-    // above was a no-op, not that introspection is scoped per-client too.
+    // still active for its own client proves the revoke call above was a no-op
     $this->postJson(route('realm.openid.introspection', ['realm' => $uid]), [
-        'client_id' => $otherClient->id,
-        'client_secret' => $otherClient->plainSecret,
+        'client_id' => $ownClient->id,
+        'client_secret' => $ownClient->plainSecret,
         'token' => $accessToken,
     ])->assertOk()->assertJson(['active' => true]);
 });

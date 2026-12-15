@@ -92,6 +92,8 @@ Nur nötig, wenn die Anwendung keine Discovery-URL kennt. Alle Adressen beginnen
 | Token-Prüfung (Introspection) | `/oauth/introspect` |
 | Token-Widerruf | `/oauth/revoke` |
 
+Token-Prüfung und Token-Widerruf wirken nur auf Tokens, die an die anfragende Anwendung selbst ausgestellt wurden.
+
 ### Claims
 
 Welche Angaben zur Person die Anwendung erhält, hängt von den Berechtigungen ab. Die Claims stehen im ID-Token und in der Antwort der Benutzerinformationen. Ist eine Angabe nicht hinterlegt, fehlt der Claim.
