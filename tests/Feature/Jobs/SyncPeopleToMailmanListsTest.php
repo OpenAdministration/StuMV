@@ -86,3 +86,31 @@ test('a Mailman client that throws is logged once for the whole list', function 
 
     Log::shouldHaveReceived('error')->with('Mailman people sync failed', Mockery::on(fn (array $context): bool => $context['email'] === '*' && $context['exception'] === 'Mailman is down'));
 });
+
+test('a locked member is taken off every list, though still in its groups', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    $committee = TestLdap::makeCommittee($community, 'fsr');
+    $role = TestLdap::makeRole($committee, 'mitglied');
+    $member = TestLdap::member($community);
+    $group = TestLdap::makeGroup($community, 'newsletter');
+    GroupMembership::create(['group_dn' => $group->getDn(), 'role_dn' => $role->getDn()]);
+    RoleMembership::create(['realm' => $uid, 'role_cn' => 'mitglied', 'committee_dn' => $committee->getDn(), 'username' => $member->username, 'from' => today()->subMonth()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
+    $ldap = TestLdap::findByUsername($member->username);
+    $mail = $ldap->getFirstAttribute('mail');
+    $ldap->setAttribute('pwdAccountLockedTime', '00000101000000Z');
+    $ldap->save();
+
+    $mailman = Mockery::mock(MailmanClient::class);
+    $mailman->shouldReceive('listMembersMany')->andReturn(['newsletter.lists.example.org' => [new MailmanMember($mail, 'x')]]);
+    $mailman->shouldReceive('subscribe')->andReturn([]);
+    $mailman->shouldReceive('removeRole')->andReturn([]);
+    $mailman->shouldReceive('addRole')->andReturn([]);
+    $mailman->shouldReceive('unsubscribe')->once()
+        ->withArgs(fn (string $list, array $removals): bool => $list === 'newsletter.lists.example.org' && array_map(fn (MailmanMember $m): string => $m->email, $removals) === [$mail])
+        ->andReturn([]);
+    app()->instance(MailmanClient::class, $mailman);
+
+    dispatch_sync(SyncPeopleToMailmanLists::onAllLists($uid, $member->username));
+});

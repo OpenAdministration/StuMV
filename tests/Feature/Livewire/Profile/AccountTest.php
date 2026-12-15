@@ -1,10 +1,12 @@
 <?php
 
+use App\Jobs\SyncPeopleToMailmanLists;
 use App\Ldap\User as LdapUser;
 use App\Livewire\Profile\Account;
 use App\Models\ActivityLog;
 use App\Models\User as DbUser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Laravel\Passport\ClientRepository;
 use Laravel\Passport\Token;
@@ -31,6 +33,23 @@ test('a super admin sees the account-active switch and can disable a user', func
         ->first();
     expect($ldap->getFirstAttribute('pwdAccountLockedTime'))->toBe('00000101000000Z');
 });
+
+test('locking or unlocking a user syncs their mailing lists', function (bool $active): void {
+    Bus::fake();
+    $community = newCommunity();
+    $target = TestLdap::member($community);
+    if ($active) {
+        $ldap = TestLdap::findByUsername($target->username);
+        $ldap->setAttribute('pwdAccountLockedTime', '00000101000000Z');
+        $ldap->save();
+    }
+    actingAsAdmin($community);
+
+    Livewire::test(Account::class, ['realm' => $community, 'username' => $target->username])
+        ->set('userIsActive', $active);
+
+    Bus::assertDispatchedSync(SyncPeopleToMailmanLists::class, fn (SyncPeopleToMailmanLists $job): bool => $job->usernames === [$target->username]);
+})->with(['lock' => false, 'unlock' => true]);
 
 test('a realm admin sees the account-active switch and can disable a user', function (): void {
     $community = newCommunity();

@@ -31,6 +31,19 @@ class SyncPeopleToMailmanLists
         public readonly array $groupDns,
     ) {}
 
+    /** For a change that affects every list of the realm, such as a lock. */
+    public static function onAllLists(string $realm, string $username): self
+    {
+        $groupDns = GroupMailmanListGroup::query()
+            ->whereHas('mailmanList', fn ($query) => $query->where('realm', $realm))
+            ->pluck('group_dn')
+            ->unique()
+            ->values()
+            ->all();
+
+        return new self($realm, [$username], $groupDns);
+    }
+
     public function handle(MailmanClient $mailman, MailmanRolePlan $rolePlan): void
     {
         $groupDns = array_map(strtolower(...), $this->groupDns);

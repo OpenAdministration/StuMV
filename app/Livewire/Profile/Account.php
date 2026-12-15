@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Profile;
 
+use App\Jobs\SyncPeopleToMailmanLists;
 use App\Ldap\Community;
 use App\Ldap\User;
 use App\Models\AccountDeletionMark;
@@ -89,6 +90,7 @@ class Account extends Component
         }
 
         $user->recordAction($this->userIsActive ? 'member.unlocked' : 'member.locked', $this->realm_uid);
+        $this->syncMailmanListsAfterResponse($user);
         Flux::toast(variant: 'success', text: __('common.saved'));
     }
 
@@ -200,6 +202,12 @@ class Account extends Component
     }
 
     /** pwdAccountLockedTime is operational, so it has to be selected explicitly. */
+    private function syncMailmanListsAfterResponse(User $user): void
+    {
+        $sync = SyncPeopleToMailmanLists::onAllLists($this->realm_uid, (string) $user->getFirstAttribute('uid'));
+        app()->terminating(fn () => rescue(fn () => dispatch_sync($sync), report: true));
+    }
+
     private function findUserWithLockStatus(): User
     {
         return User::query()

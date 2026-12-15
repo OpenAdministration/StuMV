@@ -72,6 +72,7 @@ class MailmanDesiredMembers
             $usersByUsername = $usernames === []
                 ? collect()
                 : LdapUser::query()->in(Community::peopleDnFor($realm))
+                    ->select(['*', 'pwdAccountLockedTime'])
                     ->whereIn('uid', $usernames)
                     ->get()
                     ->keyBy(fn (LdapUser $user): string => $user->getFirstAttribute('uid'));
@@ -86,6 +87,10 @@ class MailmanDesiredMembers
                         if ($user === null) {
                             $warn && $warn($mapping, "Unknown LDAP user: {$membership->username}");
 
+                            continue;
+                        }
+                        // locked accounts stay in their groups, but not on lists
+                        if ($user->isLocked()) {
                             continue;
                         }
                         $mail = $user->getFirstAttribute('mail');

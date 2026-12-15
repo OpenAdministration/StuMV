@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Tools;
 
+use App\Jobs\SyncPeopleToMailmanLists;
 use App\Ldap\Community;
 use App\Ldap\Domain;
 use App\Ldap\Uni\User as UniLdapUser;
@@ -155,6 +156,8 @@ class UsersNotInUniLdap extends Component
             $user->setAttribute('pwdAccountLockedTime', '00000101000000Z');
             $user->save();
             $user->recordAction('member.locked', $this->uid);
+            $sync = SyncPeopleToMailmanLists::onAllLists($this->uid, $this->userToLock);
+            app()->terminating(fn () => rescue(fn () => dispatch_sync($sync), report: true));
 
             // sessions and tokens issued before the lock would otherwise keep working
             $account = DbUser::where('uid', $user->getConvertedGuid())->first();
