@@ -40,6 +40,11 @@ class EnforceMaxAge
             throw new AuthenticationException;
         }
 
+        // one login satisfies the re-authentication it was asked for, not every later max_age
+        if (self::satisfiesRequestedReauth($request)) {
+            $request->session()->forget(self::REAUTH_REQUESTED_AT);
+        }
+
         return $next($request);
     }
 
@@ -59,11 +64,18 @@ class EnforceMaxAge
             return true;
         }
 
-        $requestedAt = $request->session()->get(self::REAUTH_REQUESTED_AT);
-        if (is_numeric($requestedAt) && (int) $authTime >= (int) $requestedAt) {
+        if (self::satisfiesRequestedReauth($request)) {
             return false;
         }
 
         return time() - (int) $authTime > (int) $maxAge;
+    }
+
+    private static function satisfiesRequestedReauth(Request $request): bool
+    {
+        $requestedAt = $request->session()->get(self::REAUTH_REQUESTED_AT);
+        $authTime = $request->session()->get('auth_time');
+
+        return Auth::check() && is_numeric($requestedAt) && is_numeric($authTime) && (int) $authTime >= (int) $requestedAt;
     }
 }

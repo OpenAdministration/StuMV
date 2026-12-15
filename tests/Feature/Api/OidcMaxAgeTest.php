@@ -179,3 +179,31 @@ test('an authorize request with an expired max_age forces re-authentication, the
     expect($actual['path'])->toBe($expected['path'])
         ->and($actualQuery)->toBe($expectedQuery);
 });
+
+test('a forced re-login satisfies only the request it was forced for, not every later max_age', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    $password = 'Aa1!'.bin2hex(random_bytes(6));
+    $user = makeLdapMemberWithKnownPassword($community, $password);
+    $login = fn () => $this->post(route('realm.login', ['realm' => $uid]), ['uid' => $user->username, 'password' => $password]);
+
+    $client = resolve(ClientRepository::class)->createAuthorizationCodeGrantClient('Repeat MaxAge Client', ['https://example.test/callback']);
+    $client->forceFill(['community_uid' => $uid, 'requires_consent' => false])->save();
+    $authorizeUrl = route('realm.passport.authorizations.authorize', [
+        'realm' => $uid,
+        'client_id' => $client->id,
+        'redirect_uri' => 'https://example.test/callback',
+        'response_type' => 'code',
+        'scope' => 'openid',
+        'max_age' => 60,
+    ]);
+
+    $login()->assertRedirect();
+    session(['auth_time' => time() - 7200]);
+    $this->get($authorizeUrl)->assertRedirect(route('realm.login', ['realm' => $uid]));
+    $login()->assertRedirect();
+    expect($this->get($authorizeUrl)->headers->get('Location'))->toStartWith('https://example.test/callback?code=');
+
+    // left behind, it would let every later max_age through on this session
+    $this->assertFalse(session()->has('oidc_reauth_requested_at'));
+});
