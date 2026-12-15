@@ -67,7 +67,7 @@ class Totp
 
     public static function isWellFormed(string $code): bool
     {
-        return preg_match('/^\d{'.self::DIGITS.'}$/', $code) === 1;
+        return preg_match('/^\d{'.self::DIGITS.'}\z/', $code) === 1;
     }
 
     private static function codeForStep(string $secret, int $step): string

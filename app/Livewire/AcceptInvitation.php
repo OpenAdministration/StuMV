@@ -40,7 +40,7 @@ class AcceptInvitation extends Component
     #[Validate('required|string|max:255')]
     public string $last_name = '';
 
-    #[Validate('required|string|min:3|max:255|regex:/^[0-9a-z_\-\.]*$/')]
+    #[Validate('required|string|min:3|max:255|regex:/^[0-9a-z_\-\.]*\z/')]
     public string $username = '';
 
     #[Validate]

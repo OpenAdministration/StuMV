@@ -38,7 +38,7 @@ class NewRole extends Component
     {
         return [
             'cn' => [
-                'regex:/^[a-z0-9-]*$/',
+                'regex:/^[a-z0-9-]*\z/',
                 new UniqueRole($this->uid, $this->ou),
             ],
         ];

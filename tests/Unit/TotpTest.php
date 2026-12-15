@@ -25,6 +25,11 @@ test('malformed codes are rejected', function (string $code): void {
     expect(Totp::verify('12345678901234567890', $code, 59))->toBeFalse();
 })->with(['', '28708', '2870822', 'abcdef', ' 287082']);
 
+test('a code with a trailing line break is not well-formed', function (): void {
+    expect(Totp::isWellFormed('287082'))->toBeTrue()
+        ->and(Totp::isWellFormed("287082\n"))->toBeFalse();
+});
+
 test('the provisioning uri carries the base32 secret and the parameters', function (): void {
     $uri = Totp::provisioningUri('12345678901234567890', 'StuMV Demo', 'jdoe');
 

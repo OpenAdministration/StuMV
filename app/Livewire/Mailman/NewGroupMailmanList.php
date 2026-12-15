@@ -102,13 +102,13 @@ class NewGroupMailmanList extends Component
 
         $list = $this->creatingList()
             ? [
-                'list_name' => ['required', 'string', 'max:64', 'regex:/^[a-z0-9][a-z0-9._+-]*$/'],
+                'list_name' => ['required', 'string', 'max:64', 'regex:/^[a-z0-9][a-z0-9._+-]*\z/'],
                 'mail_host' => ['required', 'string', Rule::in($this->domains ?? [])],
             ]
             : [
                 // Across realms too: two mappings would keep undoing each other's sync.
                 'mailman_list_id' => [
-                    'bail', 'required', 'string', 'max:255', 'regex:/^[a-z0-9][a-z0-9._+-]*\.[a-z0-9.-]+$/',
+                    'bail', 'required', 'string', 'max:255', 'regex:/^[a-z0-9][a-z0-9._+-]*\.[a-z0-9.-]+\z/',
                     Rule::unique('group_mailman_lists', 'mailman_list_id')->ignore($this->mappingId),
                     $this->listDomainAllowed(...),
                     $this->listExistsInMailman(...),

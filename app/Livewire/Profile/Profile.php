@@ -59,7 +59,7 @@ class Profile extends Component
     public $city;
 
     /** @var ?string */
-    #[Rule(['nullable', 'regex:/^\+[1-9]\d{6,14}$/'])]
+    #[Rule(['nullable', 'regex:/^\+[1-9]\d{6,14}\z/'])]
     public $phone;
 
     /** @var string */

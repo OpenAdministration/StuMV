@@ -39,7 +39,7 @@ class CompleteIdentityProviderRegistration extends Component
     #[Locked]
     public string $email = '';
 
-    #[Validate('required|string|min:3|max:255|regex:/^[0-9a-z_\-\.]*$/')]
+    #[Validate('required|string|min:3|max:255|regex:/^[0-9a-z_\-\.]*\z/')]
     public string $username = '';
 
     #[Validate('required|string|max:255')]

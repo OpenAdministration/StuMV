@@ -40,7 +40,7 @@ class LoginRequest extends FormRequest
         return [
             'uid' => ['required', 'string'],
             'password' => ['required', 'string'],
-            'code' => ['nullable', 'string', 'regex:/^\d{'.Totp::DIGITS.'}$/'],
+            'code' => ['nullable', 'string', 'regex:/^\d{'.Totp::DIGITS.'}\z/'],
         ];
     }
 

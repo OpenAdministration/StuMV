@@ -65,7 +65,7 @@ class NewCommittee extends Component
         return [
             'ou' => [
                 'required',
-                'regex:/^[a-z0-9-]*$/',
+                'regex:/^[a-z0-9-]*\z/',
                 new UniqueCommittee($this->realm_uid),
             ],
         ];

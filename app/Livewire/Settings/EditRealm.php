@@ -57,10 +57,10 @@ class EditRealm extends Component
     #[Rule('nullable|string|max:255')]
     public string $bank_name = '';
 
-    #[Rule(['nullable', 'regex:/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/'], as: 'IBAN')]
+    #[Rule(['nullable', 'regex:/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}\z/'], as: 'IBAN')]
     public string $iban = '';
 
-    #[Rule(['nullable', 'regex:/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/'], as: 'BIC')]
+    #[Rule(['nullable', 'regex:/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?\z/'], as: 'BIC')]
     public string $bic = '';
 
     #[Rule(['required', new Enum(TwoFactorMode::class)])]

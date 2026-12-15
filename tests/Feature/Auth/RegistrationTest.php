@@ -141,6 +141,13 @@ test('the username may only contain lowercase url-safe characters', function ():
         ->assertHasErrors('username');
 });
 
+test('a username with a trailing line break is rejected', function (): void {
+    Livewire::test('register-user', ['realm' => Community::findByUid('testcom')])
+        ->set('username', "jondoe\n")
+        ->call('save')
+        ->assertHasErrors('username');
+});
+
 test('registration enforces the password policy', function (): void {
     $community = Community::findByUid('testcom');
     $short = 'Ab1$';             // too short
