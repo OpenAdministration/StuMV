@@ -77,4 +77,5 @@ return [
     'claim_phone_number' => 'Telefon',
     'claim_address' => 'Adresse',
     'claim_groups' => 'Gruppen',
+    'session_outdated' => 'Deine Sitzung ist nicht mehr gültig. Bitte melde dich erneut an.',
 ];

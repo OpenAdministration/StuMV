@@ -41,7 +41,9 @@ class CommunityPolicy
 
     public function member(User $user, Community $community): bool
     {
-        return str_ends_with((string) $user->ldap()->getDn(), ','.$community->peopleDn());
+        $ldapUser = $user->ldapOrNull();
+
+        return $ldapUser !== null && str_ends_with((string) $ldapUser->getDn(), ','.$community->peopleDn());
     }
 
     public function add_member(User $user, Community $community): bool
@@ -70,8 +72,13 @@ class CommunityPolicy
             return $user->can('superadmin', User::class);
         }
 
-        return $user->can('superadmin', User::class)
-            || $community->moderatorsGroup()->members()->exists($user->ldap());
+        if ($user->can('superadmin', User::class)) {
+            return true;
+        }
+
+        $ldapUser = $user->ldapOrNull();
+
+        return $ldapUser !== null && $community->moderatorsGroup()->members()->exists($ldapUser);
     }
 
     public function tools(User $user, Community $community): bool
@@ -102,8 +109,13 @@ class CommunityPolicy
             return $user->can('superadmin', User::class);
         }
 
-        return $user->can('superadmin', User::class)
-            || $community->adminsGroup()->members()->exists($user->ldap());
+        if ($user->can('superadmin', User::class)) {
+            return true;
+        }
+
+        $ldapUser = $user->ldapOrNull();
+
+        return $ldapUser !== null && $community->adminsGroup()->members()->exists($ldapUser);
     }
 
     public function add_admin(User $user, Community $community): bool

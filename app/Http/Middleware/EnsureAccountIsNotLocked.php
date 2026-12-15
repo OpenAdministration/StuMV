@@ -16,12 +16,24 @@ class EnsureAccountIsNotLocked
      * Discards the session of a user whose account was locked or whose LDAP
      * entry is gone after they logged in, e.g. via a "remember me" cookie.
      * Login itself is blocked separately by App\Ldap\Rules\DenyLockedUsers.
+     * Also discards sessions from before the realm split (no realm on the user row).
      *
      * @param  Closure(Request):Response  $next
      */
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
+
+        // pre-realm-split session: every login now stamps the realm
+        if ($user !== null && $user->realm === null) {
+            Auth::guard('web')->logout();
+
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return to_route('login')->with('status', __('auth.session_outdated'));
+        }
+
         $ldapUser = $user?->ldapOrNull();
 
         $gone = $user !== null && $ldapUser === null;

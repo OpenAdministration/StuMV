@@ -9,7 +9,7 @@ class UserPolicy
 {
     public function superadmin(User $user): bool
     {
-        return $user->ldap()->isSuperAdmin();
+        return $user->ldapOrNull()?->isSuperAdmin() ?? false;
     }
 
     /**
@@ -24,7 +24,7 @@ class UserPolicy
     public function manageProfile(User $user, Community $realm, string $username): bool
     {
         return ($user->username === $username && $user->realm === $realm->getShortCode())
-            || $user->ldap()->isSuperAdmin()
+            || $user->can('superadmin', User::class)
             || $user->can('admin', $realm);
     }
 }
