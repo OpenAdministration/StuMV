@@ -12,6 +12,7 @@ use App\Support\Accounts\LdapAccountRegistrar;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use LdapRecord\LdapRecordException;
 use Livewire\Attributes\Locked;
@@ -111,8 +112,8 @@ class RegisterUser extends Component
     public function validateDomain(): void
     {
         $this->validateOnly('email');
-        $split = explode('@', $this->email);
-        $this->domain = $split[1] ?? 'false';
+        // last @: a quoted local part like "x@uni.de@"@evil.com may contain more
+        $this->domain = str_contains($this->email, '@') ? Str::afterLast($this->email, '@') : 'false';
         $this->validateOnly('domain');
     }
 

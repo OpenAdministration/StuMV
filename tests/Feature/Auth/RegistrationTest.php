@@ -125,6 +125,13 @@ test('registration is refused for a domain registered to a different realm', fun
         ->assertHasErrors('domain');
 });
 
+test('a quoted local part cannot smuggle in a registerable domain', function (): void {
+    Livewire::test('register-user', ['realm' => Community::findByUid('testcom')])
+        ->set('email', '"x@example.test@"@not-a-registerable-domain.invalid')
+        ->call('save')
+        ->assertHasErrors('domain');
+});
+
 test('the username may only contain lowercase url-safe characters', function (): void {
     $community = Community::findByUid('testcom');
 
