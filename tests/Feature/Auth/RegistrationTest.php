@@ -1,89 +1,254 @@
 <?php
 
-namespace Tests\Feature\Auth;
-
-use App\Models\Domain;
-use App\Models\Realm;
-use App\Models\User;
-use App\Providers\RouteServiceProvider;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Foundation\Testing\WithFaker;
+use App\Ldap\Community;
+use App\Ldap\User as LdapUser;
+use App\Models\ActivityLog;
+use App\Models\User as DbUser;
+use App\Support\Accounts\RegistrationLock;
+use Illuminate\Auth\Events\Registered;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
-use Tests\TestCase;
+use Tests\Support\TestLdap;
 
-class RegistrationTest extends TestCase
+/**
+ * Registration is LDAP-backed and realm-bound: the RegisterUser Livewire
+ * component (mounted at {realm}/register) validates the email domain against
+ * that specific realm's registerable domains and, on success, creates the
+ * account directly under its People branch and logs the user in. There is no
+ * dedicated register-realm picker anymore - /register just redirects to the
+ * shared /login picker, whose realm-specific login page links onward to
+ * {realm}/register. The seeded example.test domain belongs to the "testcom"
+ * community (docker/openldap/bootstrap).
+ */
+beforeEach(function (): void {
+    // Unique per run so repeated local runs don't collide; removed in afterEach.
+    $this->username = 'phpreg'.bin2hex(random_bytes(4));
+    $this->password = 'Aa1!'.bin2hex(random_bytes(8));
+    purgeRegisteredUser($this->username);
+});
+
+afterEach(function (): void {
+    purgeRegisteredUser($this->username);
+});
+
+/** Delete the LDAP user a registration created. */
+function purgeRegisteredUser(string $username): void
 {
-    use RefreshDatabase;
-    use WithFaker;
-
-    public function test_registration_screen_can_be_rendered_and_livewire_is_there(): void
-    {
-        $response = $this->get('/register');
-
-        $response->assertStatus(200);
-        $response->assertSeeLivewire('register-user');
-    }
-
-    public function test_new_users_can_register(): void
-    {
-        $realm = Realm::factory(1)->has(Domain::factory())->create()->first();
-        $dom = $realm->domains()->first();
-
-        $response = Livewire::test('register-user')
-            ->set('user.email', 'john.doe@' . $dom->name)
-            ->set('user.username', 'j.doe')
-            ->set('password', '123$abcD')
-            ->set('password_confirmation', '123$abcD')
-            ->call('store')
-            ->assertHasNoErrors();
-
-        $this->assertAuthenticated();
-        $this->assertEquals('John Doe', auth()->user()->full_name);
-        $response->assertRedirect(RouteServiceProvider::home());
-    }
-
-    public function test_domain_is_not_for_registration():void {
-        $realm = Realm::factory(1)->has(Domain::factory()->noRegistration())->create()->first();
-        $dom = $realm->domains()->first();
-
-        Livewire::test('register-user')
-            ->set('user.email', 'john.doe@' . $dom->name)->send()
-            ->assertHasErrors(['domain']);
-    }
-
-    public function test_domain_does_not_exist_registration_not_possible() : void {
-        Livewire::test('register-user')
-            ->set('user.email', $this->faker->companyEmail())->send()
-            ->assertHasErrors(['domain']);
-    }
-
-    public function test_unfinished_email_for_registration() : void
-    {
-        Livewire::test('register-user')
-            ->set('user.email', 'jon.')->send()
-            ->assertHasErrors(['user.email']);
-    }
-
-    public function test_passwords_for_registration() : void
-    {
-        $short = $this->faker->password(1,7); // to short
-        $small = 'abcdefgh'; // no uppercase
-        $cased = 'Abcdefgh'; // no number
-        $number = 'Abcdefg1'; // no symbol
-        $symbol = 'Abcdef1$'; // ok
-
-        Livewire::test('register-user')
-            ->set('password', $short)->send()
-            ->assertHasErrors(['password'])
-            ->set('password', $small)->send()
-            ->assertHasErrors(['password'])
-            ->set('password', $cased)->send()
-            ->assertHasErrors(['password'])
-            ->set('password', $number)->send()
-            ->assertHasErrors(['password'])
-            ->set('password', $symbol)->send()
-            ->assertHasErrors(['password'])
-            ->set('password_confirmation', $symbol)->send()
-            ->assertHasNoErrors(['password']);
-    }
+    TestLdap::findByUsername($username)?->delete();
 }
+
+test('the registration picker redirects to the shared login picker', function (): void {
+    $this->get('/register')->assertRedirect(route('login'));
+});
+
+test('the realm-specific registration form can be reached directly', function (): void {
+    $this->get(route('realm.register', ['realm' => 'testcom']))
+        ->assertStatus(200)
+        ->assertSeeLivewire('register-user');
+});
+
+test('the admin realm has no registration form', function (): void {
+    $this->get(route('realm.register', ['realm' => 'admin']))->assertNotFound();
+});
+
+test('a valid registration persists every submitted field, joins the community and requires email verification', function (): void {
+    // Fake only Registered so the email-verification listener stays quiet, while
+    // the LDAP auth events that Auth::validate() relies on still fire.
+    Event::fake([Registered::class]);
+
+    $community = Community::findByUid('testcom');
+    $email = $this->username.'@example.test';
+
+    // Set email first: the component's updatedEmail() hook pre-fills the name
+    // fields from the address, so our explicit values must be set afterwards.
+    Livewire::test('register-user', ['realm' => $community])
+        ->set('email', $email)
+        ->set('first_name', 'Happy')
+        ->set('last_name', 'Path')
+        ->set('username', $this->username)
+        ->set('password', $this->password)
+        ->set('password_confirmation', $this->password)
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertRedirect(route('realm.login', ['realm' => 'testcom']));
+
+    // Every attribute the component writes must round-trip to the directory.
+    $ldapUser = TestLdap::findByUsername($this->username);
+    expect($ldapUser)->not->toBeNull()
+        ->and($ldapUser->getFirstAttribute('uid'))->toBe($this->username)
+        ->and($ldapUser->getFirstAttribute('givenName'))->toBe('Happy')
+        ->and($ldapUser->getFirstAttribute('sn'))->toBe('Path')
+        ->and($ldapUser->getFirstAttribute('cn'))->toBe('Happy Path')
+        ->and($ldapUser->getFirstAttribute('mail'))->toBe($email);
+
+    // The account joined the community that owns the registration domain -
+    // membership is the location itself, so its entry lives directly under
+    // that community's own People branch.
+    expect($ldapUser->getDn())->toEndWith(','.$community->peopleDn());
+
+    // ...and the database entry records that community as its realm.
+    expect(DbUser::where('username', $this->username)->value('realm'))->toBe('testcom');
+
+    // ...the Registered event fired, but the freshly registered user is not
+    // logged in - they still need to verify their email first.
+    Event::assertDispatched(Registered::class);
+    $this->assertGuest();
+
+    // nobody is logged in, the new account registered itself
+    expect(ActivityLog::where('subject_id', $ldapUser->getConvertedGuid())->sole()->only(['action', 'actor_id']))
+        ->toBe(['action' => 'member.registered', 'actor_id' => $ldapUser->getConvertedGuid()]);
+});
+
+test('registration is refused for a domain that is not registerable in this realm', function (): void {
+    $community = Community::findByUid('testcom');
+
+    Livewire::test('register-user', ['realm' => $community])
+        ->set('first_name', 'Jon')
+        ->set('last_name', 'Doe')
+        ->set('username', 'jondoe')
+        ->set('email', 'jon.doe@not-a-registerable-domain.invalid')
+        ->set('password', 'Abcdef1$')
+        ->set('password_confirmation', 'Abcdef1$')
+        ->call('save')
+        ->assertHasErrors('domain');
+});
+
+test('registration is refused for a domain registered to a different realm', function (): void {
+    $demo = Community::findByUid('demo');
+
+    Livewire::test('register-user', ['realm' => $demo])
+        ->set('email', 'someone@example.test') // registered to testcom, not demo
+        ->call('save')
+        ->assertHasErrors('domain');
+});
+
+test('the username may only contain lowercase url-safe characters', function (): void {
+    $community = Community::findByUid('testcom');
+
+    Livewire::test('register-user', ['realm' => $community])
+        ->set('username', 'Not Allowed!')
+        ->call('save')
+        ->assertHasErrors('username');
+});
+
+test('registration enforces the password policy', function (): void {
+    $community = Community::findByUid('testcom');
+    $short = 'Ab1$';             // too short
+    $noUpper = 'abcdefghijk1$';  // no uppercase
+    $noNumber = 'Abcdefghijkl$'; // no number
+    $noSymbol = 'Abcdefghijk1';  // no symbol
+    // Random so it's never reported as leaked by uncompromised()
+    $valid = 'Aa1!'.bin2hex(random_bytes(8));
+
+    Livewire::test('register-user', ['realm' => $community])
+        ->set('password', $short)->call('save')->assertHasErrors('password')
+        ->set('password', $noUpper)->call('save')->assertHasErrors('password')
+        ->set('password', $noNumber)->call('save')->assertHasErrors('password')
+        ->set('password', $noSymbol)->call('save')->assertHasErrors('password')
+        ->set('password', $valid)
+        ->set('password_confirmation', $valid)
+        ->call('save')->assertHasNoErrors('password');
+});
+
+test('email and username are registered in lowercase', function (): void {
+    Event::fake([Registered::class]);
+    $email = $this->username.'@example.test';
+
+    Livewire::test('register-user', ['realm' => Community::findByUid('testcom')])
+        ->set('email', strtoupper($email))
+        ->assertSet('email', $email)
+        ->assertSet('username', $this->username)
+        ->set('username', strtoupper($this->username))
+        ->assertSet('username', $this->username)
+        ->set('first_name', 'Lower')
+        ->set('last_name', 'Case')
+        ->set('password', $this->password)
+        ->set('password_confirmation', $this->password)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(TestLdap::findByUsername($this->username)?->getFirstAttribute('mail'))->toBe($email);
+});
+
+test('a dotted address prefills first name, last name and username', function (): void {
+    Livewire::test('register-user', ['realm' => Community::findByUid('testcom')])
+        ->set('email', 'max_peter.muster-mann@example.test')
+        ->assertSet('first_name', 'Max Peter')
+        ->assertSet('last_name', 'Muster-Mann')
+        ->assertSet('username', 'maxpetermustermann');
+});
+
+test('an LDAP failure during registration is shown as an error', function (): void {
+    failLdapWrites(LdapUser::class);
+
+    Livewire::test('register-user', ['realm' => Community::findByUid('testcom')])
+        ->set('email', $this->username.'@example.test')
+        ->set('first_name', 'Happy')
+        ->set('last_name', 'Path')
+        ->set('username', $this->username)
+        ->set('password', $this->password)
+        ->set('password_confirmation', $this->password)
+        ->call('save')
+        ->assertHasErrors('username')
+        ->assertNoRedirect();
+
+    expect(TestLdap::findByUsername($this->username))->toBeNull();
+});
+
+test('a self-registered account stays locked in LDAP until its email is confirmed', function (): void {
+    Notification::fake();
+
+    $community = Community::findByUid('testcom');
+    $email = $this->username.'@example.test';
+
+    Livewire::test('register-user', ['realm' => $community])
+        ->set('email', $email)
+        ->set('first_name', 'Locked')
+        ->set('last_name', 'Until')
+        ->set('username', $this->username)
+        ->set('password', $this->password)
+        ->set('password_confirmation', $this->password)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $lockedAt = fn (): mixed => LdapUser::query()->in($community->peopleDn())->select(['*', 'pwdAccountLockedTime'])
+        ->where('uid', '=', $this->username)->first()?->getFirstAttribute('pwdAccountLockedTime');
+    $dbUser = DbUser::where('username', $this->username)->where('realm', 'testcom')->firstOrFail();
+
+    expect($lockedAt())->toBeString()->not->toBe(RegistrationLock::ADMIN_LOCK)
+        ->and($dbUser->hasVerifiedEmail())->toBeFalse();
+
+    // signing in before confirming explains why and resends the link
+    $this->post(route('realm.login', ['realm' => 'testcom']), ['uid' => $this->username, 'password' => $this->password])
+        ->assertSessionHasErrors(['uid' => __('auth.unverified')]);
+    $this->assertGuest();
+    Notification::assertSentTo($dbUser, VerifyEmail::class);
+
+    $this->get(URL::temporarySignedRoute('verification.verify', now()->addMinutes(60), [
+        'realm' => 'testcom', 'id' => $dbUser->id, 'hash' => sha1($email),
+    ]))->assertRedirect();
+
+    expect($lockedAt())->toBeNull();
+
+    $this->post(route('realm.login', ['realm' => 'testcom']), ['uid' => $this->username, 'password' => $this->password]);
+    $this->assertAuthenticated();
+});
+
+test('confirming an email does not lift an admin lock', function (): void {
+    $community = newCommunity();
+    $member = TestLdap::member($community);
+    $member->forceFill(['email_verified_at' => null])->save();
+
+    $entry = TestLdap::findByUsername($member->username);
+    $entry->setAttribute('pwdAccountLockedTime', RegistrationLock::ADMIN_LOCK);
+    $entry->save();
+
+    $this->get(URL::temporarySignedRoute('verification.verify', now()->addMinutes(60), [
+        'realm' => $community->getShortCode(), 'id' => $member->id, 'hash' => sha1((string) $member->email),
+    ]))->assertRedirect();
+
+    expect(LdapUser::isLockedByUsername($member->username, $community->peopleDn()))->toBeTrue();
+});

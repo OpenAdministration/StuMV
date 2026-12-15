@@ -4,44 +4,56 @@ namespace App\Livewire\Realm;
 
 use App\Ldap\Community;
 use App\Ldap\User;
+use App\Livewire\Concerns\SortsColumns;
+use Flux\Flux;
+use Illuminate\Contracts\View\View;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
-class ListAdmins extends Component {
-
+class ListAdmins extends Component
+{
+    use SortsColumns;
     use WithPagination;
 
     #[Url]
     public string $search = '';
+
     #[Url]
-    public string $sortField = 'full_name';
+    public string $sortField = 'cn';
+
     #[Url]
     public string $sortDirection = 'asc';
 
     #[Locked]
     public string $community_name;
 
-    public bool $showDeleteModal = false;
-
     public string $deleteAdminName = '';
 
+    public string $deleteAdminUsername = '';
 
-    public function mount(Community $uid) {
-        $this->community_name = $uid->getFirstAttribute('ou');
+    public bool $ready = false;
+
+    /** 'tiles' or 'table', remembered in the browser */
+    public string $layout = 'tiles';
+
+    public function mount(Community $realm): void
+    {
+        $this->community_name = $realm->getFirstAttribute('ou');
     }
 
-    public function sortBy($field): void
+    public function loadAdmins(): void
     {
-        if($this->sortField === $field){
-            // toggle direction
-            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
-        }else{
-            $this->sortDirection = 'asc';
-            $this->sortField = $field;
-        }
+        $this->ready = true;
+    }
+
+    protected function sortableColumns(): array
+    {
+        return ['cn'];
     }
 
     public function updatedSearch(): void
@@ -50,50 +62,84 @@ class ListAdmins extends Component {
     }
 
     #[Computed]
-    public function community(): ?Community
+    public function community(): Community
     {
-        return Community::findByUid($this->community_name);
+        return Community::findOrFailByUid($this->community_name);
     }
 
-    public function render() {
-        $admins = $this->community()?->adminsGroup()->members()->get();
+    public function render(): View
+    {
+        $community = $this->community();
+
+        // admin/remove_admin are the same check for every row (they only
+        // depend on $community, never on the row) - computed once here
+        // (admin hits LDAP) rather than repeatedly per row and per menu item.
+        $isAdmin = \App\Models\User::current()->can('admin', $community);
+        $canRemoveAdmin = \App\Models\User::current()->can('remove_admin', $community);
+
+        if (! $this->ready) {
+            return view(
+                'livewire.realm.list-admins', [
+                    'community' => $community,
+                    'realm_admins' => collect(),
+                    'isAdmin' => $isAdmin,
+                    'canRemoveAdmin' => $canRemoveAdmin,
+                ]
+            )->title(__('realms.admins_headline'));
+        }
+
+        $admins = $community->adminsGroup()->members()->get();
+        if ($this->search !== '') {
+            $search = mb_strtolower($this->search);
+            $admins = $admins->filter(fn ($user): bool => str_contains(mb_strtolower((string) $user->getFirstAttribute('cn')), $search));
+        }
+        $sorted = $this->sortUsers($admins);
+
+        // 12 fills the tile grid at every column count
+        $perPage = $this->layout === 'table' ? 10 : 12;
+        $page = $this->getPage();
+        $admins = new LengthAwarePaginator(
+            $sorted->forPage($page, $perPage)->values(),
+            $sorted->count(),
+            $perPage,
+            $page,
+        );
+
         return view(
             'livewire.realm.list-admins', [
-                'community' => $this->community(),
+                'community' => $community,
                 'realm_admins' => $admins,
-                //->orderBy($this->sortField, $this->sortDirection)
-                //->paginate(10),
-                // all users that aren't admins on this realm
-                //'free_admins' => User::all()->except($this->community->admins()->modelKeys()),
+                'isAdmin' => $isAdmin,
+                'canRemoveAdmin' => $canRemoveAdmin,
             ]
-        )->title(__('realms.admins_heading', [
-            'name' => $this->community()->description[0],
-            'uid' => $this->community()->ou[0]
-        ]));
+        )->title(__('realms.admins_headline'));
     }
 
-    public function deletePrepare($username): void
+    public function deletePrepare(string $username): void
     {
-        $user = User::findByUsername($username);
         $community = Community::findOrFailByUid($this->community_name);
+        $user = User::query()->in($community->peopleDn())->where('uid', '=', $username)->firstOrFail();
         $this->authorize('remove_admin', $community);
-        $userIsAdmin = $community?->adminsGroup()->members()->get()->contains($user);
-        if(!$userIsAdmin) {
+        $userIsAdmin = $community->adminsGroup()->members()->get()->contains($user);
+        if (! $userIsAdmin) {
             // check if the user to delete is an admin in this realm
-            unset($this->deleteAdminName);
+            $this->reset('deleteAdminUsername', 'deleteAdminName');
+
             return;
         }
+        $this->deleteAdminUsername = $username;
         $this->deleteAdminName = $user->getFirstAttribute('cn');
-        $this->showDeleteModal = true;
+        Flux::modal('delete')->show();
     }
 
     public function deleteCommit(): void
     {
         $community = Community::findOrFailByUid($this->community_name);
         $this->authorize('remove_admin', $community);
-        $admins = $community?->adminsGroup()->members();
-        $user = User::findByUsername($this->deleteAdminName);
+        $admins = $community->adminsGroup()->members();
+        $user = User::query()->in($community->peopleDn())->where('uid', '=', $this->deleteAdminUsername)->first() ?? abort(404);
         $admins->detach($user);
+        $user->recordAction('realm_admin.removed', $community->getShortCode());
 
         // reset everything to prevent a 404 modal
         $this->close();
@@ -101,7 +147,21 @@ class ListAdmins extends Component {
 
     public function close(): void
     {
-        unset($this->deleteAdminName);
-        $this->showDeleteModal = false;
+        $this->reset('deleteAdminUsername', 'deleteAdminName');
+        Flux::modal('delete')->close();
+    }
+
+    /**
+     * Sorted client-side (rather than via an LDAP orderBy) because the
+     * production directory doesn't support the sssvlv sort control.
+     *
+     * @param  Collection<array-key, User>  $users
+     * @return Collection<array-key, User>
+     */
+    protected function sortUsers(Collection $users): Collection
+    {
+        return $users
+            ->sortBy(fn ($user): string => mb_strtolower((string) $user->getFirstAttribute($this->sortColumn())), SORT_NATURAL, $this->sortDescending())
+            ->values();
     }
 }

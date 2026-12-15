@@ -2,93 +2,121 @@
 
 namespace App\Models;
 
+use App\Support\ActivityLogger;
+use App\Support\Sync\LdapSyncState;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Str;
 
 /**
- * @property integer $role_id
- * @property integer $user_id
- * @property string $from
- * @property string $until
- * @property Role $role
- * @property User $user
+ * @property int $id
+ * @property string $role_cn
+ * @property string $committee_dn
+ * @property ?string $realm
+ * @property string $username
+ * @property Carbon $from
+ * @property ?Carbon $until
+ * @property ?Carbon $decided
+ * @property ?string $comment
+ * @property ?string $identity_provider_id
  */
+#[Fillable([
+    'role_cn',
+    'committee_dn',
+    'realm',
+    'username',
+    'from',
+    'until',
+    'decided',
+    'comment',
+    'identity_provider_id',
+])]
+#[Table(name: 'role_user_relation')]
 class RoleMembership extends Model
 {
+    protected static function booted(): void
+    {
+        static::saved(fn (RoleMembership $m) => LdapSyncState::forget((string) $m->realm));
+        static::deleted(fn (RoleMembership $m) => LdapSyncState::forget((string) $m->realm));
+    }
+
+    public function isActive(): bool
+    {
+        return $this->from->lte(Date::today())
+            && ($this->until === null || $this->until->gte(Date::today()));
+    }
+
     /**
-     * The table associated with the model.
+     * Logs role_membership.$event: all fields, or with $before only those that changed.
      *
-     * @var string
+     * @param  ?array<string, ?string>  $before  from activityLogAttributes() before the change
      */
-    protected $table = 'role_user_relation';
-
-    /**
-     * @var array
-     */
-    protected $fillable = [
-        'role_cn',
-        'committee_dn',
-        'username',
-        'from',
-        'until',
-        'decided',
-        'comment',
-    ];
-
-    protected $casts = [
-        'from' => 'date',
-        'until' => 'date',
-        'decided' => 'date',
-    ];
-
-    /**
-     * @return BelongsTo
-     */
-    public function role(): Relation
+    public function recordAction(string $event, ?array $before = null, ?RealmIdentityProvider $actor = null): void
     {
-        return $this->belongsTo(Role::class);
-    }
+        $attributes = $this->activityLogAttributes();
+        $changes = $before === null ? $attributes : ActivityLogger::diff($before, $attributes);
+        if ($before !== null && $changes === []) {
+            return;
+        }
 
-    /**
-     * @return BelongsTo
-     */
-    public function user(): Relation
-    {
-        return $this->belongsTo(User::class, 'username', 'username');
-    }
+        $changes = array_merge(['person' => $attributes['person']], $changes);
 
-    public function ldapRole() : \App\Ldap\Role
-    {
-        return \App\Ldap\Role::find("cn=$this->role_cn,$this->committee_dn");
-    }
-
-    public function isActive() : bool {
-        return Carbon::today()->betweenIncluded(
-            $this->from->format('Y-m-d'),
-            $this->until?->format('Y-m-d')
+        $committee = Str::after(Str::before((string) $this->committee_dn, ','), '=');
+        resolve(ActivityLogger::class)->record(
+            "role_membership.{$event}",
+            $this->realm ?: null,
+            $this,
+            $changes,
+            "{$this->role_cn} ({$committee})",
+            $actor,
         );
     }
 
-    public function isPending() : bool {
-        if($this->isActive()){
-            $userGroups = $this->user->ldap()->groups();
-            return !$userGroups->exists($this->ldapRole());
-        }
-        return false;
+    /** Deletes the membership and logs which person left which role. */
+    public function deleteAndRecord(): void
+    {
+        $this->delete();
+        $this->recordAction('deleted');
     }
 
-    public function scopeActive(Builder $query, Carbon $date = null)
+    /** @return array<string, ?string> */
+    public function activityLogAttributes(): array
     {
-        if(is_null($date)){
-            $date = today();
-        }
+        return [
+            // entryUUID; a username alone is ambiguous across realms
+            'person' => User::where('username', $this->username)->where('realm', $this->realm)->value('uid'),
+            'role' => "cn={$this->role_cn},{$this->committee_dn}",
+            'from' => $this->from->toDateString(),
+            'until' => $this->until?->toDateString(),
+            'decided' => $this->decided?->toDateString(),
+            'comment' => $this->comment,
+        ];
+    }
+
+    /** @param Builder<RoleMembership> $query */
+    #[Scope]
+    protected function active(Builder $query, ?Carbon $date = null): void
+    {
+        $date ??= today();
         $query->whereDate('from', '<=', $date)
-            ->where(function ($query) use ($date){
+            ->where(function ($query) use ($date): void {
                 $query->whereDate('until', '>=', $date)
                     ->orWhereNull('until');
             });
+    }
+
+    #[\Override]
+    protected function casts(): array
+    {
+        return [
+            'from' => 'date',
+            'until' => 'date',
+            'decided' => 'date',
+        ];
     }
 }

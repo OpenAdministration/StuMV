@@ -1,29 +1,44 @@
-<footer class="grid xl:grid-cols-3 items-center xl:justify-between opacity-60 px-6 pt-8 pb-4 gap-2 mt-auto text-sm">
-    <div class="flex">
-        <span class="mx-auto xl:ml-0">Provided under AGPL</span>
-    </div>
-    <div class="flex">
-        <span class="flex space-x-1 items-center mx-auto">
+@if(($branding ?? null)?->background_id)
+    <footer class="grid lg:grid-cols-2 items-center lg:justify-between px-6 py-4 gap-6 mt-auto text-sm border-t bg-zinc-50 dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700 shadow-sm">
+@else
+    <footer class="grid lg:grid-cols-2 items-center lg:justify-between px-6 py-4 gap-6 mt-auto text-sm border-t bg-zinc-50 dark:bg-zinc-800 border-zinc-200 dark:border-zinc-700">
+@endif
+    <div class="flex justify-center lg:justify-start">
+        <span class="flex space-x-1 items-center justify-center">
             @if (Config::get('app.name') == 'StuMV')
-            <span>{{ __('code with') }}</span>
-            <x-fas-heart class="text-red-600"/>
-            <span>{{ __('by') }}</span>
-            <a class="text-indigo-600" href="https://open-administration.de">Open Administration</a>
+                <span>{{ __('common.footer_code_with') }}</span>
+                <flux:icon name="heart" class="size-4 text-red-600" />
+                <span>{{ __('common.footer_by') }}</span>
+                <flux:link
+                    href="https://open-administration.de"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    Open Administration GmbH
+                </flux:link>
             @else
-            <span>{{ Config::get('app.name') }} is based on <a href="https://github.com/OpenAdministration/StuMV" target="_blank" rel="noopener noreferrer">StuMV</a>.</span>
+            <span>
+                {{ __('common.based_on', ['name' => Config::get('app.name')]) }}
+                <flux:link
+                    href="https://www.stufis.de/stumv"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >StuMV</flux:link>.
+            </span>
             @endif
         </span>
     </div>
-    <div class="flex">
-        <span class="flex items-center space-x-5 mx-auto xl:mr-0">
-            @if (Config::get('app.about_url') != '')
-            <x-link target="_blank" :href="route('about')">{{ __('About') }}</x-link>
+    <div class="flex justify-center lg:justify-end">
+        <span class="flex flex-wrap justify-center lg:justify-end gap-2">
+            @if(config('app.imprint_url') !== '')
+                <flux:button size="sm" target="_blank" icon="external-link" :href="route('imprint')">{{ __('common.footer_imprint') }}</flux:button>
             @endif
-            @if (Config::get('app.terms_url') != '')
-            <x-link target="_blank" :href="route('terms')">{{ __('Terms') }}</x-link>
+            @php($realmTermsUrl = \App\Support\TermsOfUse::publicUrl(request()->route('realm')))
+            @if($realmTermsUrl)
+                <flux:button size="sm" target="_blank" icon="external-link" :href="$realmTermsUrl">{{ __('common.footer_terms') }}</flux:button>
             @endif
-            @if (Config::get('app.privacy_url') != '')
-            <x-link target="_blank" :href="route('privacy')">{{ __('Privacy') }}</x-link>
+            @if(config('app.privacy_url') !== '')
+                <flux:button size="sm" target="_blank" icon="external-link" :href="route('privacy')">{{ __('common.footer_privacy') }}</flux:button>
             @endif
         </span>
     </div>

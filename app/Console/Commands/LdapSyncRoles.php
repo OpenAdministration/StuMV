@@ -2,76 +2,99 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Commands\Concerns\SyncsUniqueMembers;
 use App\Ldap\Committee;
 use App\Ldap\Community;
-use App\Ldap\Role;
+use App\Ldap\User as LdapUser;
 use App\Models\RoleMembership;
-use Carbon\Carbon;
+use App\Support\Sync\LdapSyncState;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
-use Illuminate\Contracts\Console\Isolatable;
+use Illuminate\Support\Facades\Date;
 
-class LdapSyncRoles extends Command
-{
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
-    protected $signature = 'ldap:sync-roles
+#[Description('Syncs the active roles from the Database to LDAP')]
+#[Signature('ldap:sync-roles
                 {community? : The short name to search for of the community}
                 {committee? : The short name to search for of the committee}
                 {role? : The short name to search for of the role}
-                {--date=today() : The date to sync for in Y-m-d format e.g. 2025-12-31}';
-
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'Syncs the active roles from the Database to LDAP';
+                {--date=today() : The date to sync for in Y-m-d format e.g. 2025-12-31}')]
+class LdapSyncRoles extends Command
+{
+    use SyncsUniqueMembers;
 
     /**
      * Execute the console command.
      */
-    public function handle()
+    public function handle(): void
     {
-        if($this->option('date') === 'today()'){
+        if ($this->option('date') === 'today()') {
             $date = today();
-        }else{
-            $date = Carbon::createFromFormat('Y-m-d', $this->option('date'));
+        } else {
+            $date = Date::createFromFormat('Y-m-d', $this->option('date'));
         }
+
+        // Fetch every active membership in one query - instead of one query
+        // per role/user encountered while walking the realm/committee/role
+        // tree below. LDAP users are resolved per-realm instead (see the
+        // loop below): usernames are only unique within one realm now, so a
+        // single global uid lookup could resolve the wrong realm's account
+        // and sync the wrong person into a security-relevant LDAP role.
+        $memberships = RoleMembership::active($date)->get();
+        $membershipsByRole = $memberships->groupBy(fn (RoleMembership $m): string => $m->committee_dn.'|'.$m->role_cn);
+
         $realms = Community::query()
-            ->list() // only first level
-            ->setDn(Community::$rootDn)
-            ->search('ou', $this->argument('community'))
+            ->setDn(Community::$rootDn)->search()
+            ->list()
             ->get();
-        foreach ($realms as $realm){
-            $committees = Committee::fromCommunity($realm->getFirstAttribute('ou'))
-                ->search('ou', $this->argument('committee'))
+
+        if ($this->argument('community') !== null) {
+            $realms = $realms->filter(fn (Community $realm): bool => $realm->getFirstAttribute('ou') === $this->argument('community'))->values();
+        }
+
+        foreach ($realms as $realm) {
+            $realmUid = $realm->getFirstAttribute('ou');
+            $this->line('> '.$realmUid);
+
+            $usernamesInRealm = $memberships->where('realm', $realmUid)->pluck('username')->unique()->all();
+            $ldapUsersByUsername = empty($usernamesInRealm)
+                ? collect()
+                : LdapUser::query()->in($realm->peopleDn())->whereIn('uid', $usernamesInRealm)->get()
+                    ->keyBy(fn (LdapUser $user): string => $user->getFirstAttribute('uid'));
+
+            $committees = Committee::fromCommunity($realmUid)
+                ->searchFor('ou', $this->argument('committee'))
                 ->get();
-            foreach ($committees as $committee){
-                $this->comment("> " . $committee->getDn());
+            foreach ($committees as $committee) {
+                $this->line('  |-> '.$committee->getDn());
                 $roles = $committee->roles()
-                    ->search('cn', $this->argument('role'))
+                    ->searchFor('cn', $this->argument('role'))
                     ->get();
-                foreach ($roles as $role){
-                    /** @var Role $role */
-                    $activeMemberships = RoleMembership::active($date)
-                        ->where('committee_dn', $committee->getDn())
-                        ->where('role_cn', $role->getFirstAttribute('cn'))
-                        ->get();
-                    $this->comment("  |-> " .$role->getDn());
-                    // delete all members so far
-                    $role->setAttribute('uniqueMember', ['']);
-                    $ldapMembers = $role->members();
-                    foreach ($activeMemberships as $membership){
-                        /** @var RoleMembership $membership */
-                        // add only active members back
-                        $this->comment("  |   |-> $membership->username");
-                        $ldapMembers->attach($membership->user->ldap());
-                    }
+                foreach ($roles as $role) {
+                    $this->line('  |   |-> '.$role->getDn());
+
+                    $key = $committee->getDn().'|'.$role->getFirstAttribute('cn');
+                    $roleMemberships = $membershipsByRole->get($key, collect());
+
+                    $desiredDns = $roleMemberships
+                        ->map(function (RoleMembership $membership) use ($ldapUsersByUsername) {
+                            $user = $ldapUsersByUsername->get($membership->username);
+                            if ($user === null) {
+                                $this->warn("  |   |   |-> Unknown LDAP user: $membership->username");
+                            }
+
+                            return $user?->getDn();
+                        })
+                        ->filter()
+                        ->unique()
+                        ->values()
+                        ->all();
+
+                    $this->syncUniqueMembers($role, $desiredDns, '  |   |   |-> ');
                 }
             }
+
+            LdapSyncState::forget($realmUid);
         }
     }
 }

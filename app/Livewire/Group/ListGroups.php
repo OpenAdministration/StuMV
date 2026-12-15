@@ -4,38 +4,44 @@ namespace App\Livewire\Group;
 
 use App\Ldap\Community;
 use App\Ldap\Group;
+use App\Livewire\Concerns\SortsColumns;
+use App\Models\GroupMailmanListGroup;
+use App\Models\GroupMembership;
+use App\Support\ActivityLogger;
+use Flux\Flux;
+use Illuminate\Contracts\View\View;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
 class ListGroups extends Component
 {
+    use SortsColumns;
     use WithPagination;
 
     #[Url]
     public string $search = '';
+
     #[Url]
-    public string $sortField = 'name';
+    public string $sortField = 'cn';
+
     #[Url]
     public string $sortDirection = 'asc';
 
+    #[Locked]
     public string $realm_uid;
 
-    public bool $showDeleteModal = false;
-
-    public string $deleteGroupDn;
+    public string $deleteGroupDn = '';
 
     public string $deleteGroupName = '';
 
+    public string $deleteConfirmText = '';
 
-    public function sortBy($field){
-        if($this->sortField === $field){
-            // toggle direction
-            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
-        }else{
-            $this->sortDirection = 'asc';
-            $this->sortField = $field;
-        }
+    protected function sortableColumns(): array
+    {
+        return ['cn', 'description'];
     }
 
     public function updatedSearch(): void
@@ -43,39 +49,87 @@ class ListGroups extends Component
         $this->resetPage();
     }
 
-    public function mount(Community $uid){
-        $this->realm_uid = $uid->getShortCode();
-    }
-    public function render()
+    public function mount(Community $realm): void
     {
-        $groups = Group::query()->in(Group::dnRoot($this->realm_uid))
-            ->search('cn', $this->search)
-            ->orderBy($this->sortField, $this->sortDirection)
-            ->slice(1, 10)
-        ;
-        return view('livewire.group.list-group', [
-            'groupSlice' => $groups,
-        ])->title(__('groups.list_title' ));
+        $this->realm_uid = $realm->getShortCode();
     }
 
-    public function deletePrepare($uid, $cn): void
+    public function render(): View
     {
-        $dn = Group::dnFrom($uid, $cn);
-        $this->deleteGroupDn = $dn;
-        $this->showDeleteModal = true;
+        $groupsQuery = Group::query()->in(Group::dnRoot($this->realm_uid));
+        if ($this->search) {
+            $search = trim($this->search);
+            $groupsQuery->whereContains('cn', $search)
+                ->orWhereContains('description', $search);
+        }
+        $sorted = $groupsQuery->get()
+            ->sortBy(fn ($group): string => mb_strtolower((string) $group->getFirstAttribute($this->sortColumn())), SORT_NATURAL, $this->sortDescending())
+            ->values();
+
+        // LdapRecord collections aren't Eloquent builders, so pagination is
+        // done manually: sort the full result, then slice out the page.
+        $perPage = 10;
+        $page = $this->getPage();
+        $groups = new LengthAwarePaginator(
+            $sorted->forPage($page, $perPage)->values(),
+            $sorted->count(),
+            $perPage,
+            $page,
+        );
+
+        return view('livewire.group.list-group', [
+            'groups' => $groups,
+        ])->title(__('groups.list_title'));
+    }
+
+    public function deletePrepare(string $uid, string $cn): void
+    {
+        // $uid is only ever the realm this page is already scoped to (see
+        // list-group.blade.php) - always deriving the DN from realm_uid
+        // instead of the passed-in argument stops a client from pointing
+        // this at an arbitrary other realm's group via a crafted Livewire
+        // call.
+        $this->deleteGroupDn = Group::dnFrom($this->realm_uid, $cn);
+        $this->deleteGroupName = $cn;
+        $this->deleteConfirmText = '';
+        Flux::modal('delete')->show();
     }
 
     public function deleteCommit(): void
     {
+        $community = Community::findByUid($this->realm_uid);
+        $this->authorize('delete', [Group::class, $community]);
+
+        // $deleteGroupDn has no #[Locked], so it must be re-checked here too
+        // (not just in deletePrepare()) before deleting - otherwise a client
+        // could set it directly to a DN in a different realm.
+        abort_unless(str_ends_with($this->deleteGroupDn, ','.Group::dnRoot($this->realm_uid)), 404);
+
+        if ($this->deleteConfirmText !== $this->deleteGroupName) {
+            $this->addError('deleteConfirmText', __('common.does_not_equal', ['text' => $this->deleteGroupName]));
+
+            return;
+        }
+
+        $group = Group::findOrFail($this->deleteGroupDn);
+        $roleDns = GroupMembership::where('group_dn', $this->deleteGroupDn)->pluck('role_dn')->all();
+
+        // Delete role group relationships
+        GroupMembership::where('group_dn', $this->deleteGroupDn)->delete();
+
+        // each->delete() so the list's sync status cache is reset
+        GroupMailmanListGroup::where('group_dn', $this->deleteGroupDn)->get()->each->delete();
+
+        // Delete group
         Group::query()->delete($this->deleteGroupDn);
+        resolve(ActivityLogger::class)->recordEntry('group.deleted', $this->realm_uid, $group, [
+            'dn' => $group->getDn(),
+            'description' => $group->getFirstAttribute('description'),
+            'roles' => $roleDns,
+        ]);
+
         // reset everything to prevent a 404 modal
-        unset($this->deleteGroupDn);
-        $this->showDeleteModal = false;
+        $this->reset('deleteGroupDn');
+        Flux::modal('delete')->close();
     }
-
-    public function close(): void
-    {
-        $this->showDeleteModal = false;
-    }
-
 }

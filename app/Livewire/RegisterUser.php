@@ -2,48 +2,68 @@
 
 namespace App\Livewire;
 
-use App\Ldap\Domain;
-use App\Ldap\User;
-use App\Providers\RouteServiceProvider;
+use App\Ldap\Community;
+use App\Livewire\Concerns\AsksForTermsOnRegistration;
+use App\Livewire\Concerns\LowercasesIdentifiers;
+use App\Models\RealmBranding;
 use App\Rules\DomainRegistrationRule;
-use App\Rules\UniqueDomain;
 use App\Rules\UniqueEmail;
+use App\Support\Accounts\LdapAccountRegistrar;
 use Illuminate\Auth\Events\Registered;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rule;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\Rules\Password;
 use LdapRecord\LdapRecordException;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
 
 class RegisterUser extends Component
 {
-    //public User $user;
+    use AsksForTermsOnRegistration;
+    use LowercasesIdentifiers;
+
+    // public User $user;
+
+    #[Locked]
+    public string $realm_uid;
 
     public string $email = '';
-    #[Validate('required|string|alpha|max:255')]
+
+    #[Validate('required|string|max:255')]
     public string $first_name = '';
-    #[Validate('required|string|alpha|max:255')]
+
+    #[Validate('required|string|max:255')]
     public string $last_name = '';
 
-    #[Validate('required|string|min:3|max:255|regex:/^[0-9a-zA-Z_\-\.]*$/')]
+    #[Validate('required|string|min:3|max:255|regex:/^[0-9a-z_\-\.]*$/')]
     public string $username = '';
 
     #[Validate]
     public string $password = '';
+
     #[Validate]
     public string $password_confirmation = '';
 
     public string $domain = '';
 
-    protected function rules() : array
+    public function mount(Community $realm): void
     {
+        abort_if($realm->isAdminRealm(), 404);
+        $this->realm_uid = $realm->getShortCode();
+        $this->rememberTermsVersion();
+    }
+
+    /** @return array<string, mixed> */
+    protected function rules(): array
+    {
+        $community = Community::findOrFailByUid($this->realm_uid);
+
         return [
             'email' => [
                 'required',
                 'email',
-                new UniqueEmail(),
+                new UniqueEmail($community),
             ],
             'password' => [
                 'required',
@@ -52,15 +72,13 @@ class RegisterUser extends Component
             ],
             'domain' => [
                 'required',
-                //new \dacoto\DomainValidator\Validator\Domain(),
-                new DomainRegistrationRule()
+                new DomainRegistrationRule($community),
             ],
         ];
     }
 
     /**
      * Do some stuff if email was changed
-     * @return void
      */
     public function updatedEmail(): void
     {
@@ -68,17 +86,29 @@ class RegisterUser extends Component
         $this->preFillFromMail();
     }
 
-    public function preFillFromMail()
+    // Clear a stale "confirmed" error on password once the confirmation matches
+    public function updatedPasswordConfirmation(): void
+    {
+        $this->validateOnly('password');
+    }
+
+    public function preFillFromMail(): void
     {
         $split = explode('@', $this->email);
-        $this->username = $split[0] ?? $this->username ?? '';
-        $guessedName = explode(" ", ucwords(str_replace(['-', '_', '.'], ' ', $split[0])),2);
-        $this->first_name = $guessedName[0] ?? $this->first_name ?? "";
-        $this->last_name = $guessedName[1] ?? $this->last_name ?? "";
+        $this->username = str_replace(['-', '_', '.'], '', $split[0]);
+        if (str_contains($split[0], '.')) {
+            $nameParts = explode('.', $split[0], 2);
+            $this->first_name = ucwords(str_replace(['-', '_'], ' ', $nameParts[0]));
+            $this->last_name = str_replace(' ', '-', ucwords(str_replace(['-', '_'], ' ', $nameParts[1] ?? '')));
+        } else {
+            $guessedName = explode(' ', ucwords(str_replace(['-', '_', '.'], ' ', $split[0])), 2);
+            $this->first_name = $guessedName[0];
+            $this->last_name = $guessedName[1] ?? $this->last_name;
+        }
         $this->validateOnly('username');
     }
 
-    public function validateDomain()
+    public function validateDomain(): void
     {
         $this->validateOnly('email');
         $split = explode('@', $this->email);
@@ -86,43 +116,55 @@ class RegisterUser extends Component
         $this->validateOnly('domain');
     }
 
-    public function render()
+    public function render(): View
     {
-        return view('livewire.register-user')
-            ->layout('layouts.guest')
-            ->title(__('user.register_title'))
-            ;
+        $branding = RealmBranding::forRealm($this->realm_uid);
+
+        return view('livewire.register-user', ['branding' => $branding, 'termsContent' => $this->termsContent()])
+            ->layout('layouts.guest', ['branding' => $branding])
+            ->title(__('user.register'));
     }
 
-    public function mount() : void
+    public function save(): ?RedirectResponse
     {
-    }
-
-    public function save(){
-
         $this->validateDomain();
         $this->validate();
-        $domain = Domain::findByOrFail('dc', $this->domain);
-        $community = $domain->community();
-        $user = new User([
-            'uid' => $this->username,
-            'cn' => $this->first_name  . ' ' . $this->last_name,
-            'sn'  => $this->last_name,
-            'givenName' => $this->first_name,
-            'mail' => $this->email,
-            'userPassword'  => "{ARGON2}" . Hash::make($this->password),
-            // usually ldap SHOULD hash it itself - did not work
-        ]);
-        $user->setDn("uid=$this->username,ou=People,{base}");
-        try {
-            $user->save();
-            $community->membersGroup()->members()->attach($user);
-            event(new Registered($user));
-            Auth::attempt([$this->username, $this->password]);
-            return redirect()->route('verification.notice')->with('message', __('Successfully Registered'));
+        $this->validateTerms();
+        $community = Community::findOrFailByUid($this->realm_uid);
 
-        }  catch (LdapRecordException $ldapRecordException){
-            dump($ldapRecordException->getDetailedError());
+        try {
+            $eloquentUser = resolve(LdapAccountRegistrar::class)->register(
+                $community,
+                $this->username,
+                $this->first_name,
+                $this->last_name,
+                $this->email,
+                $this->password,
+                lockUntilVerified: true,
+            );
+            $eloquentUser->ldap()->recordAction('member.registered', $this->realm_uid, actor: $eloquentUser);
+            $this->recordTermsAcceptance($this->username);
+
+            // Fired with the Eloquent user (not the LDAP one) since only it
+            // implements MustVerifyEmail/Notifiable, which the
+            // SendEmailVerificationNotification listener requires to send.
+            //
+            // ->afterResponse(): neither that listener nor the VerifyEmail
+            // notification is queued, so without this, the redirect below
+            // would wait on a real SMTP round-trip (MAIL_MAILER=smtp) -
+            // QUEUE_CONNECTION is "sync" everywhere with no worker running
+            // (same reasoning as App\Support\Auth\EndsAuthenticatedSession).
+            dispatch(function () use ($eloquentUser): void {
+                event(new Registered($eloquentUser));
+            })->afterResponse();
+
+            return to_route('realm.login', ['realm' => $this->realm_uid])->with('status', __('user.registration_successful_verify_email'));
+
+        } catch (LdapRecordException $ldapRecordException) {
+            report($ldapRecordException);
+            $this->addError('username', $ldapRecordException->getDetailedError()?->getErrorMessage() ?? __('user.error.registration_failed'));
         }
+
+        return null;
     }
 }

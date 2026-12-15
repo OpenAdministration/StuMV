@@ -1,0 +1,44 @@
+name: Set up PHP and Composer
+description: PHP with the app's extensions and the Composer dependencies, cached
+
+inputs:
+  php-version:
+    description: PHP version
+    default: '8.4'
+  coverage:
+    description: Coverage driver, none or pcov
+    default: none
+  composer-auth:
+    description: Credentials for the commercial livewire/flux-pro package, from the COMPOSER_AUTH secret
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Set up PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: ${{ inputs.php-version }}
+        extensions: ldap, gd, pdo_mysql, pdo_pgsql, zip, mbstring, intl, bcmath, curl
+        coverage: ${{ inputs.coverage }}
+        ini-values: ${{ inputs.coverage == 'pcov' && 'pcov.directory=app' || '' }}
+
+    - name: Get Composer cache directory
+      id: composer-cache
+      shell: bash
+      run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Composer packages
+      uses: actions/cache@v6
+      with:
+        path: ${{ steps.composer-cache.outputs.dir }}
+        key: ${{ runner.os }}-composer-${{ hashFiles('composer.lock') }}
+        restore-keys: ${{ runner.os }}-composer-
+
+    - name: Install PHP dependencies
+      # The secret holds JSON, e.g.
+      # {"http-basic":{"composer.fluxui.dev":{"username":"<email>","password":"<license-key>"}}}
+      shell: bash
+      env:
+        COMPOSER_AUTH: ${{ inputs.composer-auth }}
+      run: composer install --no-ansi --no-interaction --no-scripts --prefer-dist --no-progress

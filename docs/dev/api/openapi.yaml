@@ -1,0 +1,498 @@
+openapi: 3.0.3
+info:
+  title: StuMV Directory API
+  description: |
+    Read-only directory API exposing a community's committees, roles, groups
+    and members. Authentication is OAuth2 client-credentials only (Laravel
+    Passport) - a client is registered for exactly one community and can
+    only query that community's data, regardless of which scopes it holds.
+
+    Get a token:
+
+    ```
+    curl -X POST /{realm}/oauth/token \
+      -d grant_type=client_credentials \
+      -d client_id=... \
+      -d client_secret=... \
+      -d scope="committees groups users"
+    ```
+
+    Then send it as `Authorization: Bearer <token>` on every request below.
+
+    Every list endpoint sorts alphabetically ascending, except
+    `POST /{realm}/members`, which lets the caller choose the sort field and
+    direction (see that endpoint's description).
+  version: "1.0.0"
+servers:
+  - url: /api
+tags:
+  - name: Committees
+    description: Committees, their roles, and role members.
+  - name: Groups
+    description: LDAP permission groups and their members.
+  - name: Users
+    description: A single directory user, and the committees/roles or groups they belong to.
+paths:
+  /{realm}/committees:
+    get:
+      tags: [Committees]
+      operationId: listCommittees
+      summary: List a community's committees
+      security: [{ oauth2: [committees] }]
+      parameters:
+        - $ref: '#/components/parameters/Realm'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Committee' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /{realm}/committees/{ou}:
+    get:
+      tags: [Committees]
+      operationId: getCommittee
+      summary: Look up a single committee
+      security: [{ oauth2: [committees] }]
+      parameters:
+        - $ref: '#/components/parameters/Realm'
+        - $ref: '#/components/parameters/CommitteeOu'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Committee' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /{realm}/committees/{ou}/roles:
+    get:
+      tags: [Committees]
+      operationId: listCommitteeRoles
+      summary: List the roles of a committee
+      security: [{ oauth2: [committees] }]
+      parameters:
+        - $ref: '#/components/parameters/Realm'
+        - $ref: '#/components/parameters/CommitteeOu'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Role' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /{realm}/committees/{ou}/roles/{cn}:
+    get:
+      tags: [Committees]
+      operationId: getRole
+      summary: Look up a single role
+      security: [{ oauth2: [committees] }]
+      parameters:
+        - $ref: '#/components/parameters/Realm'
+        - $ref: '#/components/parameters/CommitteeOu'
+        - $ref: '#/components/parameters/RoleCn'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Role' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /{realm}/committees/{ou}/roles/{cn}/members:
+    get:
+      tags: [Committees]
+      operationId: listRoleMembers
+      summary: List the usernames of a role's current members
+      security: [{ oauth2: [committees] }]
+      parameters:
+        - $ref: '#/components/parameters/Realm'
+        - $ref: '#/components/parameters/CommitteeOu'
+        - $ref: '#/components/parameters/RoleCn'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { type: string }
+                example: ["jdoe", "asmith"]
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /{realm}/members:
+    post:
+      tags: [Committees]
+      operationId: listMembersOfRoles
+      summary: List the members holding the role of one or more given committee/role entries
+      description: |
+        Give one or more `{ou, cn}` entries, each naming an exact committee
+        and role within it; the response is the union of that role's members
+        across all given entries, deduplicated by person - each matching
+        person is listed once even if they match several entries. An entry
+        naming an unknown committee or role is silently ignored rather than
+        causing an error.
+
+        A POST carrying the entries in the request body rather than a GET
+        with query parameters, since this is a query with potentially many
+        combinations rather than a lookup of a single resource.
+
+        Unlike every other Directory API list endpoint (which always sorts
+        alphabetically ascending), this is the one endpoint where a caller
+        needs a choice of sort field: `sort_by` (`given_name` or
+        `family_name`, default `given_name`) and `sort_direction` (`asc` or
+        `desc`, default `asc`).
+      security: [{ oauth2: [committees] }]
+      parameters:
+        - $ref: '#/components/parameters/Realm'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [roles]
+              properties:
+                roles:
+                  type: array
+                  items: { $ref: '#/components/schemas/CommitteeRolePair' }
+                include_roles:
+                  type: boolean
+                  default: false
+                  description: |
+                    If true, each returned member additionally lists which of
+                    the requested roles they actually hold (see `Member.roles`).
+                sort_by:
+                  type: string
+                  enum: [given_name, family_name]
+                  default: given_name
+                  description: Which name to sort the returned members by.
+                sort_direction:
+                  type: string
+                  enum: [asc, desc]
+                  default: asc
+              example:
+                roles:
+                  - { ou: FSR, cn: mitglied }
+                  - { ou: StuRa, cn: vorsitz }
+                include_roles: true
+                sort_by: given_name
+                sort_direction: desc
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Member' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+
+  /{realm}/groups:
+    get:
+      tags: [Groups]
+      operationId: listGroups
+      summary: List a community's permission groups
+      security: [{ oauth2: [groups] }]
+      parameters:
+        - $ref: '#/components/parameters/Realm'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Group' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /{realm}/groups/{cn}:
+    get:
+      tags: [Groups]
+      operationId: getGroup
+      summary: Look up a single group
+      security: [{ oauth2: [groups] }]
+      parameters:
+        - $ref: '#/components/parameters/Realm'
+        - $ref: '#/components/parameters/GroupCn'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Group' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /{realm}/groups/{cn}/members:
+    get:
+      tags: [Groups]
+      operationId: listGroupMembers
+      summary: List the usernames of a group's current members
+      security: [{ oauth2: [groups] }]
+      parameters:
+        - $ref: '#/components/parameters/Realm'
+        - $ref: '#/components/parameters/GroupCn'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { type: string }
+                example: ["jdoe", "asmith"]
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /{realm}/users/{uid}:
+    get:
+      tags: [Users]
+      operationId: getUser
+      summary: Look up a single user
+      description: Only users who are actually a member of this community can be looked up.
+      security: [{ oauth2: [users] }]
+      parameters:
+        - $ref: '#/components/parameters/Realm'
+        - $ref: '#/components/parameters/UserUid'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /{realm}/users/{uid}/roles:
+    get:
+      tags: [Users]
+      operationId: listUserRoles
+      summary: List the roles a user currently holds
+      description: |
+        Roles anywhere in the community's committee tree (arbitrarily nested)
+        that currently have this user as an actual LDAP member. Only the
+        `ou`/`cn` short codes are returned - look up their names via
+        `/{realm}/committees/{ou}` and `/{realm}/committees/{ou}/roles/{cn}`.
+      security: [{ oauth2: [users] }]
+      parameters:
+        - $ref: '#/components/parameters/Realm'
+        - $ref: '#/components/parameters/UserUid'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/UserRole' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /{realm}/users/{uid}/committees:
+    get:
+      tags: [Users]
+      operationId: listUserCommittees
+      summary: List the committees a user currently has a role in
+      description: |
+        The short codes (`ou`) of committees where the user holds at least
+        one role, deduplicated. Look up committee names via
+        `/{realm}/committees/{ou}`.
+      security: [{ oauth2: [users] }]
+      parameters:
+        - $ref: '#/components/parameters/Realm'
+        - $ref: '#/components/parameters/UserUid'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { type: string }
+                example: ["fsr"]
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /{realm}/users/{uid}/groups:
+    get:
+      tags: [Users]
+      operationId: listUserGroups
+      summary: List the permission groups a user is currently in
+      description: |
+        The short codes (`cn`) of groups the user is a member of. Look up
+        group names via `/{realm}/groups/{cn}`.
+      security: [{ oauth2: [users] }]
+      parameters:
+        - $ref: '#/components/parameters/Realm'
+        - $ref: '#/components/parameters/UserUid'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { type: string }
+                example: ["newsletter"]
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+components:
+  securitySchemes:
+    oauth2:
+      type: oauth2
+      flows:
+        clientCredentials:
+          # realm-scoped, replace {realm} with the client's community
+          tokenUrl: /{realm}/oauth/token
+          scopes:
+            committees: Read committees, roles and role members
+            groups: Read permission groups and their members
+            users: Read directory user info (profile, committees, groups)
+
+  parameters:
+    Realm:
+      name: realm
+      in: path
+      required: true
+      description: The community's short code.
+      schema: { type: string }
+      example: demo
+    CommitteeOu:
+      name: ou
+      in: path
+      required: true
+      description: The committee's short name (ou).
+      schema: { type: string }
+      example: FSR
+    RoleCn:
+      name: cn
+      in: path
+      required: true
+      description: The role's short name (cn).
+      schema: { type: string }
+      example: mitglied
+    GroupCn:
+      name: cn
+      in: path
+      required: true
+      description: The group's short name (cn).
+      schema: { type: string }
+      example: newsletter
+    UserUid:
+      name: uid
+      in: path
+      required: true
+      description: The user's username (LDAP uid).
+      schema: { type: string }
+      example: jdoe
+
+  schemas:
+    Committee:
+      type: object
+      properties:
+        ou: { type: string, example: FSR }
+        description: { type: string, example: Fachschaftsrat }
+    Role:
+      type: object
+      properties:
+        cn: { type: string, example: mitglied }
+        description: { type: string, example: Mitglied }
+    Group:
+      type: object
+      properties:
+        cn: { type: string, example: newsletter }
+        description: { type: string, example: Newsletter-Verteiler }
+    User:
+      type: object
+      properties:
+        uid: { type: string, example: jdoe }
+        name: { type: string, example: Jane Doe }
+        given_name: { type: string, example: Jane }
+        family_name: { type: string, example: Doe }
+        course:
+          type: string
+          nullable: true
+          description: Studiengang (course of study).
+          example: Informatik
+        picture:
+          type: string
+          nullable: true
+          format: uri
+          example: https://stumv.example/storage/avatars/abc123.jpg
+    UserRole:
+      type: object
+      properties:
+        ou: { type: string, nullable: true, example: FSR }
+        cn: { type: string, example: mitglied }
+    Member:
+      type: object
+      properties:
+        name: { type: string, example: Jane Doe }
+        course:
+          type: string
+          nullable: true
+          description: Studiengang (course of study).
+          example: Informatik
+        picture:
+          type: string
+          nullable: true
+          format: uri
+          example: https://stumv.example/storage/avatars/abc123.jpg
+        roles:
+          type: array
+          description: |
+            Only present when the request set `include_roles: true`. The
+            requested roles this member actually holds - can be more than
+            one if they matched several of the request's `roles` entries.
+          items: { $ref: '#/components/schemas/CommitteeRolePair' }
+    CommitteeRolePair:
+      type: object
+      properties:
+        ou: { type: string, description: The committee's short name (ou)., example: FSR }
+        cn: { type: string, description: The role's short name (cn)., example: mitglied }
+        role_name:
+          type: string
+          nullable: true
+          description: |
+            The role's human-readable name. Only present on `Member.roles`
+            entries (an input `CommitteeRolePair` never includes it, since
+            it's an output-only field there).
+          example: Mitglied
+
+  responses:
+    Unauthorized:
+      description: Missing, invalid or expired access token.
+    Forbidden:
+      description: The token's client is not registered for this community, or lacks the required scope.
+    NotFound:
+      description: The community, committee, role, group or user does not exist (or the user is not a member of this community).
+    UnprocessableEntity:
+      description: |
+        Either no `{ou, cn}` committee/role entry was given, or `sort_by`/
+        `sort_direction` holds a value outside its allowed enum.

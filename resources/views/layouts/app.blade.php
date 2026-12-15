@@ -1,48 +1,40 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ __($title ?? '') }}</title>
-    <link rel="icon" href="{{ asset('img/logo.svg') }}">
+        <title>{{ isset($title) ? $title . ' | ' . config('app.name') : config('app.name') }}</title>
+        <link rel="icon" href="{{ asset('img/logo.svg') }}">
 
-    <!-- Styles -->
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
-    @livewireStyles
-    <!-- Scripts -->
-    <script src="{{ asset('js/app.js') }}" defer></script>
-    @livewireScripts
-</head>
-<body class="font-sans antialiased">
-<div class="min-h-screen bg-gray-100 flex flex-col justify-between">
-    <div>
+        @livewireStyles
+        @fluxAppearance(['nonce' => \Illuminate\Support\Facades\Vite::cspNonce()])
+        @vite('resources/css/app.css')
+        @vite('resources/js/app.js')
+    </head>
+    <body class="flex w-full h-full">
         <x-navigation/>
-        <!-- Page Heading -->
-        <header class="bg-white shadow">
-            <div class="max-w-7xl mx-auto py-3.5 px-4 sm:px-6 lg:px-8">
-                <h2 class="font-semibold text-xl text-gray-800 leading-tight pl-3">
-                    {{ Breadcrumbs::render(Route::current()->getName(), $routeParams)}}
-                </h2>
-            </div>
-        </header>
 
-        <!-- Page Content -->
-        <main>
-            <div class="py-12">
-                <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-                    <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
-                        <div class="p-6 bg-white border-b border-gray-200">
-                            <x-alert/>
-                            {{ $slot }}
-                        </div>
-                    </div>
+        <div class="grid grid-rows-[auto_1fr] w-full h-full">
+            @include('components.header')
+
+            <main class="relative h-full flex-1 overflow-x-hidden overflow-y-auto">
+                {{-- profile pages fill the height, only their content below the tabs scrolls --}}
+                <div class="p-6 sm:px-8 sm:pb-8 [&>div]:mx-auto [&>div]:max-w-7xl has-[[data-profile-layout]]:flex has-[[data-profile-layout]]:flex-col has-[[data-profile-layout]]:h-full">
+                    <x-alert/>
+                    {{ $slot }}
                 </div>
-            </div>
-        </main>
-    </div>
-    @include('layouts.footer')
-</div>
-</body>
+            </main>
+        </div>
+
+        @fluxScripts
+
+        @persist('toast')
+            <flux:toast.group position="top end">
+                <flux:toast />
+            </flux:toast.group>
+        @endpersist
+
+    </body>
 </html>

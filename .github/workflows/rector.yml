@@ -1,0 +1,28 @@
+name: Rector
+
+on: push
+
+jobs:
+  rector:
+    name: Rector (dry-run)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up PHP and Composer
+        uses: ./.github/actions/setup-php
+        with:
+          composer-auth: ${{ secrets.COMPOSER_AUTH }}
+
+      - name: Rector cache
+        uses: actions/cache@v6
+        with:
+          path: /tmp/rector
+          key: ${{ runner.os }}-rector-${{ github.run_id }}
+          restore-keys: ${{ runner.os }}-rector-
+
+      - run: mkdir -p /tmp/rector
+
+      - name: Rector dry-run
+        run: vendor/bin/rector process --dry-run --config=rector.php

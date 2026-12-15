@@ -1,73 +1,154 @@
-<div class="flex-col space-y-4">
-    <div class="sm:flex sm:items-center">
-        <div class="sm:flex-auto">
-            <h1 class="text-base font-semibold leading-6 text-gray-900">{{ __('realms.admins_headline', ['name' => $community->getFirstAttribute('description'), 'uid' => $community_name]) }}</h1>
-            <p class="mt-2 text-sm text-gray-700">
-                {{  __('realms.admins_explanation') }}
-                <x-link class="inline-flex items-baseline" href="mailto:{{ config('app.help_contact_mail') }}">
-                    <x-fas-envelope class="w-3 h-3 items-baseline ml-1"/> {{ __('Contact us') }}
-                </x-link>
-            </p>
-        </div>
-        <div class="mt-4 sm:ml-16 sm:mt-0 sm:flex-none">
-            <x-button.link-primary :href="route('realms.admins.new', ['uid' => $community_name])" class="flex"
-                :disabled="auth()->user()->cannot('add_admin', $community)"
+<div class="max-w-7xl mx-auto w-full flex-col space-y-8" wire:init="loadAdmins">
+    <div class="flex flex-col sm:flex-row gap-6">
+        <div class="flex-1 space-y-4">
+            <flux:heading size="xl">{{ __('realms.admins_headline') }}</flux:heading>
+            <flux:text class="text-base">{{  __('realms.admins_explanation', ['operator' => config('app.operator_name')]) }}</flux:text>
+            <flux:button
+                size="sm"
+                variant="primary"
+                icon="mail"
+                href="mailto:{{ config('app.help_contact_mail') }}"
             >
-                <x-fas-plus class="text-white align-middle"/>&nbsp;{{ __('Add Admin') }}
-            </x-button.link-primary>
+                {{ __('common.contact_us') }}
+            </flux:button>
+        </div>
+        <div>
+            @can('add_admin', $community)
+                <flux:button
+                    variant="primary"
+                    icon="user-plus"
+                    wire:navigate
+                    :href="route('realms.admins.new', ['realm' => $community_name])"
+                >
+                    {{ __('realms.add_admin_button') }}
+                </flux:button>
+            @endcan
         </div>
     </div>
-    <div class="flex justify-between">
-        <x-input.group wire:model.live.debounce="search" placeholder="{{ __('realms.search_admins') }}"/>
 
+    <div class="flex flex-col sm:flex-row sm:items-end gap-2">
+        <flux:field class="sm:flex-1">
+            <flux:label>{{ __('realms.search_admins') }}</flux:label>
+            <flux:input icon="search" clearable wire:model.live="search" />
+        </flux:field>
+        <div class="flex items-center justify-end gap-2">
+            @if($layout === 'tiles')
+                <x-person.sort-direction :field="$sortField" :direction="$sortDirection" size="base" />
+            @endif
+            <x-person.layout-switch persist="realmAdmins.layout" size="base" />
+        </div>
     </div>
-    <x-table>
-        <x-slot name="head">
-            <x-table.heading
-                sortable wire:click="sortBy('full_name')" :direction="$sortField === 'full_name' ? $sortDirection : null"
-            >
-                {{ __('Name') }}
-            </x-table.heading>
-            <x-table.heading
-                sortable wire:click="sortBy('username')" :direction="$sortField === 'from' ? $sortDirection : null"
-            >
-                {{ __('Username') }}
-            </x-table.heading>
-            <x-table.heading/>
-        </x-slot>
-        @forelse($realm_admins as $realm_admin)
-            <x-table.row>
-                <x-table.cell>{{ $realm_admin->cn[0] }}</x-table.cell>
-                <x-table.cell>{{ $realm_admin->uid[0] }}</x-table.cell>
-                <x-table.cell>
-                    <x-button.link-danger :disabled="auth()->user()->cannot('remove_admin', $community)"
-                        wire:click="deletePrepare('{{ $realm_admin->uid[0] }}')">{{ __('Delete') }}
-                    </x-button.link-danger>
-                </x-table.cell>
-            </x-table.row>
-        @empty
-            <x-table.row>
-                <x-table.cell colspan="4">
-                    <div class="flex justify-center item-center">
-                        <span class="text-gray-400 text-xl py-2 font-medium">{{ __('realms.no_admins_found') }}</span>
-                    </div>
-                </x-table.cell>
-            </x-table.row>
-        @endforelse
-    </x-table>
+
+    <div wire:loading.flex wire:target="loadAdmins" class="flex justify-center py-16">
+        <flux:icon.loading />
+    </div>
+
+    <div wire:loading.remove wire:target="loadAdmins">
+        @if(count($realm_admins) > 0)
+            @if($layout === 'tiles')
+                <div class="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 mb-6">
+                    @foreach($realm_admins as $realm_admin)
+                        <x-person.tile
+                            wire:key="tile-{{ $realm_admin->uid[0] }}"
+                            :name="$realm_admin->cn[0]"
+                            :photo="isset($realm_admin->jpegPhoto[0]) ? 'data:image/jpeg;base64,'.$realm_admin->jpegPhoto[0] : null"
+                            :href="$isAdmin ? route('profile', ['realm' => $community_name, 'username' => $realm_admin->uid[0]]) : null"
+                        >
+                            @if($canRemoveAdmin)
+                                <x-slot:menu>
+                                    <flux:dropdown>
+                                        <flux:button size="xs" icon="ellipsis-vertical" />
+                                        <flux:menu>
+                                            <flux:menu.item variant="danger" icon="user-minus" wire:click="deletePrepare({{ Js::from($realm_admin->uid[0]) }})">
+                                                {{ __('common.delete') }}
+                                            </flux:menu.item>
+                                        </flux:menu>
+                                    </flux:dropdown>
+                                </x-slot:menu>
+                            @endif
+                        </x-person.tile>
+                    @endforeach
+                </div>
+            @else
+            <flux:table>
+                <flux:table.columns>
+                    <flux:table.column class="w-[55px]"></flux:table.column>
+                    <flux:table.column sortable :sorted="$sortField === 'cn'" :direction="$sortDirection" wire:click="sortBy('cn')">{{ __('common.name') }}</flux:table.column>
+                    <flux:table.column></flux:table.column>
+                </flux:table.columns>
+                <flux:table.rows>
+            @foreach($realm_admins as $realm_admin)
+                <flux:table.row>
+                    <flux:table.cell>
+                        @php
+                            $jpegPhoto = $realm_admin->jpegPhoto[0] ?? null;
+                            if ($jpegPhoto) {
+                                $jpegPhoto = 'data:image/jpeg;base64,' . $jpegPhoto;
+                            }
+                        @endphp
+                        <flux:avatar
+                            src="{{ $jpegPhoto }}"
+                            name="{{ $realm_admin->cn[0] }}"
+                        />
+                    </flux:table.cell>
+                    <flux:table.cell>
+                        @if($isAdmin)
+                            <flux:link
+                                wire:navigate
+                                :href="route('profile', ['realm' => $community_name, 'username' => $realm_admin->uid[0]])"
+                            >
+                                {{ $realm_admin->cn[0] }}
+                            </flux:link>
+                        @else
+                            {{ $realm_admin->cn[0] }}
+                        @endif
+                    </flux:table.cell>
+                    <flux:table.cell>
+                        <div class="flex justify-end items-center gap-2">
+                            @if($canRemoveAdmin)
+                                <flux:dropdown>
+                                    <flux:button size="sm" icon="ellipsis-vertical" />
+                                    <flux:menu>
+                                        <flux:menu.item
+                                            variant="danger"
+                                            icon="user-minus"
+                                            wire:click="deletePrepare({{ Js::from($realm_admin->uid[0]) }})"
+                                        >
+                                            {{ __('common.delete') }}
+                                        </flux:menu.item>
+                                    </flux:menu>
+                                </flux:dropdown>
+                            @endif
+                        </div>
+                    </flux:table.cell>
+                </flux:table.row>
+            @endforeach
+            </flux:table.rows>
+        </flux:table>
+            @endif
+
+            <div class="pagination">
+                <flux:pagination :paginator="$realm_admins" />
+            </div>
+        @else
+            <flux:callout variant="warning" icon="circle-alert" heading="{{ __('realms.no_admins_found') }}" />
+        @endif
+    </div>
+
+    <div class="block h-[1px]"></div>
 
     <form wire:submit="deleteCommit">
-        <x-modal.confirmation wire:model="showDeleteModal">
-            <x-slot:title>
-                {{ __('realms.delete_admin_title', ['name' => $deleteAdminName]) }}
-            </x-slot:title>
-            <x-slot:content>
-                {{ __('realms.delete_admin_warning', ['name' => $deleteAdminName]) }}
-            </x-slot:content>
-            <x-slot:footer>
-                <x-button.secondary wire:click="close()">{{ __('Cancel') }}</x-button.secondary>
-                <x-button.danger type="submit">{{ __('Delete') }}</x-button.danger>
-            </x-slot:footer>
-        </x-modal.confirmation>
+        <flux:modal name="delete" class="md:w-lg">
+            <div class="space-y-6">
+                <div>
+                    <flux:heading size="lg" class="modal-header">{{ __('realms.delete_admin_title', ['name' => $deleteAdminName]) }}</flux:heading>
+                    <flux:text class="mt-2">{{ __('realms.delete_admin_warning', ['name' => $deleteAdminName]) }}</flux:text>
+                </div>
+                <div class="flex justify-end gap-2">
+                    <flux:button wire:click="close()" icon="ban">{{ __('common.cancel') }}</flux:button>
+                    <flux:button variant="primary" type="submit" icon="trash-2">{{ __('common.delete') }}</flux:button>
+                </div>
+            </div>
+        </flux:modal>
     </form>
 </div>

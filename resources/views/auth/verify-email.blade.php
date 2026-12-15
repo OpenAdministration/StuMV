@@ -1,33 +1,41 @@
-<x-guest-layout>
+<x-guest-layout :branding="$branding">
     <x-auth-card>
-
-        <div class="mb-4 text-sm text-gray-600">
-            {{ __('auth.verification_text') }}
-        </div>
-
-        @if (session('status') == 'verification-link-sent')
-            <div class="mb-4 font-medium text-sm text-green-600">
-                {{ __('auth.verification_link_sent_text') }}
+        @if(session('status') == 'verification-link-sent')
+            <div class="w-full max-w-[28rem]!">
+                <flux:callout variant="success" icon="circle-check" heading="{{ __('auth.verification_link_sent_text') }}" />
             </div>
         @endif
 
-        <div class="mt-4 flex items-center justify-between">
-            <form method="POST" action="{{ route('verification.send') }}">
-                @csrf
-                <div>
-                    <x-button type="submit">
-                        {{ __('Resend verification Email') }}
-                    </x-button>
-                </div>
-            </form>
+        <flux:card class="p-0 w-full bg-zinc-50 dark:bg-zinc-800 max-w-[28rem]! mx-auto border-1 shadow-sm divide-y divide-zinc-200 dark:divide-zinc-700">
+            <div class="px-6 py-8">
+                <x-auth-logo :branding="$branding" />
+            </div>
 
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
+            <div class="p-6">
+                <div>{{ __('auth.verification_text') }}</div>
+            </div>
 
-                <button type="submit" class="underline text-sm text-gray-600 hover:text-gray-900">
-                    {{ __('Log out') }}
-                </button>
-            </form>
-        </div>
+            <div class="p-6 flex flex-wrap gap-2 items-center justify-end">
+                <form method="POST" action="{{ route('realm.logout', $realm) }}">
+                    @csrf
+                    <flux:button
+                        type="submit"
+                        icon="log-out"
+                    >
+                        {{ __('auth.log_out') }}
+                    </flux:button>
+                </form>
+                <form method="POST" action="{{ route('verification.send', $realm) }}">
+                    @csrf
+                    <flux:button
+                        variant="primary"
+                        type="submit"
+                        icon="send"
+                    >
+                        {{ __('auth.send_verification_email') }}
+                    </flux:button>
+                </form>
+            </div>
+        </flux:card>
     </x-auth-card>
 </x-guest-layout>

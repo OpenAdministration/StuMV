@@ -20,6 +20,7 @@ return [
     'after_or_equal' => 'The :attribute must be a date after or equal to :date.',
     'alpha' => 'The :attribute must only contain letters.',
     'alpha_dash' => 'The :attribute must only contain letters, numbers, dashes and underscores.',
+    'username' => 'May only contain lowercase letters, numbers, dashes, underscores and dots.',
     'alpha_num' => 'The :attribute must only contain letters and numbers.',
     'array' => 'The :attribute must be an array.',
     'before' => 'The :attribute must be a date before :date.',
@@ -88,6 +89,8 @@ return [
         'numeric' => 'The :attribute must not be greater than :max.',
         'string' => 'The :attribute must not be greater than :max characters.',
     ],
+    'svg_invalid' => 'The SVG file is invalid or contains nothing to display.',
+    'public_https_url' => 'The address must start with https:// and point to a publicly reachable server.',
     'mimes' => 'The :attribute must be a file of type: :values.',
     'mimetypes' => 'The :attribute must be a file of type: :values.',
     'min' => [
@@ -135,6 +138,7 @@ return [
     'uploaded' => 'The :attribute failed to upload.',
     'url' => 'The :attribute must be a valid URL.',
     'uuid' => 'The :attribute must be a valid UUID.',
+    'disabled' => 'Cannot be changed.',
 
     /*
     |--------------------------------------------------------------------------
@@ -164,6 +168,14 @@ return [
     |
     */
 
-    'attributes' => [],
+    'attributes' => [
+        'email' => 'email address',
+        'start_date' => 'start date',
+        'end_date' => 'end date',
+        'decision_date' => 'decision date',
+        'password' => 'password',
+        'username' => 'username',
+        'mail' => 'email address',
+    ],
 
 ];

@@ -1,43 +1,83 @@
-<x-guest-layout>
+<x-guest-layout :branding="$branding">
     <x-auth-card>
+        @php($hasIdentityProviders = $identityProviders->isNotEmpty())
+
         <!-- Session Status -->
-        <x-auth-session-status class="mb-4" :status="session('status')" />
+        @if(session('status'))
+            <div @class(['w-full max-w-[28rem]!', 'md:max-w-[52rem]!' => $hasIdentityProviders])>
+                <x-auth-session-status :status="session('status')" />
+            </div>
+        @endif
 
-        <!-- Validation Errors -->
-        <h2 class="font-bold text-gray-900 sm:truncate sm:tracking-tight">{{ __('Login') }}</h2>
-        <form method="POST" action="{{ route('login') }}">
+        <form method="POST" action="{{ route('realm.login', $realm) }}" class="w-full flex">
             @csrf
-            <!-- Email Address -->
-            <x-input.group :label="__('Username or Mail')" class="block mt-1 w-full" name="uid" id="uid" :value="old('uid')" required autofocus />
+                <flux:card class="p-0 w-full bg-zinc-50 dark:bg-zinc-800 max-w-[28rem]! {{ $hasIdentityProviders ? 'md:max-w-[52rem]!' : '' }} mx-auto border-1 shadow-sm divide-y divide-zinc-200 dark:divide-zinc-700">
+                <div class="px-6 py-8">
+                    <x-auth-logo :branding="$branding" />
+                </div>
 
-            <!-- Password -->
-            <x-input.group type="password" class="block mt-1 w-full" :label="__('Password')" id="password" name="password" required autocomplete="current-password"/>
+                <div @class(['grid grid-cols-1', 'md:grid-cols-2' => $hasIdentityProviders])>
+                    <div @class(['p-6 flex flex-col space-y-4', 'max-md:pb-8' => $hasIdentityProviders])>
+                        @if($loginNotice = $branding?->loginNoticeHtml())
+                            <flux:callout icon="info" color="sky">
+                                <flux:callout.text class="space-y-2 [&_a]:underline [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-5 [&_ol]:pl-5">
+                                    {!! $loginNotice !!}
+                                </flux:callout.text>
+                            </flux:callout>
+                        @endif
 
-            <!-- Remember Me -->
-            <div class="block mt-4">
-                <label for="remember_me" class="inline-flex items-center">
-                    <input id="remember_me" type="checkbox" class="rounded border-gray-300 text-indigo-600 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50" name="remember">
-                    <span class="ml-2 text-sm text-gray-600">{{ __('Remember me') }}</span>
-                </label>
-            </div>
+                        <flux:field>
+                            <flux:label>{{ __('auth.username_or_mail') }}</flux:label>
+                            <flux:input type="text" name="uid" id="uid" :value="old('uid')" required autofocus />
+                            <flux:error name="uid" />
+                        </flux:field>
 
-            <div class="flex items-center justify-end mt-4">
-                @if (Route::has('password.request'))
-                    <a class="underline text-sm text-indigo-500 hover:text-indigo-700" href="{{ route('password.request') }}">
-                        {{ __('Forgot your password?') }}
-                    </a>
-                @endif
+                        <flux:field>
+                            <flux:label>{{ __('common.password') }}</flux:label>
+                            <flux:input type="password" name="password" id="password" required />
+                            <flux:error name="password" />
+                        </flux:field>
 
-                <x-button.primary class="ml-3" type="submit">
-                    {{ __('Log in') }}
-                </x-button.primary>
-            </div>
+                        <flux:otp
+                            name="code"
+                            length="6"
+                            autocomplete="one-time-code"
+                            :label="__('auth.two_factor_code')"
+                            :badge="$twoFactorRequiredForAll ? null : __('common.optional')"
+                            class="w-full! [&>*]:flex-1! [&>*]:w-auto!"
+                        />
+
+                        <flux:button variant="primary" icon="log-in" type="submit" class="mt-4">{{ __('auth.log_in') }}</flux:button>
+                    </div>
+
+                    @if($hasIdentityProviders)
+                        <div class="px-6 pb-6 md:pt-6 flex flex-col md:justify-center gap-4 md:border-l border-zinc-200 dark:border-zinc-700 md:bg-zinc-100 md:dark:bg-zinc-900/40">
+                            <flux:separator text="{{ __('auth.or_log_in_with') }}" class="[&>span]:text-xs [&>span]:uppercase [&>span]:tracking-wider" />
+
+                            <div class="flex flex-col gap-2">
+                                @foreach($identityProviders as $identityProvider)
+                                    <flux:button align="start" class="h-13! ps-2.5! pe-3! gap-3!" href="{{ route('identity-provider.redirect', ['realm' => $realm, 'provider' => $identityProvider->id]) }}">
+                                        @if($identityProvider->logo_id)
+                                            <flux:avatar size="sm" class="shrink-0" src="{{ asset('storage/identity-provider-logos/'.$identityProvider->logo_id) }}" alt="" />
+                                        @else
+                                            <flux:avatar size="sm" class="shrink-0"><flux:icon.landmark class="size-5 opacity-75" /></flux:avatar>
+                                        @endif
+                                        <span class="min-w-0 flex-1 truncate text-start">{{ $identityProvider->name }}</span>
+                                        <flux:icon.chevron-right class="size-4 shrink-0 text-zinc-400" />
+                                    </flux:button>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+                </div>
+
+                <div class="p-6 grid {{ $realm->isAdminRealm() ? '' : 'sm:grid-cols-2 gap-2' }}">
+                    <flux:button icon="key-round" wire:navigate href="{{ route('password.request', $realm) }}">{{ __('auth.forgot_password') }}</flux:button>
+                    @unless($realm->isAdminRealm())
+                        <flux:button icon="user-plus" wire:navigate href="{{ route('realm.register', $realm) }}">{{ __('auth.sign_up_prompt') }}</flux:button>
+                    @endunless
+                </div>
+            </flux:card>
         </form>
-        <x-slot:footer class="text-sm space-x-1">
-            <span class="text-gray-500">{{ __("Don't have an account?") }}</span>
-            <a class="underline text-indigo-600 hover:text-indigo-700" href="{{ route('register') }}">
-                {{ __('Sign up and get started!') }}
-            </a>
-        </x-slot:footer>
     </x-auth-card>
 </x-guest-layout>
