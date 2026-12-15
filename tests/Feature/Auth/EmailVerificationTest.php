@@ -8,15 +8,13 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
+use Tests\Support\TestLdap;
 
 uses(RefreshDatabase::class);
 
 test('email verification screen can be rendered', function (): void {
     $community = newCommunity();
-    $user = User::factory()->create([
-        'email_verified_at' => null,
-        'realm' => $community->getShortCode(),
-    ]);
+    $user = tap(TestLdap::member($community), fn (User $user): bool => $user->forceFill(['email_verified_at' => null])->save());
 
     $response = $this->actingAs($user)->get("/{$community->getShortCode()}/verify-email");
 
@@ -25,10 +23,7 @@ test('email verification screen can be rendered', function (): void {
 
 test('email can be verified', function (): void {
     $community = newCommunity();
-    $user = User::factory()->create([
-        'email_verified_at' => null,
-        'realm' => $community->getShortCode(),
-    ]);
+    $user = tap(TestLdap::member($community), fn (User $user): bool => $user->forceFill(['email_verified_at' => null])->save());
 
     Event::fake();
 
@@ -90,10 +85,7 @@ test('a verification link for another realm is rejected', function (): void {
 
 test('email is not verified with invalid hash', function (): void {
     $community = newCommunity();
-    $user = User::factory()->create([
-        'email_verified_at' => null,
-        'realm' => $community->getShortCode(),
-    ]);
+    $user = tap(TestLdap::member($community), fn (User $user): bool => $user->forceFill(['email_verified_at' => null])->save());
 
     $verificationUrl = URL::temporarySignedRoute(
         'verification.verify',
@@ -113,10 +105,7 @@ test('resending the verification email dispatches the notification after the res
     // deferred (Notification::fake() intercepts before any queueing/timing
     // distinction would be observable in a test).
     $community = newCommunity();
-    $user = User::factory()->create([
-        'email_verified_at' => null,
-        'realm' => $community->getShortCode(),
-    ]);
+    $user = tap(TestLdap::member($community), fn (User $user): bool => $user->forceFill(['email_verified_at' => null])->save());
 
     Notification::fake();
 
@@ -130,7 +119,7 @@ test('resending the verification email dispatches the notification after the res
 
 test('a verified user is sent on from the prompt and the resend action', function (): void {
     $community = newCommunity();
-    $user = User::factory()->create(['realm' => $community->getShortCode()]);
+    $user = TestLdap::member($community);
     Notification::fake();
     $home = RouteServiceProvider::home($community->getShortCode());
 
