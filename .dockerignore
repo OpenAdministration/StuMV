@@ -14,3 +14,7 @@ storage/logs
 .phpunit.result.cache
 .idea
 .vscode
+.env
+.env.*
+auth.json
+storage/*.key
