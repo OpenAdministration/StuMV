@@ -2,7 +2,9 @@
 
 use App\Livewire\Settings\Api\EditApiClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Laravel\Passport\ClientRepository;
+use Laravel\Passport\Token;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -34,6 +36,24 @@ test('a client\'s name and scopes can be updated', function (): void {
     expect($client->name)->toBe('My Renamed Client')
         ->and($client->scopes)->toBe(['committees', 'users']);
 });
+
+test('withdrawing a scope revokes the client\'s existing tokens, adding one does not', function (array $scopes, bool $revoked): void {
+    $community = newCommunity();
+    $client = resolve(ClientRepository::class)->createClientCredentialsGrantClient('My API Client');
+    $client->forceFill(['community_uid' => $community->getShortCode(), 'scopes' => ['committees', 'users']])->save();
+    $token = Token::forceCreate(['id' => Str::random(80), 'client_id' => $client->id, 'scopes' => ['committees', 'users'], 'revoked' => false, 'expires_at' => now()->addHour()]);
+    actingAsAdmin($community);
+
+    Livewire::test(EditApiClient::class, ['realm' => $community, 'client' => $client])
+        ->set('scopes', $scopes)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect($token->fresh()->revoked)->toBe($revoked);
+})->with([
+    'one withdrawn' => [['committees'], true],
+    'one added' => [['committees', 'users', 'groups'], false],
+]);
 
 test('editing a client requires at least one scope', function (): void {
     $community = newCommunity();

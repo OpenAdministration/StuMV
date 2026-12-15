@@ -61,11 +61,17 @@ class EditApiClient extends Component
         abort_unless($client->hasGrantType('client_credentials'), 404);
 
         $before = $client->activityLogSnapshot();
+        $scopesRemoved = array_diff($client->scopes ?? [], $this->scopes) !== [];
         $clients->update($client, $this->name, []);
         $client->forceFill([
             'scopes' => array_values($this->scopes),
         ])->save();
         $client->recordAction('updated', before: $before);
+
+        // a withdrawn scope must not live on in tokens issued before; the client just fetches a new one
+        if ($scopesRemoved) {
+            $client->tokens()->each(fn ($token) => $token->revoke());
+        }
 
         Flux::toast(variant: 'success', text: __('api_clients.edit_success'));
 
