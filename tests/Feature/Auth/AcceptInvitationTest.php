@@ -301,3 +301,22 @@ test('an LDAP failure while accepting is shown and leaves the invitation open', 
 
     expect($invitation->fresh()->accepted_at)->toBeNull();
 });
+
+test('a submission whose invitation another one has claimed in the meantime creates no account', function (): void {
+    $community = newCommunity();
+    $email = $this->username.'@example.test';
+    $invitation = Invitation::create(['realm' => $community->getShortCode(), 'email' => $email, 'expires_at' => now()->addDays(7)]);
+
+    $component = Livewire::test('accept-invitation', ['realm' => $community, 'invitation' => $invitation, 'hash' => sha1($email)])
+        ->set('first_name', 'Invited')
+        ->set('last_name', 'Person')
+        ->set('username', $this->username)
+        ->set('password', $this->password)
+        ->set('password_confirmation', $this->password);
+
+    $invitation->update(['accepted_at' => now()]);
+
+    $component->call('save')->assertNotFound();
+
+    expect(TestLdap::findByUsername($this->username))->toBeNull();
+});

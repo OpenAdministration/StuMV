@@ -18,6 +18,7 @@ use LdapRecord\LdapRecordException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
+use Throwable;
 
 class AcceptInvitation extends Component
 {
@@ -103,14 +104,14 @@ class AcceptInvitation extends Component
 
         $community = Community::findOrFailByUid($this->realm_uid);
 
-        // Re-fetched (not the one resolved in mount()) and re-scoped by
-        // realm + not-yet-accepted, so a second concurrent submission of the
-        // same link can't create the account - and its role memberships -
-        // twice.
-        $invitation = Invitation::where('id', $this->invitation_id)
+        // Claimed in one conditional update, so of two concurrent submissions only one creates an account
+        $claimed = Invitation::whereKey($this->invitation_id)
             ->where('realm', $this->realm_uid)
             ->whereNull('accepted_at')
-            ->firstOrFail();
+            ->update(['accepted_at' => now()]);
+        abort_if($claimed === 0, 404);
+
+        $invitation = Invitation::findOrFail($this->invitation_id);
 
         try {
             $eloquentUser = resolve(LdapAccountRegistrar::class)->register(
@@ -121,33 +122,38 @@ class AcceptInvitation extends Component
                 $invitation->email,
                 $this->password,
             );
+        } catch (Throwable $throwable) {
+            // no account, so the link stays usable for another try
+            $invitation->update(['accepted_at' => null]);
 
-            $eloquentUser->markEmailAsVerified();
-            $this->recordTermsAcceptance($this->username);
-
-            foreach ($invitation->roleSelections as $selection) {
-                $membership = RoleMembership::create([
-                    'role_cn' => $selection->role_cn,
-                    'committee_dn' => $selection->committee_dn,
-                    'realm' => $this->realm_uid,
-                    'username' => $this->username,
-                    'from' => today(),
-                ]);
-                $membership->recordAction('created');
-                resolve(RoleMembershipLdapSync::class)->sync($membership);
+            if (! $throwable instanceof LdapRecordException) {
+                throw $throwable;
             }
 
-            $invitation->update(['accepted_at' => now()]);
-            // the inviting person is the actor of invitation.created
-            $invitation->recordAction('accepted', ['person' => $eloquentUser->uid]);
+            report($throwable);
+            $this->addError('username', $throwable->getDetailedError()?->getErrorMessage() ?? __('user.error.registration_failed'));
 
-            return to_route('realm.login', ['realm' => $this->realm_uid])->with('status', __('invitations.accept_success'));
-
-        } catch (LdapRecordException $ldapRecordException) {
-            report($ldapRecordException);
-            $this->addError('username', $ldapRecordException->getDetailedError()?->getErrorMessage() ?? __('user.error.registration_failed'));
+            return null;
         }
 
-        return null;
+        $eloquentUser->markEmailAsVerified();
+        $this->recordTermsAcceptance($this->username);
+
+        foreach ($invitation->roleSelections as $selection) {
+            $membership = RoleMembership::create([
+                'role_cn' => $selection->role_cn,
+                'committee_dn' => $selection->committee_dn,
+                'realm' => $this->realm_uid,
+                'username' => $this->username,
+                'from' => today(),
+            ]);
+            $membership->recordAction('created');
+            resolve(RoleMembershipLdapSync::class)->sync($membership);
+        }
+
+        // the inviting person is the actor of invitation.created
+        $invitation->recordAction('accepted', ['person' => $eloquentUser->uid]);
+
+        return to_route('realm.login', ['realm' => $this->realm_uid])->with('status', __('invitations.accept_success'));
     }
 }

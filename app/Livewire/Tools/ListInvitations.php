@@ -32,13 +32,14 @@ class ListInvitations extends Component
 
         return view('livewire.tools.list-invitations', [
             'pending' => $pending,
+            'roleLabels' => $pending->mapWithKeys(fn (Invitation $invitation): array => [$invitation->id => $this->roleLabelsFor($invitation)]),
         ])->title(__('tools.pending_invitations_headline'));
     }
 
     /**
      * @return array<int, string> "Committee › Role" labels for one invitation's staged selections
      */
-    public function roleLabelsFor(Invitation $invitation): array
+    private function roleLabelsFor(Invitation $invitation): array
     {
         return $invitation->roleSelections
             ->map(function (InvitationRoleSelection $selection): string {

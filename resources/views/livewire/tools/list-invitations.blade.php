@@ -31,7 +31,7 @@
                     <flux:table.row>
                         <flux:table.cell>{{ $invitation->email }}</flux:table.cell>
                         <flux:table.cell>
-                            @forelse($this->roleLabelsFor($invitation) as $label)
+                            @forelse($roleLabels[$invitation->id] as $label)
                                 <div>{{ $label }}</div>
                             @empty
                                 <flux:separator />

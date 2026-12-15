@@ -7,6 +7,7 @@ use App\Models\InvitationRoleSelection;
 use App\Notifications\UserInvitation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Livewire\Exceptions\MethodNotFoundException;
 use Livewire\Livewire;
 use Tests\Support\TestLdap;
 
@@ -149,7 +150,16 @@ test('a selection whose committee or role is gone is shown by its stored name', 
     InvitationRoleSelection::create(['invitation_id' => $invitation->id, 'committee_dn' => $goneCommittee, 'role_cn' => 'kasse']);
     InvitationRoleSelection::create(['invitation_id' => $invitation->id, 'committee_dn' => $committee->getDn(), 'role_cn' => 'vanished']);
 
-    $labels = Livewire::test(ListInvitations::class, ['realm' => $community])->instance()->roleLabelsFor($invitation->fresh());
+    Livewire::test(ListInvitations::class, ['realm' => $community])
+        ->assertViewHas('roleLabels', fn ($labels): bool => $labels[$invitation->id] === ["{$goneCommittee} › kasse", $committee->getFirstAttribute('description').' › vanished']);
+});
 
-    expect($labels)->toBe(["{$goneCommittee} › kasse", $committee->getFirstAttribute('description').' › vanished']);
+test('role labels cannot be fetched for any invitation from the client', function (): void {
+    $other = newCommunity();
+    $foreign = Invitation::create(['realm' => $other->getShortCode(), 'email' => 'foreign@not-a-registerable-domain.invalid', 'expires_at' => now()->addDays(7)]);
+    $community = newCommunity();
+    actingAsAdmin($community);
+
+    expect(fn () => Livewire::test(ListInvitations::class, ['realm' => $community])->call('roleLabelsFor', $foreign->id))
+        ->toThrow(MethodNotFoundException::class);
 });
