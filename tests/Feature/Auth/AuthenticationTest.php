@@ -145,6 +145,18 @@ test('failed attempts from many addresses are throttled per account, username an
     expect(session('errors')->first('uid'))->toStartWith(Str::before(__('auth.throttle'), ':seconds'));
 });
 
+test('failed attempts against many accounts from one address are throttled per address', function (): void {
+    $community = newCommunity();
+    $attempt = fn (string $login) => $this->post(route('realm.login', $community), ['uid' => $login, 'password' => 'Spring2026!']);
+
+    foreach (range(1, 50) as $i) {
+        $attempt("sprayed{$i}")->assertSessionHasErrors(['uid' => __('auth.failed')]);
+    }
+
+    $attempt('sprayed51')->assertSessionHasErrors('uid');
+    expect(session('errors')->first('uid'))->toStartWith(Str::before(__('auth.throttle'), ':seconds'));
+});
+
 test('picking a realm leads to its login page, and logged-in users skip both pages', function (): void {
     $community = newCommunity();
 

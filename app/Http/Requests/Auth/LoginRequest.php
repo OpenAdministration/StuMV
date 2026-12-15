@@ -23,6 +23,11 @@ class LoginRequest extends FormRequest
 
     private const int ACCOUNT_DECAY_SECONDS = 900;
 
+    // Per address across all accounts, against spraying one password over many; generous for campus NAT
+    private const int IP_MAX_ATTEMPTS = 50;
+
+    private const int IP_DECAY_SECONDS = 900;
+
     private ?string $accountThrottleKey = null;
 
     /**
@@ -81,10 +86,10 @@ class LoginRequest extends FormRequest
         if (! $auth) {
             RateLimiter::hit($this->throttleKey());
             RateLimiter::hit($this->accountThrottleKey(), self::ACCOUNT_DECAY_SECONDS);
+            RateLimiter::hit($this->ipThrottleKey(), self::IP_DECAY_SECONDS);
 
-            if ($this->code() === '' && $this->resendVerificationIfUnconfirmed($attribute, $value)) {
-                throw ValidationException::withMessages(['uid' => trans('auth.unverified')]);
-            }
+            // same answer either way, so it doesn't reveal which accounts await confirmation
+            $this->resendVerificationIfUnconfirmed($attribute, $value);
 
             throw ValidationException::withMessages([
                 'uid' => trans($this->code() === '' ? 'auth.failed' : 'auth.two_factor_failed'),
@@ -106,6 +111,7 @@ class LoginRequest extends FormRequest
         $key = match (true) {
             RateLimiter::tooManyAttempts($this->throttleKey(), 5) => $this->throttleKey(),
             RateLimiter::tooManyAttempts($this->accountThrottleKey(), self::ACCOUNT_MAX_ATTEMPTS) => $this->accountThrottleKey(),
+            RateLimiter::tooManyAttempts($this->ipThrottleKey(), self::IP_MAX_ATTEMPTS) => $this->ipThrottleKey(),
             default => null,
         };
 
@@ -133,6 +139,12 @@ class LoginRequest extends FormRequest
         return Str::lower($this->login()).'|'.$this->ip();
     }
 
+    /** Not cleared by a successful login, or logging into an own account would reset it */
+    public function ipThrottleKey(): string
+    {
+        return 'login-ip:'.$this->ip();
+    }
+
     /** Keyed by the account's own uid, so its username and email share one count. */
     public function accountThrottleKey(): string
     {
@@ -150,29 +162,27 @@ class LoginRequest extends FormRequest
             .'|'.Str::lower(is_string($uid) ? $uid : $this->login());
     }
 
-    // Locked until confirmed, so the bind fails; resend the link instead of a bare "unknown credentials"
-    private function resendVerificationIfUnconfirmed(string $attribute, string $value): bool
+    // Locked until confirmed, so the bind fails; the failure message mentions the resent link
+    private function resendVerificationIfUnconfirmed(string $attribute, string $value): void
     {
         $realm = $this->route('realm');
         if (! $realm instanceof Community) {
-            return false;
+            return;
         }
 
         $entry = LdapUser::query()->in($realm->peopleDn())->select(['*', 'pwdAccountLockedTime'])->where($attribute, '=', $value)->first();
         if (! RegistrationLock::isHeld($entry)) {
-            return false;
+            return;
         }
 
         $user = User::where('uid', $entry->getConvertedGuid())->first();
         if ($user === null || $user->hasVerifiedEmail()) {
-            return false;
+            return;
         }
 
         RateLimiter::attempt('verification-resend:'.$user->id, 1, function () use ($user): void {
             dispatch(fn () => $user->sendEmailVerificationNotification())->afterResponse();
         }, 600);
-
-        return true;
     }
 
     /** @return array{0: 'mail'|'uid', 1: string} */

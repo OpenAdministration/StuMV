@@ -121,6 +121,20 @@ describe('login', function (): void {
         expect(session('auth_methods'))->toBe(['pwd', 'otp']);
     });
 
+    test('a password split into password and code field does not count as a second factor', function (): void {
+        $community = newCommunity();
+        $ldap = TestLdap::makeUser(community: $community);
+        $ldap->setAttribute('userPassword', LdapPassword::hash('Aa1!digits123456'));
+        $ldap->save();
+        $user = TestLdap::databaseUser($ldap, $community);
+
+        $this->post(route('realm.login', ['realm' => $community->getShortCode()]), ['uid' => $user->username, 'password' => 'Aa1!digits', 'code' => '123456'])
+            ->assertRedirect(RouteServiceProvider::home($community->getShortCode()));
+
+        $this->assertAuthenticatedAs($user);
+        expect(session('auth_methods'))->toBe(['pwd']);
+    });
+
     test('the login page asks for the code up front', function (): void {
         $this->get(route('realm.login', ['realm' => newCommunity()->getShortCode()]))
             ->assertOk()

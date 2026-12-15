@@ -228,9 +228,11 @@ test('a self-registered account stays locked in LDAP until its email is confirme
     expect($lockedAt())->toBeString()->not->toBe(RegistrationLock::ADMIN_LOCK)
         ->and($dbUser->hasVerifiedEmail())->toBeFalse();
 
-    // signing in before confirming explains why and resends the link
+    // signing in before confirming resends the link, with the same answer a wrong password or unknown account gets
     $this->post(route('realm.login', ['realm' => 'testcom']), ['uid' => $this->username, 'password' => $this->password])
-        ->assertSessionHasErrors(['uid' => __('auth.unverified')]);
+        ->assertSessionHasErrors(['uid' => __('auth.failed')]);
+    $this->post(route('realm.login', ['realm' => 'testcom']), ['uid' => $this->username, 'password' => 'wrong-password'])
+        ->assertSessionHasErrors(['uid' => __('auth.failed')]);
     $this->assertGuest();
     Notification::assertSentTo($dbUser, VerifyEmail::class);
 

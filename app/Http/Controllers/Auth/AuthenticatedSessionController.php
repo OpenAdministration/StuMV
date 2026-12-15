@@ -65,7 +65,8 @@ class AuthenticatedSessionController extends Controller
         // Code on the same page as the password: a separate step would reveal which accounts use 2FA.
         $request->authenticate();
 
-        return $this->completeLogin($realm, $request, $request->code() === '' ? ['pwd'] : ['pwd', 'otp']);
+        // only a token makes the bind demand the code; without one the "code" was part of the password
+        return $this->completeLogin($realm, $request, User::current()->ldapOrNull()?->hasTotp() ? ['pwd', 'otp'] : ['pwd']);
     }
 
     /** @param  list<string>  $methods  OIDC "amr" values */
