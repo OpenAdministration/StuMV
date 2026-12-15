@@ -71,6 +71,8 @@ return [
     'list_id_invalid' => 'The list ID must look like name.domain, e.g. "vorstand.lists.example.org".',
     'list_domain_not_allowed' => 'This list is not under a domain released for this student body.',
     'list_exists' => 'This mailing list already exists in Mailman. Map it via "Link existing list".',
+    'list_not_found' => 'This mailing list does not exist in Mailman.',
+    'list_lookup_failed' => 'Mailman could not be asked whether this mailing list exists. See the log for details.',
     'list_create_failed' => 'The mailing list could not be created in Mailman. See the log for details.',
     'domains_fetch_failed' => 'The domains could not be fetched from Mailman.',
     'list_created_success' => 'The mailing list :name was created and mapped.',

@@ -76,6 +76,13 @@ class MailmanClient
         return $listId;
     }
 
+    public function listExists(string $listId): bool
+    {
+        $response = $this->request()->get("lists/{$listId}");
+
+        return $response->status() !== 404 && $response->throw()->successful();
+    }
+
     /**
      * @return array<int, MailmanMember>
      */

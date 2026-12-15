@@ -71,6 +71,8 @@ return [
     'list_id_invalid' => 'Die Listen-ID muss die Form name.domain haben, z. B. "vorstand.lists.example.org".',
     'list_domain_not_allowed' => 'Diese Liste liegt unter keiner Domain, die für diese Studierendenschaft freigegeben ist.',
     'list_exists' => 'Diese Mailingliste gibt es in Mailman bereits. Ordne sie über „Bestehende Liste verknüpfen“ zu.',
+    'list_not_found' => 'Diese Mailingliste gibt es in Mailman nicht.',
+    'list_lookup_failed' => 'Mailman konnte nicht gefragt werden, ob es diese Mailingliste gibt. Details stehen im Log.',
     'list_create_failed' => 'Die Mailingliste konnte nicht in Mailman angelegt werden. Details stehen im Log.',
     'domains_fetch_failed' => 'Die Domains konnten nicht von Mailman abgerufen werden.',
     'list_created_success' => 'Die Mailingliste :name wurde angelegt und zugeordnet.',

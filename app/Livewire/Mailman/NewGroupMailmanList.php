@@ -108,9 +108,10 @@ class NewGroupMailmanList extends Component
             : [
                 // Across realms too: two mappings would keep undoing each other's sync.
                 'mailman_list_id' => [
-                    'required', 'string', 'max:255', 'regex:/^[a-z0-9][a-z0-9._+-]*\.[a-z0-9.-]+$/',
+                    'bail', 'required', 'string', 'max:255', 'regex:/^[a-z0-9][a-z0-9._+-]*\.[a-z0-9.-]+$/',
                     Rule::unique('group_mailman_lists', 'mailman_list_id')->ignore($this->mappingId),
                     $this->listDomainAllowed(...),
+                    $this->listExistsInMailman(...),
                 ],
             ];
 
@@ -176,8 +177,7 @@ class NewGroupMailmanList extends Component
     // Only lists under a domain the operators released for this realm, so no other realm's lists get taken over
     private function listDomainAllowed(string $attribute, mixed $value, Closure $fail): void
     {
-        $unchanged = $this->mappingId !== null
-            && GroupMailmanList::where('realm', $this->uid)->whereKey($this->mappingId)->value('mailman_list_id') === $value;
+        $unchanged = is_string($value) && $this->isUnchangedList($value);
 
         $allowed = collect(MailmanDomainRealm::allowedFor($this->uid))
             ->contains(fn (string $domain): bool => is_string($value) && str_ends_with($value, '.'.$domain));
@@ -185,6 +185,32 @@ class NewGroupMailmanList extends Component
         if (! $unchanged && ! $allowed) {
             $fail(__('group_mailman_lists.list_domain_not_allowed'));
         }
+    }
+
+    private function listExistsInMailman(string $attribute, mixed $value, Closure $fail): void
+    {
+        if (! is_string($value) || $this->isUnchangedList($value)) {
+            return;
+        }
+
+        try {
+            $exists = resolve(MailmanClient::class)->listExists($value);
+        } catch (Throwable $e) {
+            Log::warning("Mailman: could not look up {$value}: {$e->getMessage()}");
+            $fail(__('group_mailman_lists.list_lookup_failed'));
+
+            return;
+        }
+
+        if (! $exists) {
+            $fail(__('group_mailman_lists.list_not_found'));
+        }
+    }
+
+    private function isUnchangedList(string $listId): bool
+    {
+        return $this->mappingId !== null
+            && GroupMailmanList::where('realm', $this->uid)->whereKey($this->mappingId)->value('mailman_list_id') === $listId;
     }
 
     private function creatingList(): bool

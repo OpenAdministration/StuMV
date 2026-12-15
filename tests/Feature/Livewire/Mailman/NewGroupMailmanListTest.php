@@ -5,6 +5,7 @@ use App\Models\GroupMailmanList;
 use App\Models\MailmanDomainRealm;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -12,6 +13,11 @@ use Livewire\Livewire;
 use Tests\Support\TestLdap;
 
 uses(RefreshDatabase::class);
+
+beforeEach(function (): void {
+    config(['services.mailman.api_url' => 'http://mailman.test/3.1']);
+    Http::fake(['mailman.test/3.1/lists/*' => Http::response(['list_id' => 'any'])]);
+});
 
 test('a group can be mapped to a mailman list', function (): void {
     $community = newCommunity();
@@ -466,4 +472,40 @@ test('a mapping whose domain is no longer released can still be edited unchanged
         ->set('moderator_groups', ['board'])
         ->call('save')
         ->assertHasNoErrors();
+});
+
+test('an existing list Mailman does not know cannot be mapped', function (): void {
+    Http::swap(new Factory);
+    Http::fake(['mailman.test/3.1/lists/typo.lists.example.org' => Http::response('', 404)]);
+    $community = newCommunity();
+    TestLdap::makeGroup($community, 'newsletter');
+    actingAsAdmin($community);
+    MailmanDomainRealm::create(['mail_host' => 'lists.example.org', 'realm' => $community->getShortCode()]);
+
+    Livewire::test(NewGroupMailmanList::class, ['realm' => $community])
+        ->set('member_groups', ['newsletter'])
+        ->set('mailman_list_id', 'typo.lists.example.org')
+        ->call('save')
+        ->assertHasErrors(['mailman_list_id' => __('group_mailman_lists.list_not_found')]);
+
+    expect(GroupMailmanList::count())->toBe(0);
+});
+
+test('an existing list is not mapped while Mailman cannot be asked about it', function (): void {
+    Log::spy();
+    Http::swap(new Factory);
+    Http::fake(['mailman.test/3.1/lists/newsletter.lists.example.org' => Http::response('', 500)]);
+    $community = newCommunity();
+    TestLdap::makeGroup($community, 'newsletter');
+    actingAsAdmin($community);
+    MailmanDomainRealm::create(['mail_host' => 'lists.example.org', 'realm' => $community->getShortCode()]);
+
+    Livewire::test(NewGroupMailmanList::class, ['realm' => $community])
+        ->set('member_groups', ['newsletter'])
+        ->set('mailman_list_id', 'newsletter.lists.example.org')
+        ->call('save')
+        ->assertHasErrors(['mailman_list_id' => __('group_mailman_lists.list_lookup_failed')]);
+
+    expect(GroupMailmanList::count())->toBe(0);
+    Log::shouldHaveReceived('warning')->with(Mockery::pattern('/could not look up newsletter\.lists\.example\.org/'));
 });

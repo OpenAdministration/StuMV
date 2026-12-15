@@ -16,6 +16,11 @@ use Tests\Support\TestLdap;
 
 uses(RefreshDatabase::class);
 
+beforeEach(function (): void {
+    config(['services.mailman.api_url' => 'http://mailman.test/3.1']);
+    Http::fake(['mailman.test/3.1/lists/*' => Http::response(['list_id' => 'any'])]);
+});
+
 afterEach(function (): void {
     Community::findByUid('logtest')?->delete(recursive: true);
 });
