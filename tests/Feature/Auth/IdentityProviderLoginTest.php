@@ -18,7 +18,9 @@ use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use Tests\Support\TestLdap;
 
@@ -169,6 +171,33 @@ test('a matching email alone does not log in, it mails a link that does in the s
     expect(IdentityProviderLink::sole()->only(['provider_id', 'external_sub', 'user_id']))
         ->toBe(['provider_id' => $provider->id, 'external_sub' => 'external-123', 'user_id' => $existingUser->id])
         ->and(ActivityLog::where('action', 'member.identity_provider_linked')->count())->toBe(1);
+});
+
+test('a link is confirmed only once, later logins go straight through', function (): void {
+    Notification::fake();
+    $community = newCommunity();
+    $existingUser = TestLdap::member($community);
+    $provider = makeIdentityProvider($community->getShortCode());
+    $userinfo = ['sub' => 'external-123', 'email' => $existingUser->email];
+    $dashboard = route('realms.dashboard', ['realm' => $community->getShortCode()]);
+
+    $this->get(loginViaIdentityProvider($community->getShortCode(), $provider, $userinfo));
+    $this->get(sentLinkConfirmationUrl($existingUser->email))->assertRedirect($dashboard);
+
+    auth()->logout();
+    $this->flushSession();
+    $this->assertGuest();
+    // routes keep their controller with the first login's HTTP mock, the cache its signing keys
+    Cache::flush();
+    collect(Route::getRoutes()->getRoutes())->each->flushController();
+
+    $this->get(loginViaIdentityProvider($community->getShortCode(), $provider, $userinfo))->assertRedirect($dashboard);
+
+    $this->assertAuthenticatedAs($existingUser->fresh());
+    // by URL: afterResponse() callbacks run again on every further request of a test
+    $urls = Notification::sent(new AnonymousNotifiable, ConfirmIdentityProviderLink::class)->pluck('url')->unique();
+    expect($urls)->toHaveCount(1)
+        ->and(IdentityProviderLink::count())->toBe(1);
 });
 
 /** @return array{User, string} */
