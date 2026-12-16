@@ -42,8 +42,7 @@
         "mockery/mockery": "^1.4.4",
         "pestphp/pest": "^5.0",
         "pestphp/pest-plugin-laravel": "^5.0",
-        "rector/rector": "^2.5",
-        "roave/security-advisories": "dev-latest"
+        "rector/rector": "^2.5"
     },
     "autoload": {
         "psr-4": {
