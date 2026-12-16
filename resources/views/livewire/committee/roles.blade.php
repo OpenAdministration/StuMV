@@ -25,15 +25,13 @@
                     {{ __('roles.new_button') }}
                 </flux:button>
             @endif
-            @unless($community->isAdminRealm())
-                <flux:button
-                    icon="user-star"
-                    wire:navigate
-                    :href="route('committees.moderators', ['realm' => $uid, 'ou' => $ou])"
-                >
-                    {{ __('committees.link_moderators') }}
-                </flux:button>
-            @endunless
+            <flux:button
+                icon="user-star"
+                wire:navigate
+                :href="route('committees.moderators', ['realm' => $uid, 'ou' => $ou])"
+            >
+                {{ __('committees.link_moderators') }}
+            </flux:button>
         </div>
     </div>
 

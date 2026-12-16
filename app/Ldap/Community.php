@@ -27,8 +27,8 @@ class Community extends OrganizationalUnit implements LdapImportable, UrlRoutabl
 
     /**
      * The dedicated realm superadmins live under - not a "real" community:
-     * no admins/moderators/domains/API clients of its own, see
-     * generateSkeleton(). Its members get moderator/admin/
+     * no admins/moderators/committees/domains/API or OIDC clients of its
+     * own, see generateSkeleton(). Its members get moderator/admin/
      * superadmin rights everywhere via CommunityPolicy instead.
      */
     public const ADMIN_REALM_UID = 'admin';
@@ -172,33 +172,30 @@ class Community extends OrganizationalUnit implements LdapImportable, UrlRoutabl
         return Group::query()->in($this->getDn())->list()->where('cn', 'admins')->firstOrFail();
     }
 
-    /** Creates the branch if missing: admin realms set up before they had groups and committees lack those two. */
-    public function ensureBranch(string $name): void
-    {
-        $dn = "ou=$name,".$this->getDn();
-        if (OrganizationalUnit::query()->find($dn) !== null) {
-            return;
-        }
-
-        $ou = new OrganizationalUnit(['ou' => $name, 'description' => "The $name"]);
-        $ou->setDn($dn);
-        $ou->save();
-    }
-
     /**
-     * @param  bool  $full  Whether to also create Domains and the
-     *                      admins/moderators groups. The dedicated "admin"
-     *                      superadmin realm needs neither - its members
-     *                      already get moderator/admin/superadmin rights
-     *                      everywhere via CommunityPolicy.
+     * @param  bool  $full  Whether to also create Groups/Committees/Domains
+     *                      and the admins/moderators groups. The dedicated
+     *                      "admin" superadmin realm needs none of that - it
+     *                      only ever holds People, and its members already
+     *                      get moderator/admin/superadmin rights everywhere
+     *                      via CommunityPolicy, not through its own groups.
      */
     public function generateSkeleton(bool $full = true): void
     {
         $this->save();
         Realm::ensure($this->getShortCode());
 
-        foreach (['People', 'Groups', 'Committees', ...($full ? ['Domains'] : [])] as $branch) {
-            $this->ensureBranch($branch);
+        $ous = $full
+            ? ['People' => 'The People', 'Groups' => 'The Groups', 'Committees' => 'The Committees', 'Domains' => 'The Domains']
+            : ['People' => 'The People'];
+
+        foreach ($ous as $ouName => $ouDescription) {
+            $ou = new OrganizationalUnit([
+                'ou' => $ouName,
+                'description' => $ouDescription,
+            ]);
+            $ou->setDn("ou=$ouName,".$this->getDn());
+            $ou->save();
         }
 
         if (! $full) {

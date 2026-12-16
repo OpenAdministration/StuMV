@@ -59,6 +59,7 @@ class EditOidcClient extends Component
 
     public function mount(Community $realm, PassportClient $client): void
     {
+        abort_if($realm->isAdminRealm(), 404);
         $this->uid = $realm->getFirstAttribute('ou');
 
         abort_if($client->community_uid !== $this->uid || ! $client->hasGrantType('authorization_code'), 404);

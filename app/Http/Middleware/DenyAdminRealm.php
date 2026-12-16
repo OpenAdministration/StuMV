@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The dedicated "admin" superadmin realm has no admins/moderators groups,
- * mailing lists, domains, or API clients of its own (see
+ * committees, roles, groups, domains, or API/OIDC clients of its own (see
  * Community::generateSkeleton()) - block the routes that manage those
  * outright, rather than letting each one fail confusingly against
  * substructure that was never created.

@@ -44,6 +44,7 @@ class NewOidcClient extends Component
 
     public function mount(Community $realm): void
     {
+        abort_if($realm->isAdminRealm(), 404);
         $this->uid = $realm->getFirstAttribute('ou');
     }
 

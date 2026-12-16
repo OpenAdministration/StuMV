@@ -6,7 +6,6 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Passport\ClientRepository;
 use Livewire\Livewire;
-use Tests\Support\TestLdap;
 
 uses(RefreshDatabase::class);
 
@@ -88,22 +87,10 @@ test('a non-admin cannot view the OIDC client list', function (): void {
     $this->get(route('realms.oidc-clients', ['realm' => $community->getShortCode()]))->assertForbidden();
 });
 
-test('a superadmin sees the OIDC clients of the admin realm only', function (): void {
+test('the admin realm has no OIDC clients feature', function (): void {
     actingAsSuperAdmin();
-    makeOidcClient('Admin Tool', 'admin');
-    makeOidcClient('Community Wiki', newCommunity()->getShortCode());
 
-    $this->get(route('realms.oidc-clients', ['realm' => 'admin']))
-        ->assertOk()
-        ->assertSee('Admin Tool')
-        ->assertDontSee('Community Wiki');
-});
-
-test('a community admin cannot view the OIDC clients of the admin realm', function (): void {
-    TestLdap::superAdmin();
-    actingAsAdmin(newCommunity());
-
-    $this->get(route('realms.oidc-clients', ['realm' => 'admin']))->assertForbidden();
+    $this->get(route('realms.oidc-clients', ['realm' => 'admin']))->assertNotFound();
 });
 
 test('clicking the sorted column reverses the order, another column sorts ascending', function (): void {

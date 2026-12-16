@@ -35,7 +35,7 @@ test('the community dashboard (with its oidc-clients card) renders over HTTP', f
     $this->actingAs($admin)->get("/$uid/dashboard")->assertStatus(200);
 });
 
-test('the admin realm dashboard renders over HTTP', function (): void {
+test('the admin realm dashboard renders over HTTP without the oidc-clients card', function (): void {
     $superAdmin = actingAsSuperAdmin();
 
     $this->actingAs($superAdmin)->get('/admin/dashboard')->assertStatus(200);

@@ -450,37 +450,6 @@ test('a client configured to skip consent completes the code flow without a prom
     expect($response->headers->get('Location'))->toStartWith('https://example.test/callback?code=');
 });
 
-test('a superadmin signs in to a client of the admin realm', function (): void {
-    $user = TestLdap::superAdmin();
-    $group = TestLdap::makeGroup(Community::findOrFailByUid('admin'));
-    TestLdap::attach($group, $user->ldap());
-    $this->actingAs($user);
-
-    $client = resolve(ClientRepository::class)->createAuthorizationCodeGrantClient('Admin Tool', ['https://example.test/callback']);
-    $client->forceFill(['community_uid' => 'admin', 'scopes' => ['openid', 'groups'], 'requires_consent' => false])->save();
-
-    $authorize = $this->get(route('realm.passport.authorizations.authorize', [
-        'realm' => 'admin',
-        'client_id' => $client->id,
-        'redirect_uri' => 'https://example.test/callback',
-        'response_type' => 'code',
-        'scope' => 'openid groups',
-    ]));
-    parse_str((string) parse_url((string) $authorize->headers->get('Location'), PHP_URL_QUERY), $query);
-
-    $token = $this->post(route('realm.passport.token', ['realm' => 'admin']), [
-        'grant_type' => 'authorization_code',
-        'client_id' => $client->id,
-        'client_secret' => $client->plainSecret,
-        'redirect_uri' => 'https://example.test/callback',
-        'code' => $query['code'],
-    ])->assertOk();
-
-    $this->withToken($token->json('access_token'))->getJson('/admin/oauth/userinfo')
-        ->assertOk()
-        ->assertExactJson(['sub' => (string) $user->uid, 'groups' => [$group->getFirstAttribute('cn')]]);
-});
-
 test('the id_token\'s iss claim matches the discovery document\'s issuer exactly', function (): void {
     // Regression: App\Ldap\Community::issuerFor() is the single source of
     // truth for this across RealmDiscoveryController, IdTokenResponse and

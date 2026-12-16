@@ -21,7 +21,7 @@ test('an admin sees all settings tiles', function (): void {
         ->assertSee(route('realms.identity-providers', $uid));
 });
 
-test('the admin realm only offers the settings that apply to it', function (): void {
+test('the admin realm only offers editing and branding', function (): void {
     actingAsSuperAdmin();
     $uid = Community::ADMIN_REALM_UID;
 
@@ -29,7 +29,6 @@ test('the admin realm only offers the settings that apply to it', function (): v
         ->assertOk()
         ->assertSee(route('realms.edit', $uid))
         ->assertSee(route('realms.branding', $uid))
-        ->assertSee(route('realms.oidc-clients', $uid))
         ->assertDontSee(route('realms.domains', $uid))
         ->assertDontSee(route('realms.api-clients', $uid));
 });

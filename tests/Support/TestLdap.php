@@ -143,9 +143,6 @@ class TestLdap
                 self::$entries[] = $community;
             });
         Realm::ensure(Community::ADMIN_REALM_UID);
-        // a dev directory bootstrapped earlier may lack these
-        $adminRealm->ensureBranch('Groups');
-        $adminRealm->ensureBranch('Committees');
 
         $ldap = self::makeUser(community: $adminRealm);
 

@@ -80,7 +80,7 @@ flowchart TD
   base --> services["ou=Services<br/><small>Service-Konten, cn=read / cn=write</small>"]
   base --> policies["ou=Policies<br/><small>ppolicy</small>"]
   communities --> realm["ou=&lt;kürzel&gt;<br/><b>Community</b>"]
-  communities --> adminrealm["ou=admin<br/><small>Superadmins: ou=People, ou=Groups, ou=Committees</small>"]
+  communities --> adminrealm["ou=admin<br/><small>nur ou=People: Superadmins</small>"]
   realm --> people["ou=People<br/><b>User</b> (inetOrgPerson)"]
   realm --> committees["ou=Committees"]
   realm --> groups["ou=Groups<br/><b>Group</b>"]

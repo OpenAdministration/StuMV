@@ -101,15 +101,14 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         Route::livewire('{realm}/dashboard', CommunityDashboard::class)->name('realms.dashboard');
         Route::livewire('{realm}/members', ListMembers::class)->name('realms.members');
 
-        Route::livewire('{realm}/committees', ListCommitteesTree::class)->name('committees.list');
-        Route::livewire('{realm}/committees/{ou}', ListRoles::class)->name('committees.roles');
-        Route::livewire('{realm}/committees/{ou}/roles/{cn}', ListRoleMembers::class)->name('committees.roles.members');
-
-        // Everyone in the dedicated "admin" superadmin realm has full rights,
-        // so it has no moderators/admins - see Community::generateSkeleton().
+        // The dedicated "admin" superadmin realm has no moderators/admins
+        // groups or committees of its own - see Community::generateSkeleton().
         Route::middleware(['denyAdminRealm'])->group(function (): void {
             Route::livewire('{realm}/moderators', ListModerators::class)->name('realms.mods');
             Route::livewire('{realm}/admins', ListAdmins::class)->name('realms.admins');
+            Route::livewire('{realm}/committees', ListCommitteesTree::class)->name('committees.list');
+            Route::livewire('{realm}/committees/{ou}', ListRoles::class)->name('committees.roles');
+            Route::livewire('{realm}/committees/{ou}/roles/{cn}', ListRoleMembers::class)->name('committees.roles.members');
             Route::livewire('{realm}/committees/{ou}/moderators', ListCommitteeModerators::class)->name('committees.moderators');
         });
         // end member
@@ -117,28 +116,29 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
 
     // committee/community moderators only - role and role-membership actions
     // within a committee (or one moderated by an ancestor of it)
-    Route::middleware(['communityMod'])->group(function (): void {
+    Route::middleware(['communityMod', 'denyAdminRealm'])->group(function (): void {
         // mod
         Route::livewire('{realm}/committees/{ou}/new-role', NewRole::class)->name('committees.roles.new');
         Route::livewire('{realm}/committees/{ou}/roles/{cn}/edit', EditRole::class)->name('committees.roles.edit');
         Route::livewire('{realm}/committees/{ou}/roles/{cn}/new-member', AddUserToRole::class)->name('committees.roles.add-member');
         Route::livewire('{realm}/committees/{ou}/roles/{cn}/terminate-memberships', TerminateRoleMemberships::class)->name('committees.roles.terminate-memberships');
         Route::livewire('{realm}/committees/{ou}/roles/{cn}/memberships/{id}', EditRoleMembership::class)->name('committees.roles.members.edit');
-        Route::livewire('{realm}/committees/{ou}/new-moderator', NewCommitteeModerator::class)->name('committees.moderators.new')
-            ->middleware('denyAdminRealm');
+        Route::livewire('{realm}/committees/{ou}/new-moderator', NewCommitteeModerator::class)->name('committees.moderators.new');
         // end mod
     });
 
     // community moderators only - committees themselves are not delegable to
     // committee moderators, unlike their roles/role-memberships above
     Route::livewire('{realm}/new-committee', NewCommittee::class)->name('committees.new')
+        ->middleware('denyAdminRealm')
         ->can('moderator', 'realm');
     Route::livewire('{realm}/committees/{ou}/edit', EditCommittee::class)->name('committees.edit')
+        ->middleware('denyAdminRealm')
         ->can('moderator', 'realm');
 
     // mods, admins and superadmins - none of these tools are meaningful for
-    // the admin realm either (no domains/real members to compare or sync
-    // against)
+    // the admin realm either (no domains/committees/real members to compare
+    // or sync against)
     Route::middleware(['can:tools,realm', 'denyAdminRealm'])->group(function (): void {
         Route::livewire('{realm}/tools', ToolsDashboard::class)->name('tools.dashboard');
         Route::livewire('{realm}/tools/compare-email-list', CompareEmailList::class)->name('tools.compare-email-list');
@@ -151,10 +151,17 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     });
 
     Route::middleware(['communityAdmin'])->group(function (): void {
-        // admin - admins, mailing lists, domains, API clients, identity
-        // providers and terms do not apply to the admin realm
+        // admin - none of Groups/Domains/API-clients apply to the admin
+        // realm (see Community::generateSkeleton()), but editing the realm's
+        // own description does.
         Route::middleware(['denyAdminRealm'])->group(function (): void {
             Route::livewire('{realm}/new-admin', NewAdmin::class)->name('realms.admins.new');
+            Route::livewire('{realm}/groups', ListGroups::class)->name('realms.groups');
+            Route::livewire('{realm}/groups/{cn}/edit', EditGroup::class)->name('realms.groups.edit');
+            Route::livewire('{realm}/new-group', NewGroup::class)->name('realms.groups.new');
+            Route::livewire('{realm}/group/{cn}/roles', ListRolesInGroup::class)->name('realms.groups.roles');
+            Route::livewire('{realm}/group/{cn}/add-role', AddRoleToGroup::class)->name('realms.groups.roles.add');
+            Route::livewire('{realm}/group/{cn}/members', ListGroupMembers::class)->name('realms.groups.members');
             Route::livewire('{realm}/mailing-lists', ListGroupMailmanLists::class)->name('realms.group-mailman-lists');
             Route::livewire('{realm}/new-mailing-list', NewGroupMailmanList::class)->name('realms.group-mailman-lists.new');
             Route::livewire('{realm}/mailing-lists/{listId}/members', ListMailmanListMembers::class)->name('realms.group-mailman-lists.members');
@@ -164,20 +171,14 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
             Route::livewire('{realm}/settings/api-clients', ListApiClients::class)->name('realms.api-clients');
             Route::livewire('{realm}/settings/new-api-client', NewApiClient::class)->name('realms.api-clients.new');
             Route::livewire('{realm}/settings/api-clients/{client}/edit', EditApiClient::class)->name('realms.api-clients.edit');
+            Route::livewire('{realm}/settings/oidc-clients', ListOidcClients::class)->name('realms.oidc-clients');
+            Route::livewire('{realm}/settings/new-oidc-client', NewOidcClient::class)->name('realms.oidc-clients.new');
+            Route::livewire('{realm}/settings/oidc-clients/{client}/edit', EditOidcClient::class)->name('realms.oidc-clients.edit');
             Route::livewire('{realm}/settings/identity-providers', ListIdentityProviders::class)->name('realms.identity-providers');
             Route::livewire('{realm}/settings/new-identity-provider', NewIdentityProvider::class)->name('realms.identity-providers.new');
             Route::livewire('{realm}/settings/identity-providers/{provider}/edit', EditIdentityProvider::class)->name('realms.identity-providers.edit');
             Route::livewire('{realm}/settings/terms', EditRealmTerms::class)->name('realms.terms');
         });
-        Route::livewire('{realm}/groups', ListGroups::class)->name('realms.groups');
-        Route::livewire('{realm}/groups/{cn}/edit', EditGroup::class)->name('realms.groups.edit');
-        Route::livewire('{realm}/new-group', NewGroup::class)->name('realms.groups.new');
-        Route::livewire('{realm}/group/{cn}/roles', ListRolesInGroup::class)->name('realms.groups.roles');
-        Route::livewire('{realm}/group/{cn}/add-role', AddRoleToGroup::class)->name('realms.groups.roles.add');
-        Route::livewire('{realm}/group/{cn}/members', ListGroupMembers::class)->name('realms.groups.members');
-        Route::livewire('{realm}/settings/oidc-clients', ListOidcClients::class)->name('realms.oidc-clients');
-        Route::livewire('{realm}/settings/new-oidc-client', NewOidcClient::class)->name('realms.oidc-clients.new');
-        Route::livewire('{realm}/settings/oidc-clients/{client}/edit', EditOidcClient::class)->name('realms.oidc-clients.edit');
         Route::livewire('{realm}/settings', SettingsDashboard::class)->name('settings.dashboard');
         Route::livewire('{realm}/settings/edit', EditRealm::class)->name('realms.edit');
         Route::livewire('{realm}/activity-log', ListActivityLogs::class)->name('realms.activity-log');

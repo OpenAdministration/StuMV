@@ -29,7 +29,7 @@ Die Entscheidungen sind im Nachhinein aus Code, Kommentaren und Versionsgeschich
 
 **Kontext:** v1 kannte eine globale Gruppe `cn=super-admins`.
 
-**Entscheidung:** Superadmins sind Konten in der Studierendenschaft `admin`, die nur `ou=People`, `ou=Groups` und `ou=Committees` enthält. `CommunityPolicy` gibt ihnen in allen anderen Studierendenschaften die Rechte von Moderator:innen und Administrator:innen.
+**Entscheidung:** Superadmins sind Konten in der Studierendenschaft `admin`, die nur aus `ou=People` besteht. `CommunityPolicy` gibt ihnen in allen anderen Studierendenschaften die Rechte von Moderator:innen und Administrator:innen.
 
 **Konsequenzen:** Dieselben Mechanismen (Login je Studierendenschaft, Kontoverwaltung) gelten auch für Superadmins. Seiten, die in `admin` keinen Sinn ergeben, müssen mit `denyAdminRealm` gesperrt werden.
 
