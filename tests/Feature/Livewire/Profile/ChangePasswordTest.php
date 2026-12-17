@@ -198,4 +198,4 @@ test('profile urls with a username in other case do not exist', function (string
 
     $this->get(route($route, ['realm' => $community->getShortCode(), 'username' => strtoupper($admin->username)]))
         ->assertNotFound();
-})->with(['profile', 'profile.memberships', 'profile.memberships.export', 'profile.picture', 'profile.account', 'profile.sessions']);
+})->with(['profile', 'profile.memberships', 'profile.memberships.export', 'profile.picture', 'profile.account', 'profile.linked-accounts', 'profile.sessions']);

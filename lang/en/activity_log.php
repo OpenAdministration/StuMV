@@ -162,6 +162,7 @@ return [
             'imported' => 'Member imported from the university LDAP',
             'registered' => 'Account registered',
             'identity_provider_linked' => 'Linked to identity provider',
+            'identity_provider_unlinked' => 'Unlinked from identity provider',
             'deleted' => 'Account deleted',
             'locked' => 'Account locked',
             'unlocked' => 'Account unlocked',

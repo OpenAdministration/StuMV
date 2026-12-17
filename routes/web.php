@@ -33,6 +33,7 @@ use App\Livewire\Mailman\MailmanDomains;
 use App\Livewire\Mailman\NewGroupMailmanList;
 use App\Livewire\Profile\Account;
 use App\Livewire\Profile\ExportMemberships;
+use App\Livewire\Profile\LinkedAccounts;
 use App\Livewire\Profile\Memberships;
 use App\Livewire\Profile\Picture;
 use App\Livewire\Profile\Profile;
@@ -94,6 +95,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::livewire('{realm}/profile/{username}/memberships/export', ExportMemberships::class)->name('profile.memberships.export');
     Route::livewire('{realm}/profile/{username}/picture', Picture::class)->name('profile.picture');
     Route::livewire('{realm}/profile/{username}/account', Account::class)->name('profile.account');
+    Route::livewire('{realm}/profile/{username}/linked-accounts', LinkedAccounts::class)->name('profile.linked-accounts');
     Route::livewire('/pick-realm', ListRealms::class)->name('realms.pick');
 
     Route::middleware(['communityMember'])->group(function (): void {

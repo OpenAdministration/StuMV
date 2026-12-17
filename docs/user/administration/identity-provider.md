@@ -30,7 +30,7 @@ Zuerst muss StuMV beim Identity Provider als Anwendung registriert werden – da
 
 Meldet sich jemand über den Identity Provider an, sucht StuMV ein Konto mit der übermittelten E-Mail-Adresse – auch unter den bestätigten [weiteren Adressen](/user/mitglieder/profil#e-mail-adressen) im Profil.
 
-- **Konto gefunden:** Die Person wird angemeldet.
+- **Konto gefunden:** Die Person bestätigt die Verknüpfung einmalig über einen Link per E-Mail. Danach wird sie direkt angemeldet. Im Profil lassen sich [Verknüpfungen](/user/mitglieder/profil#verknupfte-konten) einsehen und löschen.
 - **Kein Konto:** Die Person wählt einen Anmeldenamen und StuMV legt ein neues Konto in eurer Studierendenschaft an.
 
 ## Automatische Zuordnungen

@@ -244,6 +244,53 @@ test('password and code complete the link for an account with TOTP', function ()
     expect(IdentityProviderLink::sole()->user_id)->toBe($user->id);
 });
 
+test('opening the confirmation link again after it signed in leads to the dashboard', function (): void {
+    Notification::fake();
+    $community = newCommunity();
+    $user = TestLdap::member($community);
+    $provider = makeIdentityProvider($community->getShortCode());
+    $dashboard = route('realms.dashboard', ['realm' => $community->getShortCode()]);
+
+    $this->get(loginViaIdentityProvider($community->getShortCode(), $provider, ['sub' => 'external-123', 'email' => $user->email]));
+    $url = sentLinkConfirmationUrl($user->email);
+
+    $this->get($url)->assertRedirect($dashboard);
+    $this->get($dashboard)->assertOk();
+    $this->get($url)->assertRedirect($dashboard);
+
+    auth()->logout();
+    $this->get($url)->assertForbidden();
+    $this->assertGuest();
+});
+
+test('the confirmation link explains itself in another browser where the user is already signed in', function (): void {
+    Notification::fake();
+    $community = newCommunity();
+    $user = TestLdap::member($community);
+    $provider = makeIdentityProvider($community->getShortCode());
+
+    $this->get(loginViaIdentityProvider($community->getShortCode(), $provider, ['sub' => 'external-123', 'email' => $user->email]));
+    $url = sentLinkConfirmationUrl($user->email);
+    $this->flushSession();
+
+    $this->actingAs($user)->get($url)
+        ->assertForbidden()
+        ->assertSee(__('identity_providers.link_wrong_browser'));
+    expect(IdentityProviderLink::count())->toBe(0);
+});
+
+test('opening the confirmation link again before entering password and code leads back to that step', function (): void {
+    $community = newCommunity();
+    $provider = makeIdentityProvider($community->getShortCode());
+    [$user] = totpMemberAwaitingLink($this, $provider, $community->getShortCode());
+
+    $this->get(sentLinkConfirmationUrl($user->email))
+        ->assertRedirect(route('identity-provider.link.credentials', ['realm' => $community->getShortCode(), 'provider' => $provider->id]));
+
+    $this->assertGuest();
+    expect(IdentityProviderLink::count())->toBe(0);
+});
+
 test('a wrong code does not complete the link for an account with TOTP', function (): void {
     $community = newCommunity();
     $provider = makeIdentityProvider($community->getShortCode());
@@ -295,7 +342,7 @@ test('the confirmation link does nothing in another browser', function (): void 
     $url = sentLinkConfirmationUrl($existingUser->email);
     $this->flushSession();
 
-    $this->get($url)->assertForbidden();
+    $this->get($url)->assertForbidden()->assertSee(__('identity_providers.link_wrong_browser'));
 
     $this->assertGuest();
     expect(IdentityProviderLink::count())->toBe(0);

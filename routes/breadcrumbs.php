@@ -65,6 +65,11 @@ Breadcrumbs::for('profile.account', function (BreadcrumbTrail $trail, Community 
     $trail->push(__('profile.account'), route('profile.account', [$realm, $username]), ['truncate' => true]);
 });
 
+Breadcrumbs::for('profile.linked-accounts', function (BreadcrumbTrail $trail, Community $realm, string $username): void {
+    $trail->parent('profile', $realm, $username);
+    $trail->push(__('profile.linked_accounts'), route('profile.linked-accounts', [$realm, $username]), ['truncate' => true]);
+});
+
 // Members, moderators, admins
 
 Breadcrumbs::for('realms.members', function (BreadcrumbTrail $trail, Community $realm): void {

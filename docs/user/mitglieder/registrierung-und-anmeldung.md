@@ -36,10 +36,10 @@ Hat deine Studierendenschaft ihre Nutzungsbedingungen geändert, musst du der ne
 
 Hat deine Studierendenschaft einen externen [Identity Provider](/user/administration/identity-provider) eingerichtet, erscheint unter *„oder anmelden mit“* ein zusätzlicher Button, z. B. für den Login deiner Hochschule.
 
-- Gibt es bereits ein Konto mit deiner E-Mail-Adresse, wirst du direkt angemeldet.
+- Gibt es bereits ein Konto mit deiner E-Mail-Adresse, schickt dir StuMV einen Bestätigungslink. Öffne ihn innerhalb von 30 Minuten im selben Browser, in dem du die Anmeldung begonnen hast. Ist die Zwei-Faktor-Authentifizierung eingerichtet, gibst du zusätzlich Passwort und Einmalcode ein. Danach ist das Konto [verknüpft](./profil#verknupfte-konten), und du wirst künftig direkt angemeldet.
 - Gibt es noch keins, wählst du einen Anmeldenamen und StuMV legt das Konto für dich an.
 
-Einen Einmalcode fragt StuMV bei dieser Anmeldung nicht ab – für die Absicherung ist dann der Identity Provider zuständig.
+Einen Einmalcode fragt StuMV bei einem verknüpften Konto nicht ab – für die Absicherung ist dann der Identity Provider zuständig.
 
 ::: tip
 Hast du weitere E-Mail-Adressen in deinem [Profil](./profil#e-mail-adressen) hinterlegt und bestätigt, kannst du dich auch dann über den Identity Provider anmelden, wenn dieser eine dieser weiteren Adressen übermittelt.

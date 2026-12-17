@@ -162,6 +162,7 @@ return [
             'imported' => 'Mitglied aus dem Uni-LDAP importiert',
             'registered' => 'Konto registriert',
             'identity_provider_linked' => 'Mit Identity Provider verknüpft',
+            'identity_provider_unlinked' => 'Verknüpfung mit Identity Provider entfernt',
             'deleted' => 'Konto gelöscht',
             'locked' => 'Konto gesperrt',
             'unlocked' => 'Konto entsperrt',

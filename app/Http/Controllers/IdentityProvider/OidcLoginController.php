@@ -36,6 +36,8 @@ class OidcLoginController extends Controller
 
     private const string PENDING_CREDENTIALS = 'identity_provider_link_credentials_pending';
 
+    private const string CONFIRMED_LINK = 'identity_provider_link_confirmed';
+
     private const int LINK_LIFETIME_MINUTES = 30;
 
     public function __construct(private readonly OidcProviderFactory $providerFactory) {}
@@ -184,16 +186,24 @@ class OidcLoginController extends Controller
     {
         $this->authorizeProvider($realm, $provider);
 
+        $tokenHash = hash('sha256', $token);
+
+        // the same link loaded again, e.g. by a reload or a second click
+        if (Auth::check() && $request->session()->get(self::CONFIRMED_LINK) === $tokenHash) {
+            return redirect(RouteServiceProvider::home($realm->getShortCode()));
+        }
+        if (($request->session()->get(self::PENDING_CREDENTIALS)['token_hash'] ?? null) === $tokenHash) {
+            return to_route('identity-provider.link.credentials', ['realm' => $realm, 'provider' => $provider->id]);
+        }
+
         $pending = $request->session()->pull(self::PENDING_LINK);
 
-        abort_unless(
-            is_array($pending)
-                && $pending['realm'] === $realm->getShortCode()
-                && $pending['provider_id'] === $provider->id
-                && hash_equals($pending['token_hash'], hash('sha256', $token)),
-            403,
-            __('identity_providers.link_wrong_browser')
-        );
+        if (! is_array($pending)
+            || $pending['realm'] !== $realm->getShortCode()
+            || $pending['provider_id'] !== $provider->id
+            || ! hash_equals($pending['token_hash'], $tokenHash)) {
+            $this->rejectLink();
+        }
 
         $user = User::where('id', $pending['user_id'])->where('realm', $realm->getShortCode())->firstOrFail();
         abort_if(Auth::check() && Auth::id() !== $user->id, 409, 'You are already signed in as a different account.');
@@ -206,6 +216,7 @@ class OidcLoginController extends Controller
         }
 
         $this->link($realm, $provider, $pending['sub'], $user);
+        $request->session()->put(self::CONFIRMED_LINK, $tokenHash);
 
         return $this->logIn($realm, $provider, $user, $pending['claims'], $request);
     }
@@ -248,30 +259,36 @@ class OidcLoginController extends Controller
         $request->session()->forget(self::PENDING_CREDENTIALS);
 
         $this->link($realm, $provider, $pending['sub'], $user);
+        $request->session()->put(self::CONFIRMED_LINK, $pending['token_hash']);
 
         return $this->logIn($realm, $provider, $user, $pending['claims'], $request);
     }
 
-    /** @return array{sub: string, user_id: int, claims: array<mixed>} */
+    /** The stock 403 page would not say why. */
+    private function rejectLink(): never
+    {
+        abort(response()->view('errors.403', ['reason' => __('identity_providers.link_wrong_browser')], 403));
+    }
+
+    /** @return array{sub: string, user_id: int, claims: array<mixed>, token_hash: string} */
     private function pendingCredentials(Community $realm, RealmIdentityProvider $provider, Request $request): array
     {
         $this->authorizeProvider($realm, $provider);
 
         $pending = $request->session()->get(self::PENDING_CREDENTIALS);
 
-        abort_unless(
-            is_array($pending)
-                && $pending['realm'] === $realm->getShortCode()
-                && $pending['provider_id'] === $provider->id
-                && is_int($pending['expires_at'] ?? null) && $pending['expires_at'] >= time()
-                && is_string($pending['sub'] ?? null)
-                && is_int($pending['user_id'] ?? null)
-                && is_array($pending['claims'] ?? null),
-            403,
-            __('identity_providers.link_wrong_browser')
-        );
+        if (! is_array($pending)
+            || $pending['realm'] !== $realm->getShortCode()
+            || $pending['provider_id'] !== $provider->id
+            || ! is_int($pending['expires_at'] ?? null) || $pending['expires_at'] < time()
+            || ! is_string($pending['sub'] ?? null)
+            || ! is_int($pending['user_id'] ?? null)
+            || ! is_array($pending['claims'] ?? null)
+            || ! is_string($pending['token_hash'] ?? null)) {
+            $this->rejectLink();
+        }
 
-        return ['sub' => $pending['sub'], 'user_id' => $pending['user_id'], 'claims' => $pending['claims']];
+        return ['sub' => $pending['sub'], 'user_id' => $pending['user_id'], 'claims' => $pending['claims'], 'token_hash' => $pending['token_hash']];
     }
 
     /** @param  array<string, mixed>  $claims */

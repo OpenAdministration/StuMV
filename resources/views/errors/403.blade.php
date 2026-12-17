@@ -9,7 +9,7 @@
         <div class="flex flex-col items-center text-center gap-4 max-w-md mx-auto py-16">
             <flux:icon.shield-exclamation class="size-12 text-zinc-400" />
             <flux:heading size="xl">{{ __('errors.403_title') }}</flux:heading>
-            <flux:text class="text-base">{{ __('errors.403_text') }}</flux:text>
+            <flux:text class="text-base">{{ $reason ?? __('errors.403_text') }}</flux:text>
             <flux:button variant="primary" :href="\App\Providers\RouteServiceProvider::home()" wire:navigate>
                 {{ __('errors.back_to_dashboard') }}
             </flux:button>
@@ -22,7 +22,7 @@
             <div class="flex flex-col items-center text-center gap-4">
                 <flux:icon.shield-exclamation class="size-12 text-zinc-400" />
                 <flux:heading size="xl">{{ __('errors.403_title') }}</flux:heading>
-                <flux:text class="text-base">{{ __('errors.403_text') }}</flux:text>
+                <flux:text class="text-base">{{ $reason ?? __('errors.403_text') }}</flux:text>
                 <flux:button variant="primary" href="{{ route('login') }}" wire:navigate>
                     {{ __('errors.back_to_login') }}
                 </flux:button>

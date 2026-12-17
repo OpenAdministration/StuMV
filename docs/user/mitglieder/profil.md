@@ -81,6 +81,12 @@ Löscht dein Konto samt Profil, Profilbild, Rollen- und Gruppenmitgliedschaften 
 Das Löschen kann nicht rückgängig gemacht werden. Auch deine Mitgliedschafts-Historie geht dabei verloren – erstelle vorher ggf. eine [Bescheinigung](./mitgliedschaften#tatigkeits-bescheinigung-erstellen).
 :::
 
+## Verknüpfte Konten
+
+Zeigt die externen Konten, mit denen du dich über einen [Identity Provider](./registrierung-und-anmeldung#anmelden-mit-dem-hochschul-login) ohne dein StuMV-Passwort anmelden kannst. Den Reiter gibt es nur, wenn deine Studierendenschaft einen Identity Provider eingerichtet hat.
+
+Mit **Verknüpfung löschen** entfernst du eine Verknüpfung. Andere Sitzungen, die darüber angemeldet wurden, werden beendet. Meldest du dich später wieder über den Identity Provider an, bestätigst du die Verknüpfung erneut per E-Mail. Rollen und Rechtegruppen, die du über den Identity Provider erhalten hast, bleiben beim Löschen bestehen.
+
 ## Sitzungen
 
 Zeigt alle Geräte und Browser, auf denen du gerade angemeldet bist, mit IP-Adresse und Zeitpunkt der letzten Aktivität. Das aktuelle Gerät ist als *Dieses Gerät* markiert.
