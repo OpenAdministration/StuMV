@@ -14,11 +14,11 @@ use Tests\Support\TestLdap;
 
 uses(RefreshDatabase::class);
 
-function linkedAccount(User $user, string $providerName = 'Hochschule', string $sub = 'sub-1'): IdentityProviderLink
+function linkedAccount(User $user, string $providerName = 'Hochschule'): IdentityProviderLink
 {
     return IdentityProviderLink::create([
         'provider_id' => makeIdentityProvider($user->realm, $providerName)->id,
-        'external_sub' => $sub,
+        'external_sub' => 'sub-1',
         'user_id' => $user->id,
     ]);
 }
@@ -31,15 +31,13 @@ function linkedAccountsPage(Community $community, User $user): Testable
 test('a user sees only their own linked accounts', function (): void {
     $community = newCommunity();
     $user = actingAsMember($community);
-    linkedAccount($user, 'Hochschule', 'my-sub');
-    linkedAccount(TestLdap::member($community), 'Fremder Anbieter', 'foreign-sub');
+    linkedAccount($user, 'Hochschule');
+    linkedAccount(TestLdap::member($community), 'Fremder Anbieter');
 
     $this->get(route('profile.linked-accounts', ['realm' => $community->getShortCode(), 'username' => $user->username]))
         ->assertOk()
         ->assertSee('Hochschule')
-        ->assertSee('my-sub')
-        ->assertDontSee('Fremder Anbieter')
-        ->assertDontSee('foreign-sub');
+        ->assertDontSee('Fremder Anbieter');
 });
 
 test('unlinking removes the link, ends the sessions it opened and is logged', function (): void {

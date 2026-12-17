@@ -12,12 +12,7 @@
                 <flux:table.rows>
                 @foreach($links as $link)
                     <flux:table.row wire:key="link-{{ $link->id }}">
-                        <flux:table.cell>
-                            <div class="flex flex-col gap-2">
-                                <div>{{ $link->provider_name }}</div>
-                                <div class="max-w-md truncate text-xs text-zinc-500" title="{{ $link->external_sub }}">{{ $link->external_sub }}</div>
-                            </div>
-                        </flux:table.cell>
+                        <flux:table.cell>{{ $link->provider_name }}</flux:table.cell>
                         <flux:table.cell>
                             <span wire:ignore x-data="localDateTime('{{ $link->created_at->toIso8601String() }}')">{{ $link->created_at->format('Y-m-d H:i') }} UTC</span>
                         </flux:table.cell>
