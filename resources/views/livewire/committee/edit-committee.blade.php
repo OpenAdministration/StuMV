@@ -15,12 +15,12 @@
                 {{ __('committees.welcome_message_label') }}
                 <flux:switch wire:model="welcome_enabled" class="ml-auto" :title="__('committees.welcome_message_enabled')" :aria-label="__('committees.welcome_message_enabled')" />
             </legend>
-            <flux:description>{{ __('committees.welcome_message_explanation') }}</flux:description>
 
-            <flux:field class="mt-4">
+            <div class="p-4 space-y-4">
+                <flux:text>{{ __('committees.welcome_message_explanation') }}</flux:text>
                 <flux:editor wire:model="welcome_message" toolbar="bold italic underline | bullet ordered | link" :aria-label="__('committees.welcome_message_label')" />
                 <flux:error name="welcome_message" />
-            </flux:field>
+            </div>
         </flux:fieldset>
 
         <x-slot:abort_route>
