@@ -20,13 +20,16 @@
             >
                 {{ __('realms.nav_dashboard') }}
             </flux:sidebar.item>
-            <flux:sidebar.item
-                icon="circle-user"
-                wire:navigate
-                :href="route('profile', ['realm' => auth()->user()->realm, 'username' => auth()->user()->username])"
-            >
-                {{ __('profile.breadcrumb') }}
-            </flux:sidebar.item>
+            {{-- superadmins in a foreign realm reach their profile via the header --}}
+            @if(auth()->user()->realm === $realm)
+                <flux:sidebar.item
+                    icon="circle-user"
+                    wire:navigate
+                    :href="route('profile', ['realm' => $realm, 'username' => auth()->user()->username])"
+                >
+                    {{ __('profile.breadcrumb') }}
+                </flux:sidebar.item>
+            @endif
             @php($currentCommunity = \Illuminate\Support\Facades\Route::current()->parameter('realm'))
             @unless($currentCommunity->isAdminRealm())
                 <flux:sidebar.item
