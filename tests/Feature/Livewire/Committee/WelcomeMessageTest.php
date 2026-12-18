@@ -172,6 +172,6 @@ test('the welcome mail names committee and role and contains the formatted messa
         ->and($html)->toContain('<strong>Fachschaftsrat</strong>')
         ->and($html)->toContain('Erste <strong>Zeile</strong>')
         ->and($html)->toContain('<li>Punkt</li>')
-        ->and($html)->not->toContain('<img')
+        ->and($html)->not->toContain('src="x"')
         ->and($html)->not->toContain('onerror');
 });
