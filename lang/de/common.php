@@ -44,4 +44,5 @@ return [
     'info' => 'Information',
     'does_not_equal' => 'Stimmt nicht mit :text überein',
     'something_went_wrong' => 'Hoppla, da ist etwas schiefgelaufen.',
+    'more_actions' => 'Weitere Aktionen',
 ];

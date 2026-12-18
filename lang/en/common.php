@@ -44,4 +44,5 @@ return [
     'info' => 'Information',
     'does_not_equal' => 'Does not equal :text',
     'something_went_wrong' => 'Whoops! Something went wrong.',
+    'more_actions' => 'More actions',
 ];

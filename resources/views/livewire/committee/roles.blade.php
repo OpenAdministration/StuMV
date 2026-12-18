@@ -1,21 +1,12 @@
 <div class="max-w-7xl mx-auto w-full flex-col space-y-8" wire:init="loadRoles">
     <div class="flex flex-col sm:flex-row gap-6">
         <div class="flex-1 space-y-4">
-            <flux:heading size="xl" class="flex gap-4">
+            <flux:heading size="xl">
                 {{ __('committees.roles_heading', ['name' => $committee->getFirstAttribute('description')]) }}
-                @can('edit', [$committee, $community])
-                    <flux:button
-                        variant="subtle"
-                        icon="pencil"
-                        class="-mt-1"
-                        :href="route('committees.edit', ['realm' => $uid, 'ou' => $ou])"
-                        title="{{ __('common.edit') }}"
-                    />
-                @endcan
             </flux:heading>
             <flux:text class="text-base">{{ __('committees.roles_explanation') }}</flux:text>
         </div>
-        <div class="flex flex-col gap-2">
+        <div class="flex items-start gap-2">
             @if($isModerator)
                 <flux:button
                     variant="primary"
@@ -24,20 +15,39 @@
                 >
                     {{ __('roles.new_button') }}
                 </flux:button>
+                <flux:dropdown align="end">
+                    <flux:button icon="ellipsis-vertical" :aria-label="__('common.more_actions')" :title="__('common.more_actions')" />
+                    <flux:menu>
+                        <flux:menu.item
+                            icon="pencil"
+                            :href="route('committees.edit', ['realm' => $uid, 'ou' => $ou])"
+                        >
+                            {{ __('common.edit') }}
+                        </flux:menu.item>
+                        <flux:menu.item
+                            icon="plus"
+                            :href="route('committees.new', ['realm' => $uid, 'parent' => $ou])"
+                        >
+                            {{ __('committees.new_sub_button') }}
+                        </flux:menu.item>
+                        <flux:menu.item
+                            icon="user-star"
+                            wire:navigate
+                            :href="route('committees.moderators', ['realm' => $uid, 'ou' => $ou])"
+                        >
+                            {{ __('committees.link_moderators') }}
+                        </flux:menu.item>
+                    </flux:menu>
+                </flux:dropdown>
+            @else
                 <flux:button
-                    icon="plus"
-                    :href="route('committees.new', ['realm' => $uid, 'parent' => $ou])"
+                    icon="user-star"
+                    wire:navigate
+                    :href="route('committees.moderators', ['realm' => $uid, 'ou' => $ou])"
                 >
-                    {{ __('committees.new_sub_button') }}
+                    {{ __('committees.link_moderators') }}
                 </flux:button>
             @endif
-            <flux:button
-                icon="user-star"
-                wire:navigate
-                :href="route('committees.moderators', ['realm' => $uid, 'ou' => $ou])"
-            >
-                {{ __('committees.link_moderators') }}
-            </flux:button>
         </div>
     </div>
 
