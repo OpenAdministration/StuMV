@@ -282,3 +282,80 @@ test('an uploaded svg gets no preview url, a raster image does', function (strin
     'svg' => ['x.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>', false],
     'png' => ['x.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='), true],
 ]);
+
+test('an existing picture is replaced in one step without leaving the old file behind', function (): void {
+    Storage::fake('public');
+    $community = newCommunity();
+    $user = actingAsMember($community);
+    $picture = fn () => ProfilePicture::where('user', $user->username)->where('realm', $community->getShortCode())->sole();
+
+    $component = Livewire::test(Picture::class, ['realm' => $community, 'username' => $user->username])
+        ->set('upload', UploadedFile::fake()->image('old.jpg', 200, 200))
+        ->set('cropWidth', 100)
+        ->set('cropHeight', 100)
+        ->call('savePicture');
+    $oldId = $picture()->file_id;
+
+    $component
+        ->call('$refresh')
+        ->assertSee(__('profile.change_picture'))
+        ->call('startChange')
+        ->assertSet('changing', true)
+        ->assertDontSee(__('profile.remove_picture'))
+        ->set('upload', UploadedFile::fake()->image('new.jpg', 300, 300))
+        ->set('cropWidth', 150)
+        ->set('cropHeight', 150)
+        ->call('savePicture')
+        ->assertHasNoErrors();
+
+    $newId = $picture()->file_id;
+    expect($newId)->not->toBe($oldId)
+        ->and(Storage::disk('public')->files('avatars'))->toBe(['avatars/'.$newId.'.webp']);
+});
+
+test('cancelling a change keeps and shows the current picture', function (): void {
+    Storage::fake('public');
+    $community = newCommunity();
+    $user = actingAsMember($community);
+
+    $component = Livewire::test(Picture::class, ['realm' => $community, 'username' => $user->username])
+        ->set('upload', UploadedFile::fake()->image('old.jpg', 200, 200))
+        ->set('cropWidth', 100)
+        ->set('cropHeight', 100)
+        ->call('savePicture');
+    $fileId = ProfilePicture::where('user', $user->username)->sole()->file_id;
+
+    $component
+        ->call('startChange')
+        ->set('upload', UploadedFile::fake()->image('new.jpg', 300, 300))
+        ->call('cancelUpload')
+        ->assertSet('changing', false)
+        ->assertSet('upload', null)
+        ->assertSee('avatars/'.$fileId.'.webp')
+        ->assertSee(__('profile.remove_picture'));
+
+    expect(Storage::disk('public')->exists('avatars/'.$fileId.'.webp'))->toBeTrue();
+});
+
+test('a failing crop leaves the existing picture in place', function (): void {
+    Storage::fake('public');
+    $community = newCommunity();
+    $user = actingAsMember($community);
+
+    $component = Livewire::test(Picture::class, ['realm' => $community, 'username' => $user->username])
+        ->set('upload', UploadedFile::fake()->image('old.jpg', 200, 200))
+        ->set('cropWidth', 100)
+        ->set('cropHeight', 100)
+        ->call('savePicture');
+    $fileId = ProfilePicture::where('user', $user->username)->sole()->file_id;
+
+    $component
+        ->call('startChange')
+        ->set('upload', UploadedFile::fake()->image('new.jpg', 300, 300))
+        ->set('cropWidth', 0)
+        ->call('savePicture')
+        ->assertHasErrors('cropWidth');
+
+    expect(ProfilePicture::where('user', $user->username)->sole()->file_id)->toBe($fileId)
+        ->and(Storage::disk('public')->files('avatars'))->toBe(['avatars/'.$fileId.'.webp']);
+});

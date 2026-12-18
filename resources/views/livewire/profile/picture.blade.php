@@ -4,9 +4,7 @@
 
         <div x-data="cropper">
             <div>
-                @if($avatarID)
-                    <img class="h-[15rem] xl:h-[20rem] rounded-md shadow-sm border border-zinc-200 dark:border-zinc-700" src="{{ asset('storage/avatars/' . $avatarID . '.webp') }}" alt="Profile picture of {{ $givenName }} {{ $sn }}">
-                @elseif($upload && $upload->isPreviewable())
+                @if($upload && $upload->isPreviewable())
                     <cropper-canvas
                         wire:key="cropper-image"
                         x-ref="canvas"
@@ -37,6 +35,8 @@
                             <cropper-handle action="sw-resize"></cropper-handle>
                         </cropper-selection>
                     </cropper-canvas>
+                @elseif($avatarID && ! $changing)
+                    <img class="h-[15rem] xl:h-[20rem] rounded-md shadow-sm border border-zinc-200 dark:border-zinc-700" src="{{ asset('storage/avatars/' . $avatarID . '.webp') }}" alt="Profile picture of {{ $givenName }} {{ $sn }}">
                 @else
                     <flux:file-upload wire:model="upload" accept="image/*">
                         <flux:file-upload.dropzone
@@ -49,15 +49,7 @@
                 @endif
             </div>
             <div class="mt-6 flex items-center justify-end gap-x-3">
-                @if($avatarID)
-                    <flux:button
-                        variant="danger"
-                        icon="trash-2"
-                        wire:click="deletePicture"
-                    >
-                        {{ __('profile.remove_picture') }}
-                    </flux:button>
-                @elseif($upload && $upload->isPreviewable())
+                @if($upload && $upload->isPreviewable())
                     <flux:button
                         icon="ban"
                         wire:click="cancelUpload"
@@ -73,6 +65,28 @@
                         @click="cropPicture()"
                     >
                         {{ __('common.save') }}
+                    </flux:button>
+                @elseif($avatarID && ! $changing)
+                    <flux:button
+                        variant="danger"
+                        icon="trash-2"
+                        wire:click="deletePicture"
+                    >
+                        {{ __('profile.remove_picture') }}
+                    </flux:button>
+                    <flux:button
+                        variant="primary"
+                        icon="pencil"
+                        wire:click="startChange"
+                    >
+                        {{ __('profile.change_picture') }}
+                    </flux:button>
+                @elseif($changing)
+                    <flux:button
+                        icon="ban"
+                        wire:click="cancelUpload"
+                    >
+                        {{ __('common.cancel') }}
                     </flux:button>
                 @endif
             </div>

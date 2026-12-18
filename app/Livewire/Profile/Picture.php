@@ -46,6 +46,8 @@ class Picture extends Component
 
     public int $cropHeight = 0;
 
+    public bool $changing = false;
+
     public function mount(Community $realm, string $username): void
     {
         $this->authorize('manageProfile', [User::class, $realm, $username]);
@@ -74,9 +76,14 @@ class Picture extends Component
         ]);
     }
 
+    public function startChange(): void
+    {
+        $this->changing = true;
+    }
+
     public function cancelUpload(): void
     {
-        $this->reset('upload');
+        $this->reset('upload', 'changing');
     }
 
     public function savePicture(): RedirectResponse
@@ -102,30 +109,39 @@ class Picture extends Component
             ->crop($width, $height, $x, $y)
             ->resize(400, 400);
 
+        // both encoded before anything is written, so a failing crop leaves the old picture
         // jpegPhoto is LDAP's own conventional attribute name - it expects
         // an actual JPEG, regardless of what format was uploaded.
-        $user = $this->findLdapUser($this->currentUsername);
-        $user->setAttribute('jpegPhoto', $cropped()->toJpg()->toBase64());
-        $user->save();
-
-        // Generate unique image ID
-        $imgID = Str::uuid();
-
+        $jpeg = $cropped()->toJpg()->toBase64();
         // Local storage uses WebP - smaller than JPEG at equivalent quality,
         // same format realm branding images are stored in.
-        Storage::disk('public')->put(
-            'avatars/'.$imgID.'.webp',
-            $cropped()->toWebp()->toBytes(),
-        );
+        $webp = $cropped()->toWebp()->toBytes();
 
-        // Save user image relation
-        $pictureDB = ProfilePicture::updateOrCreate(
-            ['user' => $this->currentUsername, 'realm' => $this->realm_uid],
-            ['file_id' => $imgID],
-        );
+        $user = $this->findLdapUser($this->currentUsername);
+        $previous = ProfilePicture::where('user', $this->currentUsername)->where('realm', $this->realm_uid)->value('file_id');
+        $imgID = (string) Str::uuid();
+        $disk = Storage::disk('public');
+        $disk->put('avatars/'.$imgID.'.webp', $webp);
+
+        try {
+            $user->setAttribute('jpegPhoto', $jpeg);
+            $user->save();
+            ProfilePicture::updateOrCreate(
+                ['user' => $this->currentUsername, 'realm' => $this->realm_uid],
+                ['file_id' => $imgID],
+            );
+        } catch (\Throwable $e) {
+            $disk->delete('avatars/'.$imgID.'.webp');
+
+            throw $e;
+        }
+
+        if ($previous !== null) {
+            $disk->delete('avatars/'.$previous.'.webp');
+        }
         $user->recordAction('profile.picture_changed', $this->realm_uid);
 
-        $this->reset('upload');
+        $this->reset('upload', 'changing');
 
         Flux::toast(variant: 'success', text: trans('profile.picture_added'));
 

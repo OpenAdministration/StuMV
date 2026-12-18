@@ -83,6 +83,7 @@ return [
     'phone_label' => 'Phone',
     'phone_invalid' => 'Please enter a valid phone number including the country code.',
     'remove_picture' => 'Remove',
+    'change_picture' => 'Change picture',
     'sessions' => 'Sessions',
     'two_factor' => [
         'title' => 'Two-factor authentication',

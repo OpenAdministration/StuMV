@@ -83,6 +83,7 @@ return [
     'phone_label' => 'Telefon',
     'phone_invalid' => 'Bitte gib eine gültige Telefonnummer mit Ländervorwahl an.',
     'remove_picture' => 'Entfernen',
+    'change_picture' => 'Bild ändern',
     'sessions' => 'Sitzungen',
     'two_factor' => [
         'title' => 'Zwei-Faktor-Authentifizierung',
