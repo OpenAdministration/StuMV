@@ -6,7 +6,7 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
         <title>{{ isset($title) ? $title . ' | ' . config('app.name') : config('app.name') }}</title>
-        <link rel="icon" href="{{ asset('img/logo.svg') }}">
+        <x-favicons />
 
         @livewireStyles
         @fluxAppearance(['nonce' => \Illuminate\Support\Facades\Vite::cspNonce()])

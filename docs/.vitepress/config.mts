@@ -17,7 +17,11 @@ export default withMermaid(defineConfig({
   ignoreDeadLinks: 'localhostLinks',
   // developer docs, not part of the user manual
   srcExclude: ['screenshots/**'],
-  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/logo.svg' }]],
+  head: [
+    ['link', { rel: 'icon', href: '/favicon.ico', sizes: '32x32' }],
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/logo.svg' }],
+    ['link', { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }],
+  ],
   // vitepress-openapi's components need vitepress's client API during SSR
   vite: {
     ssr: { noExternal: ['vitepress-openapi'] },
