@@ -4,6 +4,7 @@ namespace App\Livewire\Realm;
 
 use App\Ldap\Committee;
 use App\Ldap\Community;
+use App\Ldap\Group;
 use App\Ldap\Role;
 use App\Ldap\User as LdapUser;
 use App\Models\ActivityLog;
@@ -155,7 +156,7 @@ class ListActivityLogs extends Component
     }
 
     /**
-     * Links to the committees and roles the page refers to, while they exist; by log id.
+     * Links to the committees, roles and groups the page refers to, while they exist; by log id.
      *
      * @param  LengthAwarePaginator<int, ActivityLog>  $logs
      * @return array<int, string>
@@ -165,6 +166,7 @@ class ListActivityLogs extends Component
         $logs = collect($logs->items())->filter(fn (ActivityLog $log): bool => $log->realm !== null && $log->subject_id !== null);
         $committees = $this->entriesByGuid(Committee::query(), $logs->where('subject_type', Committee::class)->pluck('subject_id')->all());
         $roles = $this->entriesByGuid(Role::query(), $logs->where('subject_type', Role::class)->pluck('subject_id')->all());
+        $groups = $this->entriesByGuid(Group::query(), $logs->where('subject_type', Group::class)->pluck('subject_id')->all());
         $memberships = RoleMembership::whereIn('id', $logs->where('subject_type', RoleMembership::class)->pluck('subject_id'))
             ->get(['id', 'role_cn', 'committee_dn'])->keyBy('id');
 
@@ -175,6 +177,8 @@ class ListActivityLogs extends Component
                     ? $this->committeeUrl($log->realm, $committees[$log->subject_id]->getDn()) : null,
                 Role::class => isset($roles[$log->subject_id])
                     ? $this->roleUrl($log->realm, $roles[$log->subject_id]->getParentDn(), self::rdnValue($roles[$log->subject_id]->getDn())) : null,
+                Group::class => isset($groups[$log->subject_id]) && Group::isInRealm($log->realm, $groups[$log->subject_id]->getDn())
+                    ? route('realms.groups.roles', ['realm' => $log->realm, 'cn' => self::rdnValue($groups[$log->subject_id]->getDn())]) : null,
                 RoleMembership::class => ($membership = $memberships->get($log->subject_id)) !== null
                     ? $this->roleUrl($log->realm, $membership->committee_dn, $membership->role_cn) : null,
                 default => null,

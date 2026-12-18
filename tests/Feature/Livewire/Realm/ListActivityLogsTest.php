@@ -149,7 +149,7 @@ test('the time filter reads times in the browser\'s timezone and includes the wh
         ->assertSee('Newsletter')->assertDontSee('Kasse');
 });
 
-test('committees and roles link to their page while they exist', function (): void {
+test('committees, roles and groups link to their page while they exist', function (): void {
     $community = newCommunity();
     $uid = $community->getShortCode();
     $committee = TestLdap::makeCommittee($community, 'fsr');
@@ -158,6 +158,7 @@ test('committees and roles link to their page while they exist', function (): vo
     $log = resolve(ActivityLogger::class);
     $log->recordEntry('committee.updated', $uid, $committee);
     $log->recordEntry('role.updated', $uid, $role);
+    $log->recordEntry('group.created', $uid, TestLdap::makeGroup($community, 'alle'));
     $gone = TestLdap::makeCommittee($community, 'weg');
     $log->recordEntry('committee.deleted', $uid, $gone);
     $gone->delete();
@@ -166,6 +167,7 @@ test('committees and roles link to their page while they exist', function (): vo
 
     expect($html)->toContain('href="'.route('committees.roles', ['realm' => $uid, 'ou' => 'fsr']).'"')
         ->and($html)->toContain('href="'.route('committees.roles.members', ['realm' => $uid, 'ou' => 'fsr', 'cn' => 'kasse']).'"')
+        ->and($html)->toContain('href="'.route('realms.groups.roles', ['realm' => $uid, 'cn' => 'alle']).'"')
         ->and($html)->not->toContain(route('committees.roles', ['realm' => $uid, 'ou' => 'weg']));
 });
 
