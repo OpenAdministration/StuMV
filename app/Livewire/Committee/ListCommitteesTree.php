@@ -187,8 +187,8 @@ class ListCommitteesTree extends Component
 
         $search = mb_strtolower(trim($this->search));
 
-        // Community moderators edit/delete everything, committee moderators
-        // only delete sub-committees of what they moderate (one LDAP query).
+        // Community moderators edit/delete everything, committee moderators edit
+        // what they moderate and delete its sub-committees (one LDAP query).
         $isModerator = User::current()->can('moderator', $community);
         $moderatedDns = $isModerator ? [] : Committee::directlyModeratedDns($this->realm_uid, User::current());
 
@@ -244,7 +244,7 @@ class ListCommitteesTree extends Component
                     : $committee->descendants()->select(['ou'])->exists(),
                 'unfolded' => false,
                 'children' => [],
-                'canEdit' => $isModerator,
+                'canEdit' => $isModerator || $childrenModerated,
                 'canDelete' => $canDelete,
                 'matchingRoles' => [],
             ];
@@ -274,7 +274,7 @@ class ListCommitteesTree extends Component
             'hasChildren' => $filtering || $mine !== null ? ! empty($childNodes) : $children->isNotEmpty(),
             'unfolded' => $unfolded,
             'children' => $childNodes,
-            'canEdit' => $isModerator,
+            'canEdit' => $isModerator || $childrenModerated,
             'canDelete' => $canDelete,
             'matchingRoles' => $matchingRoles,
         ];

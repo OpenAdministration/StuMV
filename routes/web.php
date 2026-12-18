@@ -14,7 +14,6 @@ use App\Livewire\Committee\AddUserToRole;
 use App\Livewire\Committee\EditCommittee;
 use App\Livewire\Committee\EditRole;
 use App\Livewire\Committee\EditRoleMembership;
-use App\Livewire\Committee\EditWelcomeMessage;
 use App\Livewire\Committee\ListCommitteeModerators;
 use App\Livewire\Committee\ListCommitteesTree;
 use App\Livewire\Committee\ListRoleMembers;
@@ -118,8 +117,8 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         // end member
     });
 
-    // committee/community moderators only - role and role-membership actions
-    // within a committee (or one moderated by an ancestor of it)
+    // committee/community moderators only - the committee itself, its roles and
+    // role memberships (also when moderated via an ancestor committee)
     Route::middleware(['communityMod', 'denyAdminRealm'])->group(function (): void {
         // mod
         Route::livewire('{realm}/committees/{ou}/new-role', NewRole::class)->name('committees.roles.new');
@@ -128,7 +127,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         Route::livewire('{realm}/committees/{ou}/roles/{cn}/terminate-memberships', TerminateRoleMemberships::class)->name('committees.roles.terminate-memberships');
         Route::livewire('{realm}/committees/{ou}/roles/{cn}/memberships/{id}', EditRoleMembership::class)->name('committees.roles.members.edit');
         Route::livewire('{realm}/committees/{ou}/new-moderator', NewCommitteeModerator::class)->name('committees.moderators.new');
-        Route::livewire('{realm}/committees/{ou}/welcome-message', EditWelcomeMessage::class)->name('committees.welcome-message');
+        Route::livewire('{realm}/committees/{ou}/edit', EditCommittee::class)->name('committees.edit');
         // end mod
     });
 
@@ -136,10 +135,6 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::livewire('{realm}/new-committee', NewCommittee::class)->name('committees.new')
         ->middleware('denyAdminRealm')
         ->can('create', [Committee::class, 'realm']);
-    // community moderators only
-    Route::livewire('{realm}/committees/{ou}/edit', EditCommittee::class)->name('committees.edit')
-        ->middleware('denyAdminRealm')
-        ->can('moderator', 'realm');
 
     // mods, admins and superadmins - none of these tools are meaningful for
     // the admin realm either (no domains/committees/real members to compare

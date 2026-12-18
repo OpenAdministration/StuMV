@@ -50,12 +50,9 @@ return [
 
     'breadcrumb_title' => 'Gremien',
     'new_button' => 'Neues Gremium',
-    'link_welcome_message' => 'Willkommensnachricht',
-    'welcome_message_title' => 'Willkommensnachricht',
-    'welcome_message_heading' => 'Willkommensnachricht für :name',
     'welcome_message_explanation' => 'Wird per E-Mail an Personen geschickt, die neu in eine Rolle dieses Gremiums eingetragen werden.',
     'welcome_message_enabled' => 'Willkommensnachricht verschicken',
-    'welcome_message_label' => 'Nachricht',
+    'welcome_message_label' => 'Willkommensnachricht',
     'welcome_mail_subject' => 'Willkommen: :committee',
     'welcome_mail_greeting' => 'Hallo :name,',
     'welcome_mail_intro' => 'du wurdest im Gremium **:committee** in die Rolle **:role** eingetragen.',

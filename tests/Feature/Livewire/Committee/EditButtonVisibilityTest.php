@@ -8,10 +8,8 @@ use Tests\Support\TestLdap;
 
 /**
  * The "edit committee" button on the roles overview and the "edit role"
- * button on the role members page both sit next to their heading. Committees
- * can only be edited by community moderators (CommitteePolicy::edit is
- * community-moderator-only), while roles can be edited by committee
- * moderators too (RolePolicy::edit is committee-moderator-aware).
+ * button on the role members page both sit next to their heading. Both are
+ * shown to community and committee moderators.
  */
 uses(RefreshDatabase::class);
 
@@ -27,7 +25,7 @@ test('a community moderator sees the edit committee button', function (): void {
         ->assertSeeHtml('href="'.$editUrl.'"');
 });
 
-test('a committee moderator does not see the edit committee button', function (): void {
+test('a committee moderator sees the edit committee button', function (): void {
     $community = newCommunity();
     $committee = TestLdap::makeCommittee($community, 'fsr');
     $moderator = TestLdap::committeeModerator($committee, $community);
@@ -37,7 +35,7 @@ test('a committee moderator does not see the edit committee button', function ()
 
     Livewire::test(ListRoles::class, ['realm' => $community, 'ou' => $committee->getFirstAttribute('ou')])
         ->call('loadRoles')
-        ->assertDontSeeHtml('href="'.$editUrl.'"');
+        ->assertSeeHtml('href="'.$editUrl.'"');
 });
 
 test('a plain member does not see the edit committee button', function (): void {

@@ -10,7 +10,7 @@ class CommitteePolicy
 {
     /**
      * Whether $user moderates this committee (directly, or via an ancestor
-     * committee): roles, role memberships and sub-committees within it.
+     * committee): roles, role memberships, sub-committees and the committee's own settings.
      */
     public function moderator(User $user, Committee $committee, Community $community): bool
     {
@@ -39,7 +39,7 @@ class CommitteePolicy
     public function edit(User $user, Committee $committee, Community $community): bool
     {
         return $this->belongsToCommunity($committee, $community)
-            && $user->can('moderator', $community);
+            && $user->can('moderator', [$committee, $community]);
     }
 
     /** Community moderators, and committee moderators for sub-committees (not the committee they were assigned). */

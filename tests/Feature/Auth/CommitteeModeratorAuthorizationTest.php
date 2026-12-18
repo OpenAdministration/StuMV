@@ -1,6 +1,7 @@
 <?php
 
 use App\Ldap\Committee;
+use App\Livewire\Committee\EditCommittee;
 use App\Livewire\Committee\ListCommitteesTree;
 use App\Livewire\Committee\NewCommittee;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -12,23 +13,30 @@ use Tests\Support\TestLdap;
  * memberships within the committee they were assigned to (plus its
  * descendants) - see App\Ldap\Committee::hasModerator() and the
  * CommunityModerator middleware, which resolves the {ou} route parameter
- * into a committee-scoped check for those actions. They may also create and
- * delete sub-committees below it, but neither edit committees nor create
- * top-level ones - see CommitteePolicy.
+ * into a committee-scoped check for those actions. They may also edit it,
+ * create and delete sub-committees below it, but not create top-level
+ * committees - see CommitteePolicy.
  */
 uses(RefreshDatabase::class);
 
-test('a committee moderator cannot edit their own committee', function (): void {
+test('a committee moderator can edit their own committee', function (): void {
     $community = newCommunity();
     $committee = TestLdap::makeCommittee($community, 'fsr');
     $moderator = TestLdap::committeeModerator($committee, $community);
 
     $this->actingAs($moderator)
         ->get(route('committees.edit', ['realm' => $community->getShortCode(), 'ou' => 'fsr']))
-        ->assertStatus(403);
+        ->assertStatus(200);
+
+    Livewire::test(EditCommittee::class, ['realm' => $community, 'ou' => 'fsr'])
+        ->set('description', 'Fachschaftsrat neu')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(Committee::findByName($community->getShortCode(), 'fsr')?->getFirstAttribute('description'))->toBe('Fachschaftsrat neu');
 });
 
-test('a committee moderator cannot edit a descendant committee', function (): void {
+test('a committee moderator can edit a descendant committee', function (): void {
     $community = newCommunity();
     $parent = TestLdap::makeCommittee($community, 'parent');
     $child = TestLdap::makeCommittee($community, 'child', parentDn: $parent->getDn());
@@ -36,7 +44,19 @@ test('a committee moderator cannot edit a descendant committee', function (): vo
 
     $this->actingAs($moderator)
         ->get(route('committees.edit', ['realm' => $community->getShortCode(), 'ou' => 'child']))
-        ->assertStatus(403);
+        ->assertStatus(200);
+});
+
+test('a committee moderator cannot edit their committee\'s parent or an unrelated committee', function (): void {
+    $community = newCommunity();
+    $parent = TestLdap::makeCommittee($community, 'parent');
+    $child = TestLdap::makeCommittee($community, 'child', parentDn: $parent->getDn());
+    TestLdap::makeCommittee($community, 'other');
+    $this->actingAs(TestLdap::committeeModerator($child, $community));
+
+    foreach (['parent', 'other'] as $ou) {
+        $this->get(route('committees.edit', ['realm' => $community->getShortCode(), 'ou' => $ou]))->assertStatus(403);
+    }
 });
 
 test('a committee moderator can open the new committee form', function (): void {

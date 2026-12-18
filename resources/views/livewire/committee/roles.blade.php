@@ -38,15 +38,6 @@
             >
                 {{ __('committees.link_moderators') }}
             </flux:button>
-            @if($isModerator)
-                <flux:button
-                    icon="mail"
-                    wire:navigate
-                    :href="route('committees.welcome-message', ['realm' => $uid, 'ou' => $ou])"
-                >
-                    {{ __('committees.link_welcome_message') }}
-                </flux:button>
-            @endif
         </div>
     </div>
 

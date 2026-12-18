@@ -1,7 +1,7 @@
 <?php
 
 use App\Livewire\Committee\AddUserToRole;
-use App\Livewire\Committee\EditWelcomeMessage;
+use App\Livewire\Committee\EditCommittee;
 use App\Livewire\Committee\ListCommitteesTree;
 use App\Models\ActivityLog;
 use App\Models\CommitteeWelcomeMessage;
@@ -14,23 +14,25 @@ use Tests\Support\TestLdap;
 
 uses(RefreshDatabase::class);
 
-test('a committee moderator can set the welcome message', function (): void {
+test('a community moderator sets the welcome message on the committee edit page', function (): void {
     $community = newCommunity();
     $committee = TestLdap::makeCommittee($community, 'fsr');
-    $this->actingAs(TestLdap::committeeModerator($committee, $community));
+    actingAsModerator($community);
 
-    $this->get(route('committees.welcome-message', ['realm' => $community->getShortCode(), 'ou' => 'fsr']))->assertOk();
+    $this->get(route('committees.edit', ['realm' => $community->getShortCode(), 'ou' => 'fsr']))
+        ->assertOk()
+        ->assertSee(__('committees.welcome_message_enabled'));
 
-    Livewire::test(EditWelcomeMessage::class, ['realm' => $community, 'ou' => 'fsr'])
-        ->set('enabled', true)
-        ->set('message', '<p>Willkommen!</p><p>Sitzung ist <strong>dienstags</strong>.</p><script>alert(1)</script>')
+    Livewire::test(EditCommittee::class, ['realm' => $community, 'ou' => 'fsr'])
+        ->set('welcome_enabled', true)
+        ->set('welcome_message', '<p>Willkommen!</p><p>Sitzung ist <strong>dienstags</strong>.</p><script>alert(1)</script>')
         ->call('save')
         ->assertHasNoErrors();
 
     $welcome = CommitteeWelcomeMessage::forCommittee($committee->getDn());
     expect($welcome?->message)->toBe('<p>Willkommen!</p><p>Sitzung ist <strong>dienstags</strong>.</p>')
         ->and($welcome?->enabled)->toBeTrue()
-        ->and(ActivityLog::sole()->action)->toBe('committee.welcome_message_updated');
+        ->and(ActivityLog::where('action', 'committee.welcome_message_updated')->count())->toBe(1);
 });
 
 test('switching sending on requires a message', function (): void {
@@ -38,10 +40,11 @@ test('switching sending on requires a message', function (): void {
     TestLdap::makeCommittee($community, 'fsr');
     actingAsModerator($community);
 
-    Livewire::test(EditWelcomeMessage::class, ['realm' => $community, 'ou' => 'fsr'])
-        ->set('enabled', true)
+    Livewire::test(EditCommittee::class, ['realm' => $community, 'ou' => 'fsr'])
+        ->set('welcome_enabled', true)
+        ->set('welcome_message', '<p></p>')
         ->call('save')
-        ->assertHasErrors('message');
+        ->assertHasErrors('welcome_message');
 
     expect(CommitteeWelcomeMessage::count())->toBe(0);
 });
@@ -52,9 +55,9 @@ test('switching sending off keeps the message', function (): void {
     CommitteeWelcomeMessage::create(['realm' => $community->getShortCode(), 'committee_dn' => $committee->getDn(), 'enabled' => true, 'message' => 'Hallo']);
     actingAsModerator($community);
 
-    Livewire::test(EditWelcomeMessage::class, ['realm' => $community, 'ou' => 'fsr'])
-        ->assertSet('enabled', true)
-        ->set('enabled', false)
+    Livewire::test(EditCommittee::class, ['realm' => $community, 'ou' => 'fsr'])
+        ->assertSet('welcome_enabled', true)
+        ->set('welcome_enabled', false)
         ->call('save')
         ->assertHasNoErrors();
 
@@ -69,20 +72,12 @@ test('an emptied welcome message is removed', function (): void {
     CommitteeWelcomeMessage::create(['realm' => $community->getShortCode(), 'committee_dn' => $committee->getDn(), 'message' => 'Hallo']);
     actingAsModerator($community);
 
-    Livewire::test(EditWelcomeMessage::class, ['realm' => $community, 'ou' => 'fsr'])
-        ->assertSet('message', 'Hallo')
-        ->set('message', '  ')
+    Livewire::test(EditCommittee::class, ['realm' => $community, 'ou' => 'fsr'])
+        ->assertSet('welcome_message', 'Hallo')
+        ->set('welcome_message', '<p></p>')
         ->call('save');
 
     expect(CommitteeWelcomeMessage::count())->toBe(0);
-});
-
-test('a plain member cannot edit the welcome message', function (): void {
-    $community = newCommunity();
-    TestLdap::makeCommittee($community, 'fsr');
-    $this->actingAs(TestLdap::member($community));
-
-    $this->get(route('committees.welcome-message', ['realm' => $community->getShortCode(), 'ou' => 'fsr']))->assertForbidden();
 });
 
 test('a new member of one of the committee\'s roles gets the welcome message', function (): void {

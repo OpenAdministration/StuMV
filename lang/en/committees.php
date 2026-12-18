@@ -50,12 +50,9 @@ return [
 
     'breadcrumb_title' => 'Committees',
     'new_button' => 'New Committee',
-    'link_welcome_message' => 'Welcome message',
-    'welcome_message_title' => 'Welcome message',
-    'welcome_message_heading' => 'Welcome message for :name',
     'welcome_message_explanation' => 'Emailed to people newly added to one of this committee\'s roles.',
     'welcome_message_enabled' => 'Send welcome message',
-    'welcome_message_label' => 'Message',
+    'welcome_message_label' => 'Welcome message',
     'welcome_mail_subject' => 'Welcome: :committee',
     'welcome_mail_greeting' => 'Hello :name,',
     'welcome_mail_intro' => 'you have been added to the role **:role** in the committee **:committee**.',
