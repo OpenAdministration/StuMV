@@ -22,7 +22,7 @@
                             icon="pencil"
                             :href="route('committees.edit', ['realm' => $uid, 'ou' => $ou])"
                         >
-                            {{ __('common.edit') }}
+                            {{ __('committees.edit_title') }}
                         </flux:menu.item>
                         <flux:menu.item
                             icon="plus"
