@@ -5,9 +5,11 @@ namespace App\Livewire\Committee;
 use App\Ldap\Committee;
 use App\Ldap\Community;
 use App\Ldap\Role;
+use App\Models\User;
 use App\Rules\UniqueCommittee;
 use App\Support\ActivityLogger;
 use Illuminate\Contracts\View\View;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use LdapRecord\Models\Attributes\DistinguishedName;
 use Livewire\Attributes\Locked;
@@ -16,6 +18,8 @@ use Livewire\Component;
 
 class NewCommittee extends Component
 {
+    use AuthorizesRequests;
+
     #[Locked]
     public string $realm_uid;
 
@@ -57,6 +61,16 @@ class NewCommittee extends Component
     public function mount(Community $realm): void
     {
         $this->realm_uid = $realm->getFirstAttribute('ou');
+        $parent = request()->query('parent');
+        if (is_string($parent) && $parent !== '') {
+            $this->parent_dn = Committee::findByName($this->realm_uid, $parent)?->getDn() ?? '';
+        }
+    }
+
+    /** Community moderators may pick any parent (or none), committee moderators only one they moderate. */
+    protected function isCommunityModerator(): bool
+    {
+        return User::current()->can('moderator', Community::findByUid($this->realm_uid));
     }
 
     /** @return array<string, mixed> */
@@ -68,6 +82,7 @@ class NewCommittee extends Component
                 'regex:/^[a-z0-9-]*\z/',
                 new UniqueCommittee($this->realm_uid),
             ],
+            'parent_dn' => $this->isCommunityModerator() ? [] : ['required'],
         ];
     }
 
@@ -77,6 +92,7 @@ class NewCommittee extends Component
         return [
             'ou' => __('committees.short_name_label'),
             'description' => __('committees.full_name_label'),
+            'parent_dn' => __('committees.parent_committee'),
         ];
     }
 
@@ -93,6 +109,12 @@ class NewCommittee extends Component
         $parentsLdap = Committee::fromCommunity($this->realm_uid)
             ->whereNotEquals('ou', 'Committees') // remove parent Folder from Results;
             ->get();
+
+        $isCommunityModerator = $this->isCommunityModerator();
+        if (! $isCommunityModerator) {
+            $moderated = Committee::directlyModeratedDns($this->realm_uid, User::current());
+            $parentsLdap = $parentsLdap->filter(fn (Committee $c): bool => Committee::isWithin((string) $c->getDn(), $moderated));
+        }
 
         $parents = [];
         foreach ($parentsLdap as $parent) {
@@ -116,6 +138,7 @@ class NewCommittee extends Component
         return view('livewire.committee.new-committee', [
             'select_parents' => $parents,
             'defaultRoles' => $this->defaultRoles,
+            'allowTopLevel' => $isCommunityModerator,
         ])->title(__('committees.new_title'));
     }
 
@@ -124,7 +147,9 @@ class NewCommittee extends Component
 
         $this->validate();
         // parent_dn is client state; only an existing committee of this realm may be the parent
-        abort_unless($this->parent_dn === '' || Committee::findInRealm($this->realm_uid, $this->parent_dn), 404);
+        $parent = $this->parent_dn === '' ? null : Committee::findInRealm($this->realm_uid, $this->parent_dn);
+        abort_unless($this->parent_dn === '' || $parent, 404);
+        $this->authorize('createIn', [Committee::class, $parent, Community::findByUid($this->realm_uid)]);
 
         $dn = Committee::dnFrom($this->realm_uid, $this->ou, parentDn: $this->parent_dn);
         $c = new Committee([

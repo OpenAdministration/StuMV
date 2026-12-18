@@ -49,6 +49,7 @@ return [
 
     'breadcrumb_title' => 'Gremien',
     'new_button' => 'Neues Gremium',
+    'new_sub_button' => 'Neues Untergremium',
     'short_name_label' => 'Gremienkürzel',
     'full_name_label' => 'Gremienname',
 ];

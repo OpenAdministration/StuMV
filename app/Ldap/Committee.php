@@ -65,6 +65,36 @@ class Committee extends OrganizationalUnit
         return self::findInRealm($uid, $committeeDn)?->roles()->where('cn', '=', $roleCn)->first();
     }
 
+    /**
+     * DNs of the committees whose own moderators group $user is in, in one
+     * query (descendants of these are moderated too, see isWithin()).
+     *
+     * @return list<string>
+     */
+    public static function directlyModeratedDns(string $uid, User $user): array
+    {
+        $ldapUser = $user->ldapOrNull();
+        if ($ldapUser === null) {
+            return [];
+        }
+
+        return Group::query()->in(self::dnRoot($uid))
+            ->where('cn', '=', 'moderators')
+            ->where('uniqueMember', '=', $ldapUser->getDn())
+            ->get()
+            ->map(fn ($group): string => (string) $group->getParentDn())
+            ->values()
+            ->all();
+    }
+
+    /** @param  list<string>  $dns */
+    public static function isWithin(string $dn, array $dns): bool
+    {
+        $dn = strtolower($dn);
+
+        return array_any($dns, fn (string $other): bool => $dn === strtolower($other) || str_ends_with($dn, ','.strtolower($other)));
+    }
+
     public function parentCommittee(): ?Committee
     {
         $parentDn = $this->getParentDn();

@@ -9,6 +9,7 @@ use App\Http\Controllers\ShowTermsController;
 use App\Http\Middleware\AuthenticateOidcBearer;
 use App\Http\Middleware\RedirectAuthorizationErrors;
 use App\Http\Middleware\SuperAdminMiddleware;
+use App\Ldap\Committee;
 use App\Livewire\Committee\AddUserToRole;
 use App\Livewire\Committee\EditCommittee;
 use App\Livewire\Committee\EditRole;
@@ -129,11 +130,11 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         // end mod
     });
 
-    // community moderators only - committees themselves are not delegable to
-    // committee moderators, unlike their roles/role-memberships above
+    // committee moderators may only add sub-committees, see CommitteePolicy::createIn()
     Route::livewire('{realm}/new-committee', NewCommittee::class)->name('committees.new')
         ->middleware('denyAdminRealm')
-        ->can('moderator', 'realm');
+        ->can('create', [Committee::class, 'realm']);
+    // community moderators only
     Route::livewire('{realm}/committees/{ou}/edit', EditCommittee::class)->name('committees.edit')
         ->middleware('denyAdminRealm')
         ->can('moderator', 'realm');

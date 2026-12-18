@@ -49,6 +49,7 @@ return [
 
     'breadcrumb_title' => 'Committees',
     'new_button' => 'New Committee',
+    'new_sub_button' => 'New Subcommittee',
     'short_name_label' => 'Short Committee Name',
     'full_name_label' => 'Full Committee Name',
 ];

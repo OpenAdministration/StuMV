@@ -9,11 +9,14 @@
                 placeholder="{{ __('committees.select_committee') }}"
                 wire:model="parent_dn"
             >
-                <flux:select.option value="">{{ __('committees.no_parent_committee') }}</flux:select.option>
+                @if($allowTopLevel)
+                    <flux:select.option value="">{{ __('committees.no_parent_committee') }}</flux:select.option>
+                @endif
                 @foreach($select_parents as $key => $select_parent)
                     <flux:select.option value="{{ $key }}">{{ $select_parent['description'] }}</flux:select.option>
                 @endforeach
             </flux:select>
+            <flux:error name="parent_dn" />
         </flux:field>
         <flux:field class="flex flex-col mb-6">
             <flux:label>{{ __('committees.short_name_label') }}</flux:label>

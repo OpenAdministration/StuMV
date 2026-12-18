@@ -1,6 +1,10 @@
 <?php
 
+use App\Ldap\Committee;
+use App\Livewire\Committee\ListCommitteesTree;
+use App\Livewire\Committee\NewCommittee;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\Support\TestLdap;
 
 /**
@@ -8,10 +12,9 @@ use Tests\Support\TestLdap;
  * memberships within the committee they were assigned to (plus its
  * descendants) - see App\Ldap\Committee::hasModerator() and the
  * CommunityModerator middleware, which resolves the {ou} route parameter
- * into a committee-scoped check for those actions. Committees themselves
- * (create/edit/delete) are NOT delegable this way - only a community
- * moderator can manage committees, see CommitteePolicy::edit()/delete()/
- * create() and routes/web.php's plain ->can('moderator', 'uid') gate.
+ * into a committee-scoped check for those actions. They may also create and
+ * delete sub-committees below it, but neither edit committees nor create
+ * top-level ones - see CommitteePolicy.
  */
 uses(RefreshDatabase::class);
 
@@ -36,14 +39,102 @@ test('a committee moderator cannot edit a descendant committee', function (): vo
         ->assertStatus(403);
 });
 
-test('a committee moderator cannot create a new committee', function (): void {
+test('a committee moderator can open the new committee form', function (): void {
     $community = newCommunity();
     $committee = TestLdap::makeCommittee($community, 'fsr');
     $moderator = TestLdap::committeeModerator($committee, $community);
 
     $this->actingAs($moderator)
+        ->get(route('committees.new', ['realm' => $community->getShortCode(), 'parent' => 'fsr']))
+        ->assertStatus(200);
+});
+
+test('a plain community member cannot open the new committee form', function (): void {
+    $community = newCommunity();
+    TestLdap::makeCommittee($community, 'fsr');
+
+    $this->actingAs(TestLdap::member($community))
         ->get(route('committees.new', ['realm' => $community->getShortCode()]))
         ->assertStatus(403);
+});
+
+test('a committee moderator can create a sub-committee below a descendant of their committee', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    $parent = TestLdap::makeCommittee($community, 'parent');
+    $child = TestLdap::makeCommittee($community, 'child', parentDn: $parent->getDn());
+    $this->actingAs(TestLdap::committeeModerator($parent, $community));
+
+    Livewire::test(NewCommittee::class, ['realm' => $community])
+        ->set('ou', 'sub')
+        ->set('description', 'Unterausschuss')
+        ->set('parent_dn', $child->getDn())
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(Committee::findByName($uid, 'sub')?->getDn())->toEndWith(','.$child->getDn());
+});
+
+test('a committee moderator cannot create a top-level committee', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    $committee = TestLdap::makeCommittee($community, 'fsr');
+    $this->actingAs(TestLdap::committeeModerator($committee, $community));
+
+    Livewire::test(NewCommittee::class, ['realm' => $community])
+        ->set('ou', 'top')
+        ->set('description', 'Top')
+        ->set('parent_dn', '')
+        ->call('save')
+        ->assertHasErrors('parent_dn');
+
+    expect(Committee::findByName($uid, 'top'))->toBeNull();
+});
+
+test('a committee moderator cannot create a sub-committee below an unrelated committee', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    $committeeA = TestLdap::makeCommittee($community, 'committee-a');
+    $committeeB = TestLdap::makeCommittee($community, 'committee-b');
+    $this->actingAs(TestLdap::committeeModerator($committeeA, $community));
+
+    Livewire::test(NewCommittee::class, ['realm' => $community])
+        ->assertDontSee('Committee committee-b')
+        ->set('ou', 'sub')
+        ->set('description', 'Unterausschuss')
+        ->set('parent_dn', $committeeB->getDn())
+        ->call('save')
+        ->assertForbidden();
+
+    expect(Committee::findByName($uid, 'sub'))->toBeNull();
+});
+
+test('a committee moderator can delete a sub-committee of their committee', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    $parent = TestLdap::makeCommittee($community, 'parent');
+    $child = TestLdap::makeCommittee($community, 'child', parentDn: $parent->getDn());
+    $this->actingAs(TestLdap::committeeModerator($parent, $community));
+
+    Livewire::test(ListCommitteesTree::class, ['realm' => $community])
+        ->call('confirmDeleteCommittee', $child->getDn())
+        ->set('deleteConfirmText', 'child')
+        ->call('deleteCommittee');
+
+    expect(Committee::findByName($uid, 'child'))->toBeNull();
+});
+
+test('a committee moderator cannot delete their own committee', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    $committee = TestLdap::makeCommittee($community, 'fsr');
+    $this->actingAs(TestLdap::committeeModerator($committee, $community));
+
+    Livewire::test(ListCommitteesTree::class, ['realm' => $community])
+        ->call('confirmDeleteCommittee', $committee->getDn())
+        ->assertForbidden();
+
+    expect(Committee::findByName($uid, 'fsr'))->not->toBeNull();
 });
 
 test('a community moderator can still edit and create committees', function (): void {

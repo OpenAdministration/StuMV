@@ -182,14 +182,13 @@ class ListCommitteesTree extends Component
 
         $search = mb_strtolower(trim($this->search));
 
-        // Committees can only be created/edited/deleted by community
-        // moderators (committee moderators are scoped to roles/role
-        // memberships within their committee, not the committee itself) - a
-        // single flat check, reused for every node in the tree.
+        // Community moderators edit/delete everything, committee moderators
+        // only delete sub-committees of what they moderate (one LDAP query).
         $isModerator = User::current()->can('moderator', $community);
+        $moderatedDns = $isModerator ? [] : Committee::directlyModeratedDns($this->realm_uid, User::current());
 
         $nodes = $committees
-            ->map(fn (Committee $committee): ?array => $this->buildNode($committee, $search, $isModerator))
+            ->map(fn (Committee $committee): ?array => $this->buildNode($committee, $search, $isModerator, $moderatedDns, false))
             ->filter()
             ->values()
             ->all();
@@ -211,10 +210,14 @@ class ListCommitteesTree extends Component
      * roles, nor any of its descendants match, so the branch is dropped
      * entirely.
      *
+     * @param  list<string>  $moderatedDns
      * @return array<string, mixed>
      */
-    protected function buildNode(Committee $committee, string $search, bool $isModerator): ?array
+    protected function buildNode(Committee $committee, string $search, bool $isModerator, array $moderatedDns, bool $parentModerated): ?array
     {
+        $canDelete = $isModerator || $parentModerated;
+        $childrenModerated = $parentModerated || Committee::isWithin((string) $committee->getDn(), $moderatedDns);
+
         $isUnfoldedByUser = $search === '' && in_array($committee->getDn(), $this->unfolded, true);
 
         // Collapsed and not searching: we only need to know whether an expand
@@ -225,7 +228,8 @@ class ListCommitteesTree extends Component
                 'hasChildren' => $committee->descendants()->select(['ou'])->exists(),
                 'unfolded' => false,
                 'children' => [],
-                'isModerator' => $isModerator,
+                'canEdit' => $isModerator,
+                'canDelete' => $canDelete,
                 'matchingRoles' => [],
             ];
         }
@@ -233,7 +237,7 @@ class ListCommitteesTree extends Component
         $children = $this->sortByName($committee->descendants()->get());
 
         $childNodes = $children
-            ->map(fn (Committee $child): ?array => $this->buildNode($child, $search, $isModerator))
+            ->map(fn (Committee $child): ?array => $this->buildNode($child, $search, $isModerator, $moderatedDns, $childrenModerated))
             ->filter()
             ->values()
             ->all();
@@ -254,7 +258,8 @@ class ListCommitteesTree extends Component
             'hasChildren' => $search !== '' ? ! empty($childNodes) : $children->isNotEmpty(),
             'unfolded' => $unfolded,
             'children' => $childNodes,
-            'isModerator' => $isModerator,
+            'canEdit' => $isModerator,
+            'canDelete' => $canDelete,
             'matchingRoles' => $matchingRoles,
         ];
     }

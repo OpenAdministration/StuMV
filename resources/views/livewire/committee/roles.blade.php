@@ -24,6 +24,12 @@
                 >
                     {{ __('roles.new_button') }}
                 </flux:button>
+                <flux:button
+                    icon="plus"
+                    :href="route('committees.new', ['realm' => $uid, 'parent' => $ou])"
+                >
+                    {{ __('committees.new_sub_button') }}
+                </flux:button>
             @endif
             <flux:button
                 icon="user-star"

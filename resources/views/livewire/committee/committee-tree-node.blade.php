@@ -59,7 +59,7 @@
         </div>
         <div class="flex justify-end items-center gap-2 border-b border-zinc-200 dark:border-zinc-700 py-2 pl-4">
             {{-- Without moderator rights only the mobile-only roles link is left. --}}
-            <flux:dropdown @class(['md:hidden' => ! $node['isModerator']])>
+            <flux:dropdown @class(['md:hidden' => ! $node['canEdit'] && ! $node['canDelete']])>
                 <flux:button size="sm" icon="ellipsis-vertical" title="{{ __('common.options') }}" />
                 <flux:menu>
                     <flux:menu.item
@@ -70,13 +70,15 @@
                     >
                         {{ __('committees.link_roles') }}
                     </flux:menu.item>
-                    @if($node['isModerator'])
+                    @if($node['canEdit'])
                         <flux:menu.item
                             icon="pencil"
                             :href="route('committees.edit', ['realm' => $realm_uid, 'ou' => $committee->getFirstAttribute('ou')])"
                         >
                             {{ __('committees.link_edit') }}
                         </flux:menu.item>
+                    @endif
+                    @if($node['canDelete'])
                         <flux:menu.item
                             variant="danger"
                             icon="trash-2"
