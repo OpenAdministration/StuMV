@@ -8,6 +8,7 @@ use App\Ldap\Role;
 use App\Models\User;
 use App\Rules\UniqueCommittee;
 use App\Support\ActivityLogger;
+use App\Support\LocalUrl;
 use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
@@ -22,6 +23,9 @@ class NewCommittee extends Component
 
     #[Locked]
     public string $realm_uid;
+
+    #[Locked]
+    public string $backUrl;
 
     public string $parent_dn = '';
 
@@ -65,6 +69,9 @@ class NewCommittee extends Component
         if (is_string($parent) && $parent !== '') {
             $this->parent_dn = Committee::findByName($this->realm_uid, $parent)?->getDn() ?? '';
         }
+        $fallback = route('committees.list', ['realm' => $this->realm_uid]);
+        $previous = LocalUrl::previous($fallback);
+        $this->backUrl = $previous !== url()->current() ? $previous : $fallback;
     }
 
     /** Community moderators may pick any parent (or none), committee moderators only one they moderate. */

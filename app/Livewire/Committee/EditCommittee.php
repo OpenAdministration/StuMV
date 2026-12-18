@@ -7,6 +7,7 @@ use App\Ldap\Community;
 use App\Ldap\Dn;
 use App\Models\CommitteeWelcomeMessage;
 use App\Support\ActivityLogger;
+use App\Support\LocalUrl;
 use App\Support\RichText;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
@@ -29,6 +30,10 @@ class EditCommittee extends Component
     #[Validate('required|min:3')]
     public string $description = '';
 
+    /** Where the edit page was opened from, for save and cancel. */
+    #[Locked]
+    public string $backUrl;
+
     public bool $welcome_enabled = false;
 
     #[Validate('nullable|string|max:20000')]
@@ -38,6 +43,9 @@ class EditCommittee extends Component
     {
         $this->realm_uid = $realm->getFirstAttribute('ou');
         $this->ou = $ou;
+        $fallback = route('committees.roles', ['realm' => $this->realm_uid, 'ou' => $ou]);
+        $previous = LocalUrl::previous($fallback);
+        $this->backUrl = $previous !== url()->current() ? $previous : $fallback;
         $c = Committee::findByNameOrFail($this->realm_uid, $ou);
         $this->description = $c->getFirstAttribute('description');
         $welcome = CommitteeWelcomeMessage::forCommittee(Dn::of($c));
@@ -79,7 +87,7 @@ class EditCommittee extends Component
 
         Flux::toast(variant: 'success', text: __('common.saved'));
 
-        return response()->redirectToRoute('committees.list', ['realm' => $this->realm_uid]);
+        return redirect()->to($this->backUrl);
     }
 
     /** The text is kept while sending is switched off, an empty text removes it. */

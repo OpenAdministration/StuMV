@@ -283,3 +283,28 @@ test('the mailing list switch is only shown for locked accounts in realms with l
     Livewire::test(Account::class, ['realm' => $community, 'username' => $target->username])
         ->assertDontSee(__('profile.keep_on_lists_when_locked'));
 })->with(['active with list' => [false, true], 'locked without list' => [true, false]]);
+
+test('deleting another account returns to the page it was opened from', function (): void {
+    $community = newCommunity();
+    $target = TestLdap::member($community);
+    actingAsSuperAdmin();
+    $markedList = route('tools.marked-for-deletion', ['realm' => $community->getShortCode()]);
+    session()->setPreviousUrl($markedList);
+
+    Livewire::test(Account::class, ['realm' => $community, 'username' => $target->username])
+        ->set('deleteConfirmation', $target->username)
+        ->call('deleteAccount')
+        ->assertRedirect($markedList);
+});
+
+test('deleting another account opened from its profile returns to the members', function (): void {
+    $community = newCommunity();
+    $target = TestLdap::member($community);
+    actingAsSuperAdmin();
+    session()->setPreviousUrl(route('profile', ['realm' => $community->getShortCode(), 'username' => $target->username]));
+
+    Livewire::test(Account::class, ['realm' => $community, 'username' => $target->username])
+        ->set('deleteConfirmation', $target->username)
+        ->call('deleteAccount')
+        ->assertRedirect(route('realms.members', ['realm' => $community->getShortCode()]));
+});

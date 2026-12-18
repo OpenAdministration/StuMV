@@ -13,6 +13,7 @@ use App\Support\Accounts\DatabaseUserProvisioner;
 use App\Support\Auth\EndsAuthenticatedSession;
 use App\Support\Auth\EndsUserSessions;
 use App\Support\Auth\LdapPassword;
+use App\Support\LocalUrl;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\RateLimiter;
@@ -27,6 +28,9 @@ class Account extends Component
 
     #[Locked]
     public string $currentUsername;
+
+    #[Locked]
+    public string $afterDeleteUrl;
 
     public bool $userIsActive = true;
 
@@ -54,6 +58,18 @@ class Account extends Component
         $account = DbUser::where('uid', $user->getConvertedGuid())->first(['keep_when_inactive', 'keep_on_lists_when_locked']);
         $this->keepWhenInactive = (bool) $account?->keep_when_inactive;
         $this->keepOnListsWhenLocked = (bool) $account?->keep_on_lists_when_locked;
+        $this->afterDeleteUrl = $this->resolveAfterDeleteUrl();
+    }
+
+    /** The page the account was opened from, unless it belongs to the profile that is about to disappear. */
+    protected function resolveAfterDeleteUrl(): string
+    {
+        $fallback = route('realms.members', ['realm' => $this->realm_uid]);
+        $previous = LocalUrl::previous($fallback);
+        $profilePath = parse_url(route('profile', ['realm' => $this->realm_uid, 'username' => $this->currentUsername]), PHP_URL_PATH);
+        $previousPath = (string) parse_url($previous, PHP_URL_PATH);
+
+        return $previousPath === $profilePath || str_starts_with($previousPath, $profilePath.'/') ? $fallback : $previous;
     }
 
     public function render(): View
@@ -174,7 +190,7 @@ class Account extends Component
         AccountPurger::purge($this->community(), $this->currentUsername);
         Flux::toast(variant: 'success', text: __('profile.delete_account_success'));
 
-        $this->redirect(route('realms.members', ['realm' => $this->realm_uid]), navigate: true);
+        $this->redirect($this->afterDeleteUrl, navigate: true);
     }
 
     // A taken-over session alone must not be enough to lock the owner out; the otp overlay expects password and code together

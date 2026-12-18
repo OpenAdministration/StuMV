@@ -24,7 +24,7 @@ final class LocalUrl
     /** The previous URL if it belongs to this app, otherwise the fallback. */
     public static function previous(?string $fallback = null): string
     {
-        $previous = url()->previous();
+        $previous = url()->previous($fallback ?? false);
 
         return self::isLocal($previous) ? $previous : ($fallback ?? url('/'));
     }

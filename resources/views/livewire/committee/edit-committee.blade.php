@@ -24,7 +24,7 @@
         </flux:fieldset>
 
         <x-slot:abort_route>
-            {{ route('committees.list', ['realm' => $realm_uid]) }}
+            {{ $backUrl }}
         </x-slot:abort_route>
     </x-livewire-form>
 </div>
