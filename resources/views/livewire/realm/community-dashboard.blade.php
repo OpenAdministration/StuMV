@@ -13,7 +13,7 @@
     @endcan
     <div class="grid auto-rows-fr grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
         <x-dashboard-tile
-            :href="route('profile', ['realm' => $uid, 'username' => auth()->user()->username])"
+            :href="route('profile', ['realm' => auth()->user()->realm, 'username' => auth()->user()->username])"
             icon="circle-user"
             :heading="__('profile.breadcrumb')"
             :description="__('realms.dashboard.profile_explanation', ['name' => $name])"

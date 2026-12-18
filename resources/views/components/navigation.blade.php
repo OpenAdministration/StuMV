@@ -23,7 +23,7 @@
             <flux:sidebar.item
                 icon="circle-user"
                 wire:navigate
-                :href="route('profile', ['realm' => $realm, 'username' => auth()->user()->username])"
+                :href="route('profile', ['realm' => auth()->user()->realm, 'username' => auth()->user()->username])"
             >
                 {{ __('profile.breadcrumb') }}
             </flux:sidebar.item>
