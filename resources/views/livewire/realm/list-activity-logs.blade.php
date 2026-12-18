@@ -55,6 +55,8 @@
                         <flux:table.cell class="align-top whitespace-normal wrap-anywhere min-w-40">
                             @if($log->subject_type === \App\Ldap\User::class && isset($people[$log->subject_id]))
                                 <flux:link wire:navigate :href="$people[$log->subject_id]['url']">{{ $log->subject_label }}</flux:link>
+                            @elseif(isset($subjectUrls[$log->id]))
+                                <flux:link wire:navigate :href="$subjectUrls[$log->id]">{{ $log->subject_label ?? '–' }}</flux:link>
                             @else
                                 {{ $log->subject_label ?? '–' }}
                             @endif

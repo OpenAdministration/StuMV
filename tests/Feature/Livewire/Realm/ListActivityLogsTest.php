@@ -4,6 +4,8 @@ use App\Ldap\Community;
 use App\Ldap\User as LdapUser;
 use App\Livewire\Realm\ListActivityLogs;
 use App\Models\ActivityLog;
+use App\Models\RoleMembership;
+use App\Support\ActivityLogger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\Support\TestLdap;
@@ -145,4 +147,40 @@ test('the time filter reads times in the browser\'s timezone and includes the wh
         ->set('until', '')
         ->set('from', '2026-01-10T13:00')
         ->assertSee('Newsletter')->assertDontSee('Kasse');
+});
+
+test('committees and roles link to their page while they exist', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    $committee = TestLdap::makeCommittee($community, 'fsr');
+    $role = TestLdap::makeRole($committee, 'kasse');
+    actingAsAdmin($community);
+    $log = resolve(ActivityLogger::class);
+    $log->recordEntry('committee.updated', $uid, $committee);
+    $log->recordEntry('role.updated', $uid, $role);
+    $gone = TestLdap::makeCommittee($community, 'weg');
+    $log->recordEntry('committee.deleted', $uid, $gone);
+    $gone->delete();
+
+    $html = Livewire::test(ListActivityLogs::class, ['realm' => $community])->html();
+
+    expect($html)->toContain('href="'.route('committees.roles', ['realm' => $uid, 'ou' => 'fsr']).'"')
+        ->and($html)->toContain('href="'.route('committees.roles.members', ['realm' => $uid, 'ou' => 'fsr', 'cn' => 'kasse']).'"')
+        ->and($html)->not->toContain(route('committees.roles', ['realm' => $uid, 'ou' => 'weg']));
+});
+
+test('role memberships link to their role', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    $committee = TestLdap::makeCommittee($community, 'fsr');
+    TestLdap::makeRole($committee, 'kasse');
+    $member = TestLdap::member($community);
+    actingAsAdmin($community);
+    $membership = RoleMembership::forceCreate([
+        'realm' => $uid, 'username' => $member->username, 'committee_dn' => $committee->getDn(), 'role_cn' => 'kasse', 'from' => now(),
+    ]);
+    logEntry($uid, 'role_membership.created', ['subject_type' => RoleMembership::class, 'subject_id' => $membership->id, 'subject_label' => 'kasse (fsr)']);
+
+    expect(Livewire::test(ListActivityLogs::class, ['realm' => $community])->html())
+        ->toContain('href="'.route('committees.roles.members', ['realm' => $uid, 'ou' => 'fsr', 'cn' => 'kasse']).'"');
 });
