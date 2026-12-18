@@ -39,12 +39,6 @@ class IdentityEntity implements IdentityEntityInterface
         // only in LDAP.
         $ldapUser = $this->user->ldap();
 
-        $address = array_filter([
-            'street_address' => $ldapUser->getFirstAttribute('street'),
-            'postal_code' => $ldapUser->getFirstAttribute('postalCode'),
-            'locality' => $ldapUser->getFirstAttribute('l'),
-        ], fn (mixed $value): bool => $value !== null && $value !== '');
-
         // Core §5.3.2: claims without a value are omitted, not sent as null
         $this->setClaims(array_filter([
             'name' => $this->user->full_name,
@@ -58,7 +52,7 @@ class IdentityEntity implements IdentityEntityInterface
 
             'phone_number' => $ldapUser->getFirstAttribute('telephoneNumber'),
 
-            'address' => $address === [] ? null : $address,
+            'address' => $ldapUser->addressClaim(),
 
             // Only surfaced to clients granted the "groups" scope (see the
             // matching custom claim set in config/openid.php) - same source

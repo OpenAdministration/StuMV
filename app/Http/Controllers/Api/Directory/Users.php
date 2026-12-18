@@ -25,14 +25,21 @@ class Users extends Controller
 
         $user = $this->findMemberOrFail($realm, $uid);
 
-        return response()->json([
+        $data = [
             'uid' => $user->getFirstAttribute('uid'),
             'name' => $user->getFirstAttribute('cn'),
             'given_name' => $user->getFirstAttribute('givenName'),
             'family_name' => $user->getFirstAttribute('sn'),
             'course' => $user->getFirstAttribute('description'),
             'picture' => ProfilePicture::urlFor($uid, $realm->getShortCode()),
-        ]);
+        ];
+
+        // null without a stored address, missing without the scope
+        if ($this->tokenCan($request, 'address')) {
+            $data['address'] = $user->addressClaim();
+        }
+
+        return response()->json($data);
     }
 
     public function roles(Request $request, Community $realm, string $uid): JsonResponse

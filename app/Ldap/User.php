@@ -100,6 +100,22 @@ class User extends \LdapRecord\Models\OpenLDAP\User
      * overlay). pwdLastSuccess is operational, so it must have been selected
      * explicitly.
      */
+    /**
+     * OIDC address claim (Core §5.1.1), without empty parts; null without any.
+     *
+     * @return ?array<string, string>
+     */
+    public function addressClaim(): ?array
+    {
+        $address = array_filter([
+            'street_address' => $this->getFirstAttribute('street'),
+            'postal_code' => $this->getFirstAttribute('postalCode'),
+            'locality' => $this->getFirstAttribute('l'),
+        ], fn (mixed $value): bool => $value !== null && $value !== '');
+
+        return $address === [] ? null : $address;
+    }
+
     public function lastSuccessfulLogin(): ?Carbon
     {
         $value = $this->getFirstAttribute('pwdLastSuccess');

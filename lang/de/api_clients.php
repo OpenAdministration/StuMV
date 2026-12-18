@@ -15,6 +15,7 @@ return [
     'scope_committees' => 'Gremien & Rollen',
     'scope_groups' => 'Gruppen',
     'scope_users' => 'Nutzer:innen',
+    'scope_address' => 'Adressen von Nutzer:innen',
     'no_clients_found' => 'Noch keine API-Clients registriert.',
     'status' => 'Status',
     'status_active' => 'Aktiv',

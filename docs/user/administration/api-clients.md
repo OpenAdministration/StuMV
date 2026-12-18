@@ -20,6 +20,7 @@ API-Clients sind Anwendungen, die das Verzeichnis eurer Studierendenschaft **ohn
    | **Gremien & Rollen** | Gremien, Rollen und deren Mitglieder |
    | **Gruppen** | Rechtegruppen und deren Mitglieder |
    | **Nutzer:innen** | Name, Benutzername und Studiengang der Mitglieder |
+   | **Adressen von Nutzer:innen** | Zusätzlich die Adresse der Mitglieder (nur zusammen mit **Nutzer:innen**) |
 
 4. Speichere und kopiere **Client-ID** und **Client-Secret** in die Anwendung.
 

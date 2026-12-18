@@ -16,6 +16,7 @@
                 <flux:pillbox.option value="committees">{{ __('api_clients.scope_committees') }}</flux:pillbox.option>
                 <flux:pillbox.option value="groups">{{ __('api_clients.scope_groups') }}</flux:pillbox.option>
                 <flux:pillbox.option value="users">{{ __('api_clients.scope_users') }}</flux:pillbox.option>
+                <flux:pillbox.option value="address">{{ __('api_clients.scope_address') }}</flux:pillbox.option>
             </flux:pillbox>
         </flux:field>
 

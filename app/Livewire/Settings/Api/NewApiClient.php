@@ -12,7 +12,7 @@ use Livewire\Component;
 
 class NewApiClient extends Component
 {
-    public const AVAILABLE_SCOPES = ['committees', 'groups', 'users'];
+    public const AVAILABLE_SCOPES = ['committees', 'groups', 'users', 'address'];
 
     public string $name = '';
 

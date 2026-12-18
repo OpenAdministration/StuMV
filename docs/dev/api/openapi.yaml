@@ -374,6 +374,7 @@ components:
             committees: Read committees, roles and role members
             groups: Read permission groups and their members
             users: Read directory user info (profile, committees, groups)
+            address: Additionally read users' postal addresses (with users)
 
   parameters:
     Realm:
@@ -445,6 +446,17 @@ components:
           nullable: true
           format: uri
           example: https://stumv.example/storage/avatars/abc123.jpg
+        address:
+          type: object
+          nullable: true
+          description: |
+            Only present when the token has the `address` scope; null if no
+            address is stored. Same format as the OIDC `address` claim, parts
+            without a value are left out.
+          properties:
+            street_address: { type: string, example: Musterstraße 1 }
+            postal_code: { type: string, example: '12345' }
+            locality: { type: string, example: Musterstadt }
     UserRole:
       type: object
       properties:
