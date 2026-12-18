@@ -17,6 +17,7 @@ use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Lang;
 use LdapRecord\Models\Model as LdapModel;
 use LdapRecord\Query\Model\Builder as LdapBuilder;
@@ -163,24 +164,28 @@ class ListActivityLogs extends Component
      */
     private function subjectUrls(LengthAwarePaginator $logs): array
     {
-        $logs = collect($logs->items())->filter(fn (ActivityLog $log): bool => $log->realm !== null && $log->subject_id !== null);
-        $committees = $this->entriesByGuid(Committee::query(), $logs->where('subject_type', Committee::class)->pluck('subject_id')->all());
-        $roles = $this->entriesByGuid(Role::query(), $logs->where('subject_type', Role::class)->pluck('subject_id')->all());
-        $groups = $this->entriesByGuid(Group::query(), $logs->where('subject_type', Group::class)->pluck('subject_id')->all());
-        $memberships = RoleMembership::whereIn('id', $logs->where('subject_type', RoleMembership::class)->pluck('subject_id'))
+        $logs = collect($logs->items());
+        $committees = $this->dnsByGuid(Committee::query(), $this->subjectIds($logs, Committee::class));
+        $roles = $this->dnsByGuid(Role::query(), $this->subjectIds($logs, Role::class));
+        $groups = $this->dnsByGuid(Group::query(), $this->subjectIds($logs, Group::class));
+        $memberships = RoleMembership::whereIn('id', $this->subjectIds($logs, RoleMembership::class))
             ->get(['id', 'role_cn', 'committee_dn'])->keyBy('id');
 
         $urls = [];
         foreach ($logs as $log) {
+            $realm = $log->realm;
+            $id = $log->subject_id;
+            if ($realm === null || $id === null) {
+                continue;
+            }
+            $membership = $log->subject_type === RoleMembership::class ? $memberships->get($id) : null;
             $url = match ($log->subject_type) {
-                Committee::class => isset($committees[$log->subject_id])
-                    ? $this->committeeUrl($log->realm, $committees[$log->subject_id]->getDn()) : null,
-                Role::class => isset($roles[$log->subject_id])
-                    ? $this->roleUrl($log->realm, $roles[$log->subject_id]->getParentDn(), self::rdnValue($roles[$log->subject_id]->getDn())) : null,
-                Group::class => isset($groups[$log->subject_id]) && Group::isInRealm($log->realm, $groups[$log->subject_id]->getDn())
-                    ? route('realms.groups.roles', ['realm' => $log->realm, 'cn' => self::rdnValue($groups[$log->subject_id]->getDn())]) : null,
-                RoleMembership::class => ($membership = $memberships->get($log->subject_id)) !== null
-                    ? $this->roleUrl($log->realm, $membership->committee_dn, $membership->role_cn) : null,
+                Committee::class => $this->committeeUrl($realm, $committees[$id] ?? null),
+                Role::class => isset($roles[$id]) ? $this->roleUrl($realm, self::parentDn($roles[$id]), self::rdnValue($roles[$id])) : null,
+                Group::class => isset($groups[$id]) && Group::isInRealm($realm, $groups[$id])
+                    ? route('realms.groups.roles', ['realm' => $realm, 'cn' => self::rdnValue($groups[$id])]) : null,
+                RoleMembership::class => $membership instanceof RoleMembership
+                    ? $this->roleUrl($realm, $membership->committee_dn, $membership->role_cn) : null,
                 default => null,
             };
             if ($url !== null) {
@@ -192,27 +197,50 @@ class ListActivityLogs extends Component
     }
 
     /**
+     * @param  Collection<int, ActivityLog>  $logs
+     * @return list<string>
+     */
+    private function subjectIds(Collection $logs, string $type): array
+    {
+        $ids = [];
+        foreach ($logs as $log) {
+            if ($log->subject_type === $type && $log->subject_id !== null) {
+                $ids[$log->subject_id] = $log->subject_id;
+            }
+        }
+
+        return array_values($ids);
+    }
+
+    /**
      * @param  LdapBuilder<covariant LdapModel>  $query
      * @param  list<string>  $guids
-     * @return array<string, LdapModel>
+     * @return array<string, string>
      */
-    private function entriesByGuid(LdapBuilder $query, array $guids): array
+    private function dnsByGuid(LdapBuilder $query, array $guids): array
     {
-        $guids = array_values(array_unique($guids));
         if ($guids === []) {
             return [];
         }
 
-        return $query->in(Community::rootDn())
+        $dns = [];
+        $entries = $query->in(Community::rootDn())
             ->select(['entryuuid'])
             ->orFilter(function (LdapBuilder $q) use ($guids): void {
                 foreach ($guids as $guid) {
                     $q->where('entryuuid', '=', $guid);
                 }
             })
-            ->get()
-            ->mapWithKeys(fn (LdapModel $entry): array => [(string) $entry->getConvertedGuid() => $entry])
-            ->all();
+            ->get();
+        foreach ($entries as $entry) {
+            $guid = $entry->getConvertedGuid();
+            $dn = $entry->getDn();
+            if ($guid !== null && $dn !== null) {
+                $dns[$guid] = $dn;
+            }
+        }
+
+        return $dns;
     }
 
     private function committeeUrl(string $realm, ?string $dn): ?string
@@ -227,6 +255,11 @@ class ListActivityLogs extends Component
         return $committeeDn !== null && Committee::isInRealm($realm, $committeeDn)
             ? route('committees.roles.members', ['realm' => $realm, 'ou' => self::rdnValue($committeeDn), 'cn' => $cn])
             : null;
+    }
+
+    private static function parentDn(string $dn): ?string
+    {
+        return explode(',', $dn, 2)[1] ?? null;
     }
 
     private static function rdnValue(string $dn): string

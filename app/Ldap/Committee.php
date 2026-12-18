@@ -78,13 +78,20 @@ class Committee extends OrganizationalUnit
             return [];
         }
 
-        return Group::query()->in(self::dnRoot($uid))
+        $groups = Group::query()->in(self::dnRoot($uid))
             ->where('cn', '=', 'moderators')
             ->where('uniqueMember', '=', $ldapUser->getDn())
-            ->get()
-            ->map(fn ($group): string => (string) $group->getParentDn())
-            ->values()
-            ->all();
+            ->get();
+
+        $dns = [];
+        foreach ($groups as $group) {
+            $dn = $group->getParentDn();
+            if ($dn !== null) {
+                $dns[] = $dn;
+            }
+        }
+
+        return $dns;
     }
 
     /** @param  list<string>  $dns */

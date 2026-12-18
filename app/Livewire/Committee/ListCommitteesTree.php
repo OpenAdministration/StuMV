@@ -293,13 +293,13 @@ class ListCommitteesTree extends Component
             return [];
         }
 
-        return RoleMembership::active()
+        return array_values(RoleMembership::active()
             ->where('username', $user->username)
             ->where('committee_dn', 'like', Like::endsWith(Committee::dnRootResolved($this->realm_uid)))
             ->distinct()
             ->pluck('committee_dn')
             ->map(fn (string $dn): string => strtolower($dn))
-            ->all();
+            ->all());
     }
 
     /** @param  list<string>  $mine */
