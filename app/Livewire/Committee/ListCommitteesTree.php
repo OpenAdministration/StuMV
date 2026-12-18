@@ -10,6 +10,7 @@ use App\Models\GroupMembership;
 use App\Models\RoleMembership;
 use App\Models\User;
 use App\Support\ActivityLogger;
+use App\Support\Like;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -32,6 +33,8 @@ class ListCommitteesTree extends Component
     public string $realm_uid;
 
     public bool $ready = false;
+
+    public bool $showOnlyMine = false;
 
     /** @var list<string> DNs of the committees currently unfolded in the tree. */
     public array $unfolded = [];
@@ -187,8 +190,10 @@ class ListCommitteesTree extends Component
         $isModerator = User::current()->can('moderator', $community);
         $moderatedDns = $isModerator ? [] : Committee::directlyModeratedDns($this->realm_uid, User::current());
 
+        $mine = $this->showOnlyMine ? $this->myCommitteeDns() : null;
+
         $nodes = $committees
-            ->map(fn (Committee $committee): ?array => $this->buildNode($committee, $search, $isModerator, $moderatedDns, false))
+            ->map(fn (Committee $committee): ?array => $this->buildNode($committee, $search, $isModerator, $moderatedDns, false, $mine))
             ->filter()
             ->values()
             ->all();
@@ -211,10 +216,17 @@ class ListCommitteesTree extends Component
      * entirely.
      *
      * @param  list<string>  $moderatedDns
+     * @param  ?list<string>  $mine  lowercased DNs of the user's committees (shown with their ancestors), null to show all
      * @return array<string, mixed>
      */
-    protected function buildNode(Committee $committee, string $search, bool $isModerator, array $moderatedDns, bool $parentModerated): ?array
+    protected function buildNode(Committee $committee, string $search, bool $isModerator, array $moderatedDns, bool $parentModerated, ?array $mine): ?array
     {
+        $dn = (string) $committee->getDn();
+        if ($mine !== null && ! $this->leadsToMine($dn, $mine)) {
+            return null;
+        }
+
+        $filtering = $search !== '';
         $canDelete = $isModerator || $parentModerated;
         $childrenModerated = $parentModerated || Committee::isWithin((string) $committee->getDn(), $moderatedDns);
 
@@ -222,10 +234,12 @@ class ListCommitteesTree extends Component
 
         // Collapsed and not searching: we only need to know whether an expand
         // arrow should be shown, not the full (possibly large) child list.
-        if (! $isUnfoldedByUser && $search === '') {
+        if (! $isUnfoldedByUser && ! $filtering) {
             return [
                 'committee' => $committee,
-                'hasChildren' => $committee->descendants()->select(['ou'])->exists(),
+                'hasChildren' => $mine !== null
+                    ? $this->isAboveMine($dn, $mine)
+                    : $committee->descendants()->select(['ou'])->exists(),
                 'unfolded' => false,
                 'children' => [],
                 'canEdit' => $isModerator,
@@ -237,7 +251,7 @@ class ListCommitteesTree extends Component
         $children = $this->sortByName($committee->descendants()->get());
 
         $childNodes = $children
-            ->map(fn (Committee $child): ?array => $this->buildNode($child, $search, $isModerator, $moderatedDns, $childrenModerated))
+            ->map(fn (Committee $child): ?array => $this->buildNode($child, $search, $isModerator, $moderatedDns, $childrenModerated, $mine))
             ->filter()
             ->values()
             ->all();
@@ -251,17 +265,53 @@ class ListCommitteesTree extends Component
 
         // While searching, auto-unfold every branch that survived filtering so
         // matches are visible without having to toggle down to them manually.
-        $unfolded = $search !== '' ? true : $isUnfoldedByUser;
+        $unfolded = $filtering ? true : $isUnfoldedByUser;
 
         return [
             'committee' => $committee,
-            'hasChildren' => $search !== '' ? ! empty($childNodes) : $children->isNotEmpty(),
+            'hasChildren' => $filtering || $mine !== null ? ! empty($childNodes) : $children->isNotEmpty(),
             'unfolded' => $unfolded,
             'children' => $childNodes,
             'canEdit' => $isModerator,
             'canDelete' => $canDelete,
             'matchingRoles' => $matchingRoles,
         ];
+    }
+
+    /**
+     * Committees with an active role membership of the current user.
+     *
+     * @return list<string>
+     */
+    protected function myCommitteeDns(): array
+    {
+        $user = User::current();
+        // usernames are only unique per realm
+        if ($user->realm !== $this->realm_uid) {
+            return [];
+        }
+
+        return RoleMembership::active()
+            ->where('username', $user->username)
+            ->where('committee_dn', 'like', Like::endsWith(Committee::dnRootResolved($this->realm_uid)))
+            ->distinct()
+            ->pluck('committee_dn')
+            ->map(fn (string $dn): string => strtolower($dn))
+            ->all();
+    }
+
+    /** @param  list<string>  $mine */
+    protected function leadsToMine(string $dn, array $mine): bool
+    {
+        return in_array(strtolower($dn), $mine, true) || $this->isAboveMine($dn, $mine);
+    }
+
+    /** @param  list<string>  $mine */
+    protected function isAboveMine(string $dn, array $mine): bool
+    {
+        $dn = strtolower($dn);
+
+        return array_any($mine, fn (string $own): bool => str_ends_with($own, ','.$dn));
     }
 
     /**

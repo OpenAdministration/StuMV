@@ -3,6 +3,7 @@
 return [
     'add_roles' => 'Rollen hinzufügen',
     'no_committees_found' => 'Keine Gremien gefunden',
+    'show_only_mine' => 'Nur Gremien anzeigen, in denen ich Mitglied bin',
     'search' => 'Durchsuche Gremien',
     'new' => 'Neues Gremium anlegen',
     'delete_title' => 'Gremium :name löschen',

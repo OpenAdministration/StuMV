@@ -3,6 +3,7 @@
 return [
     'add_roles' => 'Add roles',
     'no_committees_found' => 'No committees found!',
+    'show_only_mine' => 'Show only committees I am a member of',
     'search' => 'Search committees',
     'new' => 'Create new committee',
     'delete_title' => 'Delete committee :name',

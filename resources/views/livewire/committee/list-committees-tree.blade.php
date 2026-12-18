@@ -2,6 +2,13 @@
     <div class="flex-col space-y-8">
         <x-list-committees-header :community="$community" :realm="$realm_uid" />
 
+        <div
+            class="flex items-center"
+            x-data="persistedToggle('showOnlyMine', 'committees.showOnlyMine', false)"
+        >
+            <flux:switch wire:model.live="showOnlyMine" label="{{ __('committees.show_only_mine') }}" align="left" />
+        </div>
+
         <flux:field>
             <flux:label>{{ __('committees.search') }}</flux:label>
             <flux:input icon="search" clearable wire:model.live="search" />
