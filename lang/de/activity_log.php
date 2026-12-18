@@ -33,6 +33,8 @@ return [
         'committee_label' => 'Gremienname',
         'dn' => 'DN',
         'description' => 'Beschreibung',
+        'welcome_message' => 'Willkommensnachricht',
+        'welcome_message_enabled' => 'Willkommensnachricht aktiv',
         'groups' => 'Gruppen',
         'recursive' => 'Einschließlich Untergremien',
         'name' => 'Name',
@@ -141,6 +143,7 @@ return [
         'committee' => [
             'created' => 'Gremium angelegt',
             'updated' => 'Gremium geändert',
+            'welcome_message_updated' => 'Willkommensnachricht geändert',
             'deleted' => 'Gremium gelöscht',
         ],
         'role' => [

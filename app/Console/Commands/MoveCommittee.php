@@ -6,6 +6,7 @@ use App\Ldap\Committee;
 use App\Ldap\Community;
 use App\Ldap\Dn;
 use App\Models\ActivityLog;
+use App\Models\CommitteeWelcomeMessage;
 use App\Models\GroupMembership;
 use App\Models\RoleMembership;
 use Illuminate\Console\Attributes\Description;
@@ -118,6 +119,8 @@ class MoveCommittee extends Command
         foreach ($oldAffectedDns as $oldDn) {
             $updatedGroupRelations += GroupMembership::where('role_dn', GroupMembership::wildcardDn($oldDn))
                 ->update(['role_dn' => GroupMembership::wildcardDn($this->relocateDn($oldDn, $oldCommitteeDn, $newCommitteeDn))]);
+            CommitteeWelcomeMessage::where('committee_dn', $oldDn)
+                ->update(['committee_dn' => $this->relocateDn($oldDn, $oldCommitteeDn, $newCommitteeDn)]);
         }
 
         // the committee's own DN covers everything below it

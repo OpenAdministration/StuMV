@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Ldap\Group;
 use App\Models\ActivityLog;
+use App\Models\CommitteeWelcomeMessage;
 use App\Models\GroupMembership;
 use App\Models\PassportClient;
 use App\Models\ProfilePicture;
@@ -27,6 +28,8 @@ class RealmDataPurger
     public static function purge(string $uid): void
     {
         DB::transaction(function () use ($uid): void {
+            CommitteeWelcomeMessage::where('realm', $uid)->delete();
+
             // group_dn encodes the realm, there is no realm column
             GroupMembership::where('group_dn', 'like', Like::endsWith(','.Group::dnRoot($uid)))->delete();
 

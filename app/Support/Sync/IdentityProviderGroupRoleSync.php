@@ -5,6 +5,7 @@ namespace App\Support\Sync;
 use App\Models\IdentityProviderRoleMapping;
 use App\Models\RealmIdentityProvider;
 use App\Models\RoleMembership;
+use App\Support\CommitteeWelcomeMailer;
 use Illuminate\Support\Collection;
 
 /**
@@ -95,6 +96,7 @@ class IdentityProviderGroupRoleSync
                 ])->save();
                 $membership->recordAction('created', actor: $provider);
                 $this->ldapSync->sync($membership);
+                resolve(CommitteeWelcomeMailer::class)->send($membership);
 
                 continue;
             }

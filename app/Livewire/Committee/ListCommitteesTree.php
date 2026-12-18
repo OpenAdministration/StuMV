@@ -6,6 +6,7 @@ use App\Ldap\Committee;
 use App\Ldap\Community;
 use App\Ldap\Group;
 use App\Ldap\Role;
+use App\Models\CommitteeWelcomeMessage;
 use App\Models\GroupMembership;
 use App\Models\RoleMembership;
 use App\Models\User;
@@ -148,6 +149,7 @@ class ListCommitteesTree extends Component
 
         // Delete the committee and its descendants recursively
         $c->delete(recursive: true);
+        CommitteeWelcomeMessage::deleteWithin((string) $dn);
         $log = resolve(ActivityLogger::class);
         foreach ($wildcards as $groupRole) {
             $groupRole->delete();

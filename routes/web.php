@@ -14,6 +14,7 @@ use App\Livewire\Committee\AddUserToRole;
 use App\Livewire\Committee\EditCommittee;
 use App\Livewire\Committee\EditRole;
 use App\Livewire\Committee\EditRoleMembership;
+use App\Livewire\Committee\EditWelcomeMessage;
 use App\Livewire\Committee\ListCommitteeModerators;
 use App\Livewire\Committee\ListCommitteesTree;
 use App\Livewire\Committee\ListRoleMembers;
@@ -127,6 +128,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         Route::livewire('{realm}/committees/{ou}/roles/{cn}/terminate-memberships', TerminateRoleMemberships::class)->name('committees.roles.terminate-memberships');
         Route::livewire('{realm}/committees/{ou}/roles/{cn}/memberships/{id}', EditRoleMembership::class)->name('committees.roles.members.edit');
         Route::livewire('{realm}/committees/{ou}/new-moderator', NewCommitteeModerator::class)->name('committees.moderators.new');
+        Route::livewire('{realm}/committees/{ou}/welcome-message', EditWelcomeMessage::class)->name('committees.welcome-message');
         // end mod
     });
 

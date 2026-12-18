@@ -33,6 +33,8 @@ return [
         'committee_label' => 'Committee name',
         'dn' => 'DN',
         'description' => 'Description',
+        'welcome_message' => 'Welcome message',
+        'welcome_message_enabled' => 'Welcome message active',
         'groups' => 'Groups',
         'recursive' => 'Including committees below',
         'name' => 'Name',
@@ -141,6 +143,7 @@ return [
         'committee' => [
             'created' => 'Committee created',
             'updated' => 'Committee changed',
+            'welcome_message_updated' => 'Welcome message changed',
             'deleted' => 'Committee deleted',
         ],
         'role' => [
