@@ -10,7 +10,6 @@ use App\Models\RealmBranding;
 use App\Models\RoleMembership;
 use App\Rules\UniqueEmail;
 use App\Support\Accounts\LdapAccountRegistrar;
-use App\Support\CommitteeWelcomeMailer;
 use App\Support\Sync\RoleMembershipLdapSync;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -150,7 +149,6 @@ class AcceptInvitation extends Component
             ]);
             $membership->recordAction('created');
             resolve(RoleMembershipLdapSync::class)->sync($membership);
-            resolve(CommitteeWelcomeMailer::class)->send($membership);
         }
 
         // the inviting person is the actor of invitation.created

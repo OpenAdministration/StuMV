@@ -19,13 +19,14 @@ trait SyncsUniqueMembers
      * @param  string  $prefix  The tree-drawing prefix (e.g. "  |   |-> ") for
      *                          the Add/Remove lines, matching the caller's
      *                          nesting depth.
+     * @return array<int, string> the added DNs
      */
-    protected function syncUniqueMembers(LdapModel $entity, array $desiredDns, string $prefix): void
+    protected function syncUniqueMembers(LdapModel $entity, array $desiredDns, string $prefix): array
     {
         $diff = $this->diffUniqueMembers($entity, $desiredDns);
 
         if (empty($diff['additions']) && empty($diff['removals'])) {
-            return;
+            return [];
         }
 
         foreach ($diff['removals'] as $removed) {
@@ -36,5 +37,7 @@ trait SyncsUniqueMembers
         }
 
         $this->applyUniqueMembersDiff($entity, $diff);
+
+        return $diff['additions'];
     }
 }

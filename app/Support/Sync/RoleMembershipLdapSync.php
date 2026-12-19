@@ -10,6 +10,7 @@ use App\Ldap\Group;
 use App\Ldap\User as LdapUser;
 use App\Models\GroupMembership;
 use App\Models\RoleMembership;
+use App\Support\CommitteeWelcomeMailer;
 use Illuminate\Support\Arr;
 use LdapRecord\LdapRecordException;
 use LdapRecord\Models\Model as LdapModel;
@@ -52,7 +53,9 @@ class RoleMembershipLdapSync
                 ->map(fn (RoleMembership $m): string => strtolower("cn={$m->role_cn},{$m->committee_dn}"))
                 ->unique();
 
-            $this->setMember($role, Dn::of($user), $currentRoleDns->contains(strtolower((string) $role->getDn())));
+            if ($this->setMember($role, Dn::of($user), $currentRoleDns->contains(strtolower((string) $role->getDn())))) {
+                resolve(CommitteeWelcomeMailer::class)->welcome($realm, (string) $membership->committee_dn, (string) $membership->role_cn, $user);
+            }
 
             $groupDns = GroupMembership::covering((string) $membership->committee_dn, (string) $membership->role_cn)
                 ->pluck('group_dn')->unique()->values()->all();
@@ -114,19 +117,24 @@ class RoleMembershipLdapSync
         }
     }
 
-    // The empty placeholder keeps the entry valid once its last member is gone.
-    private function setMember(LdapModel $entry, string $dn, bool $member): void
+    /** Whether $dn was added; the empty placeholder keeps the entry valid once its last member is gone. */
+    private function setMember(LdapModel $entry, string $dn, bool $member): bool
     {
         $values = $entry->getAttribute('uniqueMember') ?? [];
         $existing = collect(Arr::wrap($values))->first(fn (string $value): bool => strcasecmp($value, $dn) === 0);
 
         if ($member && $existing === null) {
             $entry->addAttribute('uniqueMember', $dn);
-        } elseif (! $member && $existing !== null) {
+
+            return true;
+        }
+        if (! $member && $existing !== null) {
             if (! in_array('', $values, true) && count($values) === 1) {
                 $entry->addAttribute('uniqueMember', '');
             }
             $entry->removeAttribute('uniqueMember', $existing);
         }
+
+        return false;
     }
 }

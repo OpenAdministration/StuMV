@@ -9,7 +9,6 @@ use App\Ldap\User;
 use App\Models\RoleMembership;
 use App\Rules\UserIsMember;
 use App\Support\Accounts\DatabaseUserProvisioner;
-use App\Support\CommitteeWelcomeMailer;
 use App\Support\Sync\RoleMembershipLdapSync;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
@@ -118,7 +117,6 @@ class AddUserToRole extends Component
             if (! resolve(RoleMembershipLdapSync::class)->sync($membership)) {
                 Flux::toast(variant: 'warning', text: __('roles.ldap_sync_failed'));
             }
-            resolve(CommitteeWelcomeMailer::class)->send($membership);
         }
 
         return to_route('committees.roles.members', [

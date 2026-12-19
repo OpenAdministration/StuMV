@@ -7,10 +7,12 @@ use App\Ldap\Committee;
 use App\Ldap\Community;
 use App\Ldap\User as LdapUser;
 use App\Models\RoleMembership;
+use App\Support\CommitteeWelcomeMailer;
 use App\Support\Sync\LdapSyncState;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
 
 #[Description('Syncs the active roles from the Database to LDAP')]
@@ -90,11 +92,28 @@ class LdapSyncRoles extends Command
                         ->values()
                         ->all();
 
-                    $this->syncUniqueMembers($role, $desiredDns, '  |   |   |-> ');
+                    $added = $this->syncUniqueMembers($role, $desiredDns, '  |   |   |-> ');
+                    if ($date?->isToday()) {
+                        $this->welcome($realmUid, $committee->getDn(), $role->getFirstAttribute('cn'), $added, $ldapUsersByUsername);
+                    }
                 }
             }
 
             LdapSyncState::forget($realmUid);
+        }
+    }
+
+    /**
+     * @param  array<int, string>  $addedDns
+     * @param  Collection<string, LdapUser>  $users
+     */
+    private function welcome(string $realm, string $committeeDn, string $roleCn, array $addedDns, Collection $users): void
+    {
+        $mailer = resolve(CommitteeWelcomeMailer::class);
+        foreach ($users as $user) {
+            if (in_array($user->getDn(), $addedDns, true)) {
+                $mailer->welcome($realm, $committeeDn, $roleCn, $user);
+            }
         }
     }
 }

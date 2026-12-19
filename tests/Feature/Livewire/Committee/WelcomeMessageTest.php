@@ -5,7 +5,9 @@ use App\Livewire\Committee\EditCommittee;
 use App\Livewire\Committee\ListCommitteesTree;
 use App\Models\ActivityLog;
 use App\Models\CommitteeWelcomeMessage;
+use App\Models\RoleMembership;
 use App\Notifications\CommitteeWelcome;
+use App\Support\Sync\RoleMembershipLdapSync;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Notification;
@@ -100,6 +102,87 @@ test('a new member of one of the committee\'s roles gets the welcome message', f
         fn (CommitteeWelcome $notification, array $channels, AnonymousNotifiable $notifiable): bool => $notification->message === 'Sitzung ist dienstags.'
             && $notifiable->routes['mail'] === $member->username.'@example.test',
     );
+});
+
+test('no mail is sent to someone who currently holds another role in the committee', function (): void {
+    Notification::fake();
+    $community = newCommunity();
+    $committee = TestLdap::makeCommittee($community, 'fsr');
+    TestLdap::makeRole($committee, 'mitglied');
+    TestLdap::makeRole($committee, 'kasse');
+    $member = TestLdap::member($community);
+    resolve(RoleMembershipLdapSync::class)->sync(RoleMembership::create(['realm' => $community->getShortCode(), 'username' => $member->username, 'committee_dn' => $committee->getDn(), 'role_cn' => 'mitglied', 'from' => today()->subYear()]));
+    CommitteeWelcomeMessage::create(['realm' => $community->getShortCode(), 'committee_dn' => $committee->getDn(), 'enabled' => true, 'message' => 'Hallo']);
+    actingAsModerator($community);
+
+    Livewire::test(AddUserToRole::class, ['realm' => $community, 'ou' => 'fsr', 'cn' => 'kasse'])
+        ->set('usernames', [$member->username])
+        ->set('start_date', today()->format('Y-m-d'))
+        ->call('save')
+        ->assertHasNoErrors();
+
+    Notification::assertNothingSent();
+});
+
+test('a former member of the committee gets the welcome message again', function (): void {
+    Notification::fake();
+    $community = newCommunity();
+    $committee = TestLdap::makeCommittee($community, 'fsr');
+    TestLdap::makeRole($committee, 'mitglied');
+    TestLdap::makeRole($committee, 'kasse');
+    CommitteeWelcomeMessage::create(['realm' => $community->getShortCode(), 'committee_dn' => $committee->getDn(), 'enabled' => true, 'message' => 'Hallo']);
+    $member = TestLdap::member($community);
+    RoleMembership::create(['realm' => $community->getShortCode(), 'username' => $member->username, 'committee_dn' => $committee->getDn(), 'role_cn' => 'mitglied', 'from' => today()->subYears(2), 'until' => today()->subYear()]);
+    actingAsModerator($community);
+
+    Livewire::test(AddUserToRole::class, ['realm' => $community, 'ou' => 'fsr', 'cn' => 'kasse'])
+        ->set('usernames', [$member->username])
+        ->set('start_date', today()->format('Y-m-d'))
+        ->call('save')
+        ->assertHasNoErrors();
+
+    Notification::assertSentOnDemandTimes(CommitteeWelcome::class, 1);
+});
+
+test('a membership starting later is welcomed when the nightly sync adds it to LDAP', function (): void {
+    Notification::fake();
+    $community = newCommunity();
+    $committee = TestLdap::makeCommittee($community, 'fsr');
+    TestLdap::makeRole($committee, 'mitglied');
+    CommitteeWelcomeMessage::create(['realm' => $community->getShortCode(), 'committee_dn' => $committee->getDn(), 'enabled' => true, 'message' => 'Hallo']);
+    $member = TestLdap::member($community);
+    actingAsModerator($community);
+
+    Livewire::test(AddUserToRole::class, ['realm' => $community, 'ou' => 'fsr', 'cn' => 'mitglied'])
+        ->set('usernames', [$member->username])
+        ->set('start_date', today()->addDay()->format('Y-m-d'))
+        ->call('save')
+        ->assertHasNoErrors();
+    $this->artisan('ldap:sync-roles', ['community' => $community->getShortCode()])->assertSuccessful();
+    Notification::assertNothingSent();
+
+    $this->travel(1)->days();
+    $this->artisan('ldap:sync-roles', ['community' => $community->getShortCode()])->assertSuccessful();
+    $this->artisan('ldap:sync-roles', ['community' => $community->getShortCode()])->assertSuccessful();
+
+    Notification::assertSentOnDemandTimes(CommitteeWelcome::class, 1);
+});
+
+test('roles of one committee taking effect together send one mail', function (): void {
+    Notification::fake();
+    $community = newCommunity();
+    $committee = TestLdap::makeCommittee($community, 'fsr');
+    TestLdap::makeRole($committee, 'mitglied');
+    TestLdap::makeRole($committee, 'kasse');
+    CommitteeWelcomeMessage::create(['realm' => $community->getShortCode(), 'committee_dn' => $committee->getDn(), 'enabled' => true, 'message' => 'Hallo']);
+    $member = TestLdap::member($community);
+    foreach (['mitglied', 'kasse'] as $role) {
+        RoleMembership::create(['realm' => $community->getShortCode(), 'username' => $member->username, 'committee_dn' => $committee->getDn(), 'role_cn' => $role, 'from' => today()]);
+    }
+
+    $this->artisan('ldap:sync-roles', ['community' => $community->getShortCode()])->assertSuccessful();
+
+    Notification::assertSentOnDemandTimes(CommitteeWelcome::class, 1);
 });
 
 test('no mail is sent while the welcome message is switched off', function (): void {

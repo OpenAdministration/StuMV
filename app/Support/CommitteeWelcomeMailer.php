@@ -3,41 +3,47 @@
 namespace App\Support;
 
 use App\Ldap\Committee;
-use App\Ldap\Community;
-use App\Ldap\Role;
+use App\Ldap\Dn;
 use App\Ldap\User;
 use App\Models\CommitteeWelcomeMessage;
-use App\Models\RoleMembership;
 use App\Notifications\CommitteeWelcome;
 use Illuminate\Support\Facades\Notification;
 
 class CommitteeWelcomeMailer
 {
-    /** Sends the committee's welcome message for a newly created membership, if there is one. */
-    public function send(RoleMembership $membership): void
+    /** Sends the committee's welcome message to someone just added to one of its roles in LDAP, unless they already hold another of its roles. */
+    public function welcome(string $realm, string $committeeDn, string $roleCn, User $user): void
     {
-        $welcome = CommitteeWelcomeMessage::forCommittee($membership->committee_dn);
-        $community = $welcome?->enabled ? Community::findByUid($welcome->realm) : null;
-        if ($welcome === null || $community === null) {
+        $welcome = CommitteeWelcomeMessage::forCommittee($committeeDn);
+        if (! $welcome?->enabled || $welcome->realm !== $realm) {
             return;
         }
 
-        $user = User::query()->in($community->peopleDn())->where('uid', '=', $membership->username)->first();
-        $email = $user?->getFirstAttribute('mail');
-        $committee = Committee::find($membership->committee_dn);
+        $email = $user->getFirstAttribute('mail');
+        $committee = Committee::find($committeeDn);
         if (! $email || ! $committee instanceof Committee) {
             return;
         }
 
-        $role = Role::query()->in($membership->committee_dn)->list()->where('cn', '=', $membership->role_cn)->first();
+        // LDAP rather than the database: roles taking effect together are added one after the other
+        $inOtherRole = $committee->roles()
+            ->where('uniqueMember', '=', Dn::of($user))
+            ->whereNotEquals('cn', $roleCn)
+            ->exists();
+        if ($inOtherRole) {
+            return;
+        }
+
+        $role = $committee->roles()->where('cn', '=', $roleCn)->first();
         $notification = new CommitteeWelcome(
             (string) ($user->getFirstAttribute('givenName') ?: $user->getFirstAttribute('cn')),
             (string) $committee->getFirstAttribute('description'),
-            (string) ($role?->getFirstAttribute('description') ?: $membership->role_cn),
+            (string) ($role?->getFirstAttribute('description') ?: $roleCn),
             $welcome->message,
         );
 
-        // Deferred - QUEUE_CONNECTION is "sync" with no worker.
-        dispatch(fn () => Notification::route('mail', $email)->notify($notification))->afterResponse();
+        $send = fn () => Notification::route('mail', $email)->notify($notification);
+        // after the response, as QUEUE_CONNECTION is "sync" with no worker; the nightly sync has none
+        app()->runningInConsole() ? $send() : dispatch($send)->afterResponse();
     }
 }
