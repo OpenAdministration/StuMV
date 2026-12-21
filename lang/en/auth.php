@@ -77,4 +77,5 @@ return [
     'claim_address' => 'Address',
     'claim_groups' => 'Groups',
     'session_outdated' => 'Your session is no longer valid. Please log in again.',
+    'failed_logins_since_last' => '{1} There was one failed sign-in attempt since your last sign-in.|[2,*] There were :count failed sign-in attempts since your last sign-in.',
 ];

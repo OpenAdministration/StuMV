@@ -39,7 +39,7 @@
                         @endif
                         <flux:table.cell class="align-top">
                             @if($log->actor_type === null)
-                                {{ __('activity_log.system') }}
+                                {{ str_starts_with($log->action, 'login.') ? __('activity_log.anonymous') : __('activity_log.system') }}
                             @elseif($log->actor_type === 'user' && isset($people[$log->actor_id]))
                                 <flux:link wire:navigate :href="$people[$log->actor_id]['url']">{{ $people[$log->actor_id]['name'] }}</flux:link>
                             @elseif($log->actor_type === 'identity_provider' && isset($providers[$log->actor_id]))

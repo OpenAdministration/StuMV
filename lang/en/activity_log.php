@@ -15,11 +15,13 @@ return [
     'subject' => 'Affected',
     'details' => 'Details',
     'system' => 'System',
+    'anonymous' => 'Unknown',
     'deleted_actor' => 'Deleted account or identity provider',
     'empty' => 'No entries found.',
     'yes' => 'yes',
     'no' => 'no',
     'fields' => [
+        'two_factor_code' => 'With 2FA code',
         'person' => 'Person',
         'role' => 'Role',
         'roles' => 'Roles',
@@ -116,6 +118,8 @@ return [
         'login' => [
             'app' => 'Signed in',
             'oidc_client' => 'Signed in to OIDC client',
+            'failed' => 'Sign-in failed',
+            'locked_out' => 'Sign-in temporarily blocked',
         ],
         'role_membership' => [
             'created' => 'Person added to role',

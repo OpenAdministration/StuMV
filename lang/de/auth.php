@@ -77,4 +77,5 @@ return [
     'claim_address' => 'Adresse',
     'claim_groups' => 'Gruppen',
     'session_outdated' => 'Deine Sitzung ist nicht mehr gültig. Bitte melde dich erneut an.',
+    'failed_logins_since_last' => '{1} Es gab einen fehlgeschlagenen Anmeldeversuch seit deiner letzten Anmeldung.|[2,*] Es gab :count fehlgeschlagene Anmeldeversuche seit deiner letzten Anmeldung.',
 ];

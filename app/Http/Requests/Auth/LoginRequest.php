@@ -18,6 +18,9 @@ use LdapRecord\LdapRecordException;
 
 class LoginRequest extends FormRequest
 {
+    // Per name and address
+    private const int MAX_ATTEMPTS = 5;
+
     // Per account across all IPs, so distributed guessing (also of TOTP codes) stalls; high enough that locking someone out is costly
     private const int ACCOUNT_MAX_ATTEMPTS = 10;
 
@@ -90,6 +93,7 @@ class LoginRequest extends FormRequest
 
             // same answer either way, so it doesn't reveal which accounts await confirmation
             $this->resendVerificationIfUnconfirmed($attribute, $value);
+            rescue(fn () => $this->recordFailure($attribute, $value), report: true);
 
             throw ValidationException::withMessages([
                 'uid' => trans($this->code() === '' ? 'auth.failed' : 'auth.two_factor_failed'),
@@ -109,7 +113,7 @@ class LoginRequest extends FormRequest
     public function ensureIsNotRateLimited(): void
     {
         $key = match (true) {
-            RateLimiter::tooManyAttempts($this->throttleKey(), 5) => $this->throttleKey(),
+            RateLimiter::tooManyAttempts($this->throttleKey(), self::MAX_ATTEMPTS) => $this->throttleKey(),
             RateLimiter::tooManyAttempts($this->accountThrottleKey(), self::ACCOUNT_MAX_ATTEMPTS) => $this->accountThrottleKey(),
             RateLimiter::tooManyAttempts($this->ipThrottleKey(), self::IP_MAX_ATTEMPTS) => $this->ipThrottleKey(),
             default => null,
@@ -160,6 +164,25 @@ class LoginRequest extends FormRequest
 
         return $this->accountThrottleKey = 'login-account:'.($realm instanceof Community ? $realm->getShortCode() : '')
             .'|'.Str::lower(is_string($uid) ? $uid : $this->login());
+    }
+
+    /** Only for existing accounts: a mistyped name may well be a password. */
+    private function recordFailure(string $attribute, string $value): void
+    {
+        $realm = $this->route('realm');
+        $entry = $realm instanceof Community
+            ? LdapUser::query()->in($realm->peopleDn())->where($attribute, '=', $value)->first()
+            : null;
+        if ($entry === null) {
+            return;
+        }
+
+        $entry->recordAction('login.failed', $realm->getShortCode(), ['two_factor_code' => $this->code() !== '']);
+        // once, on the attempt that reaches a limit
+        if (RateLimiter::attempts($this->throttleKey()) === self::MAX_ATTEMPTS
+            || RateLimiter::attempts($this->accountThrottleKey()) === self::ACCOUNT_MAX_ATTEMPTS) {
+            $entry->recordAction('login.locked_out', $realm->getShortCode());
+        }
     }
 
     // Locked until confirmed, so the bind fails; the failure message mentions the resent link

@@ -23,6 +23,9 @@
                 {{-- profile pages fill the height, only their content below the tabs scrolls --}}
                 <div class="p-6 sm:px-8 sm:pb-8 [&>div]:mx-auto [&>div]:max-w-7xl has-[[data-profile-layout]]:flex has-[[data-profile-layout]]:flex-col has-[[data-profile-layout]]:h-full">
                     <x-alert/>
+                    @if($failedLogins = session()->pull('failed_login_attempts'))
+                        <flux:callout variant="warning" icon="triangle-alert" class="mb-6" :heading="trans_choice('auth.failed_logins_since_last', $failedLogins, ['count' => $failedLogins])" />
+                    @endif
                     {{ $slot }}
                 </div>
             </main>

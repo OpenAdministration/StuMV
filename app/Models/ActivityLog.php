@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Ldap\User as LdapUser;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\MassPrunable;
@@ -77,6 +79,16 @@ class ActivityLog extends Model
         }
 
         return $values;
+    }
+
+    /** Failed sign-ins to the account with this entryUUID, since the given time or ever. */
+    public static function failedLoginsSince(string $uid, ?CarbonInterface $since): int
+    {
+        return static::where('action', 'login.failed')
+            ->where('subject_type', LdapUser::class)
+            ->where('subject_id', $uid)
+            ->when($since, fn (Builder $query, CarbonInterface $since) => $query->where('created_at', '>', $since))
+            ->count();
     }
 
     /** @return Builder<static> */

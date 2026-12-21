@@ -12,6 +12,7 @@ use App\Http\Middleware\EnsureTwoFactorEnrolled;
 use App\Http\Middleware\SetContentSecurityPolicy;
 use App\Http\Middleware\SuperAdminMiddleware;
 use App\Models\AccountDeletionMark;
+use App\Models\ActivityLog;
 use App\Models\PassportClient;
 use App\Models\User;
 use App\Services\Oidc\LoggingClientRepository;
@@ -146,6 +147,10 @@ class AppServiceProvider extends ServiceProvider
                 return;
             }
 
+            $failed = $event->user->uid === null ? 0 : ActivityLog::failedLoginsSince($event->user->uid, $event->user->last_login_at);
+            if ($failed > 0) {
+                session()->put('failed_login_attempts', $failed);
+            }
             $event->user->forceFill(['last_login_at' => Date::now()])->saveQuietly();
             if ($event->user->uid) {
                 AccountDeletionMark::where('ldap_uid', $event->user->uid)->delete();

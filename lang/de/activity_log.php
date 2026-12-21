@@ -15,11 +15,13 @@ return [
     'subject' => 'Betroffen',
     'details' => 'Details',
     'system' => 'System',
+    'anonymous' => 'Unbekannt',
     'deleted_actor' => 'Gelöschtes Konto oder gelöschter Identity Provider',
     'empty' => 'Keine Einträge gefunden.',
     'yes' => 'ja',
     'no' => 'nein',
     'fields' => [
+        'two_factor_code' => 'Mit 2FA-Code',
         'person' => 'Person',
         'role' => 'Rolle',
         'roles' => 'Rollen',
@@ -116,6 +118,8 @@ return [
         'login' => [
             'app' => 'Angemeldet',
             'oidc_client' => 'Bei OIDC-Client angemeldet',
+            'failed' => 'Anmeldung fehlgeschlagen',
+            'locked_out' => 'Anmeldung vorübergehend gesperrt',
         ],
         'role_membership' => [
             'created' => 'Person in Rolle eingetragen',
