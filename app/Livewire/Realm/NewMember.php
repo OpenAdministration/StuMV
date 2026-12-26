@@ -7,6 +7,7 @@ use App\Ldap\User;
 use App\Livewire\Concerns\LowercasesIdentifiers;
 use App\Rules\UniqueEmail;
 use App\Support\Accounts\DatabaseUserProvisioner;
+use App\Support\Accounts\Username;
 use App\Support\Auth\LdapPassword;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
@@ -36,7 +37,7 @@ class NewMember extends Component
     #[Validate('required|string|max:255')]
     public string $last_name = '';
 
-    #[Validate('required|string|min:3|max:255|regex:/^[0-9a-z_\-\.]*\z/')]
+    #[Validate(Username::RULES, message: Username::MESSAGES)]
     public string $username = '';
 
     #[Validate]

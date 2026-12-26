@@ -10,6 +10,7 @@ use App\Models\IdentityProviderSession;
 use App\Models\RealmBranding;
 use App\Models\RealmIdentityProvider;
 use App\Providers\RouteServiceProvider;
+use App\Support\Accounts\Username;
 use App\Support\Auth\LdapPassword;
 use App\Support\Auth\RealmContext;
 use App\Support\Auth\TwoFactorEnforcement;
@@ -39,7 +40,7 @@ class CompleteIdentityProviderRegistration extends Component
     #[Locked]
     public string $email = '';
 
-    #[Validate('required|string|min:3|max:255|regex:/^[0-9a-z_\-\.]*\z/')]
+    #[Validate(Username::RULES, message: Username::MESSAGES)]
     public string $username = '';
 
     #[Validate('required|string|max:255')]

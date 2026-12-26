@@ -132,14 +132,26 @@ test('a quoted local part cannot smuggle in a registerable domain', function ():
         ->assertHasErrors('domain');
 });
 
-test('the username may only contain lowercase url-safe characters', function (): void {
+test('the username may only contain lowercase url-safe characters', function (string $username): void {
     $community = Community::findByUid('testcom');
 
     Livewire::test('register-user', ['realm' => $community])
-        ->set('username', 'Not Allowed!')
+        ->set('username', $username)
         ->call('save')
         ->assertHasErrors('username');
-});
+})->with([
+    'Not Allowed!', 'anastasia_szabó', 'emelie_mühlhans', 'straße',
+    'starts with a digit' => '1max', 'starts with a dash' => '-max', 'starts with a dot' => '.max',
+    'ends with a dot' => 'max.', 'double separator' => 'max..muster', 'mixed separators' => 'max_-muster',
+    'longer than 20' => 'abcdefghijklmnopqrstu',
+]);
+
+test('usernames of up to 20 characters with single separators are accepted', function (string $username): void {
+    Livewire::test('register-user', ['realm' => Community::findByUid('testcom')])
+        ->set('username', $username)
+        ->call('save')
+        ->assertHasNoErrors('username');
+})->with(['max', 'max.mustermann', 'm-a_x.1', 'abcdefghijklmnopqrst']);
 
 test('a username with a trailing line break is rejected', function (): void {
     Livewire::test('register-user', ['realm' => Community::findByUid('testcom')])

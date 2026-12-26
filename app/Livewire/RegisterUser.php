@@ -9,6 +9,7 @@ use App\Models\RealmBranding;
 use App\Rules\DomainRegistrationRule;
 use App\Rules\UniqueEmail;
 use App\Support\Accounts\LdapAccountRegistrar;
+use App\Support\Accounts\Username;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -37,7 +38,7 @@ class RegisterUser extends Component
     #[Validate('required|string|max:255')]
     public string $last_name = '';
 
-    #[Validate('required|string|min:3|max:255|regex:/^[0-9a-z_\-\.]*\z/')]
+    #[Validate(Username::RULES, message: Username::MESSAGES)]
     public string $username = '';
 
     #[Validate]
