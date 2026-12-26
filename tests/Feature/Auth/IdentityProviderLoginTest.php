@@ -458,6 +458,23 @@ test('a locked account cannot log in via the identity provider even with a match
     $this->assertGuest();
 });
 
+test('a locked account cannot log in via an already linked identity', function (): void {
+    $community = newCommunity();
+    $existingUser = TestLdap::member($community);
+    $provider = makeIdentityProvider($community->getShortCode());
+    linkIdentity($provider, $existingUser);
+    // a different address, so only the link can match
+    $userinfo = ['sub' => 'external-123', 'email' => 'changed-at-the-idp@example.test'];
+
+    $ldap = TestLdap::findByUsername($existingUser->username);
+    $ldap->setAttribute('pwdAccountLockedTime', '00000101000000Z');
+    $ldap->save();
+
+    $this->get(loginViaIdentityProvider($community->getShortCode(), $provider, $userinfo))->assertForbidden();
+
+    $this->assertGuest();
+});
+
 test('an unverified account is not taken over by a login asserting its email', function (): void {
     $community = newCommunity();
     $existingUser = TestLdap::member($community);

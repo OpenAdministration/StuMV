@@ -24,6 +24,7 @@ return [
     'alpha' => 'Das :attribute darf nur Buchstaben enthalten.',
     'alpha_dash' => 'Das :attribute darf nur Buchstaben, Zahlen, Bindestriche, Unterstriche enthalten.',
     'username' => 'Beginnt mit einem Buchstaben, höchstens 20 Zeichen: Kleinbuchstaben, Zahlen sowie einzelne Bindestriche, Unterstriche und Punkte, aber nicht am Ende.',
+    'username_reserved' => 'Dieser Name ist reserviert.',
     'alpha_num' => 'Das :attribute darf nur Buchstaben und Zahlen enthalten.',
     'array' => 'Das :attribute muss ein Array sein.',
     'before' => 'Das :attribute muss ein Datum vor :date sein.',

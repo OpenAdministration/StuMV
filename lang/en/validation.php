@@ -21,6 +21,7 @@ return [
     'alpha' => 'The :attribute must only contain letters.',
     'alpha_dash' => 'The :attribute must only contain letters, numbers, dashes and underscores.',
     'username' => 'Starts with a letter, at most 20 characters: lowercase letters, numbers and single dashes, underscores and dots, but not at the end.',
+    'username_reserved' => 'This name is reserved.',
     'alpha_num' => 'The :attribute must only contain letters and numbers.',
     'array' => 'The :attribute must be an array.',
     'before' => 'The :attribute must be a date before :date.',

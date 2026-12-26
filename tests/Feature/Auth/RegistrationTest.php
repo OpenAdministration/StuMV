@@ -146,6 +146,14 @@ test('the username may only contain lowercase url-safe characters', function (st
     'longer than 20' => 'abcdefghijklmnopqrstu',
 ]);
 
+test('reserved system and role names cannot be registered', function (string $username): void {
+    Livewire::test('register-user', ['realm' => Community::findByUid('testcom')])
+        ->set('username', $username)
+        ->call('save')
+        ->assertHasErrors('username')
+        ->assertSee(__('validation.username_reserved'));
+})->with(['root', 'sudo', 'docker', 'www-data', 'postmaster', 'admin', 'moderators']);
+
 test('usernames of up to 20 characters with single separators are accepted', function (string $username): void {
     Livewire::test('register-user', ['realm' => Community::findByUid('testcom')])
         ->set('username', $username)
