@@ -4,10 +4,12 @@ import 'vitepress-openapi/dist/style.css'
 import spec from '../../dev/api/openapi.yaml?raw'
 import de from './openapi-de.json'
 import './custom.css'
+import Mermaid from './Mermaid.vue'
 
 export default {
   extends: DefaultTheme,
   async enhanceApp(ctx) {
+    ctx.app.component('Mermaid', Mermaid)
     useOpenapi({
       spec,
       config: {

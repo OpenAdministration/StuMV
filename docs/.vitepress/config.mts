@@ -1,13 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vitepress'
-import { withMermaid } from 'vitepress-plugin-mermaid'
 import { parseSpec, useSidebar } from 'vitepress-openapi'
 
 // the directory API reference is generated from the spec the app serves
 const apiSpec = parseSpec(readFileSync(new URL('../dev/api/openapi.yaml', import.meta.url), 'utf8'))
 const apiSidebar = useSidebar({ spec: apiSpec, linkPrefix: '/dev/api/' })
 
-export default withMermaid(defineConfig({
+export default defineConfig({
   lang: 'de-DE',
   title: 'StuMV',
   description: 'Dokumentation der Studentischen Mitgliederverwaltung',
@@ -25,9 +24,22 @@ export default withMermaid(defineConfig({
   // vitepress-openapi's components need vitepress's client API during SSR
   vite: {
     ssr: { noExternal: ['vitepress-openapi'] },
-    // pre-bundle mermaid as a whole: newer releases pull in CommonJS deps (fastdom)
-    // the mermaid plugin's own include list doesn't know about
+    // pre-bundle mermaid as a whole, it pulls in CommonJS deps
     optimizeDeps: { include: ['mermaid'] },
+  },
+  // ```mermaid blocks become the theme's Mermaid component
+  markdown: {
+    config(md) {
+      const fence = md.renderer.rules.fence!
+      md.renderer.rules.fence = (tokens, idx, options, env, self) => {
+        const token = tokens[idx]
+        if (token.info.trim() !== 'mermaid') {
+          return fence(tokens, idx, options, env, self)
+        }
+
+        return `<Mermaid id="mermaid-${idx}" graph="${encodeURIComponent(token.content)}" />`
+      }
+    },
   },
 
   themeConfig: {
@@ -178,4 +190,4 @@ export default withMermaid(defineConfig({
       message: 'StuMV ist freie Software von Open Administration.',
     },
   },
-}))
+})
