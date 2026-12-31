@@ -130,7 +130,7 @@ img {
     display: inline-block;
     height: 64px;
     max-height: 64px;
-    width: 64px;
+    width: auto;
 }
 
 /* Body */

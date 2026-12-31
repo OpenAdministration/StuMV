@@ -24,9 +24,9 @@ return [
     'verification_link_sent_text' => 'A new verification link has been sent to the email address you provided during registration.',
 
     'verification_mail_subject' => 'Confirm email address',
-    'verification_mail_line_between_greeting_and_action' => 'Please click the button to confirm your email address and activate your account in the StuMV.',
+    'verification_mail_line_between_greeting_and_action' => 'Please click the button to confirm your email address and activate your account in StuMV.',
     'verification_mail_button_action' => 'Confirm email address',
-    'verification_mail_line_after_action' => 'If you did not create an account in the StuMV, you do not need to do anything further.',
+    'verification_mail_line_after_action' => 'If you did not create an account in StuMV, you do not need to do anything further.',
 
     'forgot_password' => 'Forgot your password?',
     'send_verification_email' => 'Send verification Email',

@@ -24,9 +24,9 @@ return [
     'verification_link_sent_text' => 'Ein neuer Verifizierungslink wurde an die E-Mail-Adresse gesendet, die du bei der Registrierung angegeben hast.',
 
     'verification_mail_subject' => 'E-Mail-Adresse bestätigen',
-    'verification_mail_line_between_greeting_and_action' => 'Bitte klicke den Button, um deine E-Mail-Adresse zu bestätigen und deinen Account im StuMV freizuschalten.',
+    'verification_mail_line_between_greeting_and_action' => 'Bitte klicke den Button, um deine E-Mail-Adresse zu bestätigen und deinen Account in StuMV freizuschalten.',
     'verification_mail_button_action' => 'E-Mail-Adresse bestätigen',
-    'verification_mail_line_after_action' => 'Falls du im StuMV keinen Account erstellt hast, musst du nichts weiter tun.',
+    'verification_mail_line_after_action' => 'Falls du in StuMV keinen Account erstellt hast, musst du nichts weiter tun.',
 
     'forgot_password' => 'Passwort vergessen?',
     'send_verification_email' => 'Verifizierungs-E-Mail senden',

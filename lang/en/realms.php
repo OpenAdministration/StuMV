@@ -42,7 +42,7 @@ return [
     'list_headline' => 'Student bodies',
     'list_explanation' => 'Here you will find all student bodies you can join. Only an admin of the student body can make basic settings, such as setting domains and managing (rights) groups. Admins and moderators of the respective student body can see who currently holds this role. New admins can be added by current admins or by :operator.',
     'groups_headline' => 'Rights management',
-    'groups_explanation' => 'Here you will find the list of all rights groups. These are especially necessary for managing access rights in the StuFiS. They can also be used in other web applications if they are connected to the StuMV. These rights can only be managed by an admin. Please do not change the shortcode for the finance rights.',
+    'groups_explanation' => 'Here you will find the list of all rights groups. These are especially necessary for managing access rights in the StuFiS. They can also be used in other web applications if they are connected to StuMV. These rights can only be managed by an admin. Please do not change the shortcode for the finance rights.',
     'domains_headline' => 'Domains',
     'domains_explanation' => 'The domains listed here are used to directly add newly registered users to your student body. To do this, the user must register with an email address that uses one of the domains listed below. If you have any problems, please contact us.',
     'domains_edit_headline' => 'Add a domain for your student body here',

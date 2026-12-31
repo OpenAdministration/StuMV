@@ -20,9 +20,9 @@ return [
     'user' => 'Wir können keine:n Benutzer:in mit der angegebenen E-Mail-Adresse finden.',
 
     'reset_mail_subject' => 'Passwort zurücksetzen',
-    'reset_mail_line_between_greeting_and_action' => 'Du hast diese Nachricht erhalten, weil für deinen Account die Passwort-Zurücksetzen-Funktion im StuMV verwendet wurde.',
+    'reset_mail_line_between_greeting_and_action' => 'Du hast diese Nachricht erhalten, weil für deinen Account die Passwort-Zurücksetzen-Funktion in StuMV verwendet wurde.',
     'reset_mail_action' => 'Passwort zurücksetzen',
     'reset_mail_expire_notice' => 'Dieser Link ist :count Minuten gültig.',
-    'reset_mail_was_not_you_question' => 'Falls du dein Passwort im StuMV nicht ändern möchtest, kannst du diese E-Mail ignorieren.',
+    'reset_mail_was_not_you_question' => 'Falls du dein Passwort in StuMV nicht ändern möchtest, kannst du diese E-Mail ignorieren.',
 
 ];
