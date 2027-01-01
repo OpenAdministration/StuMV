@@ -88,8 +88,8 @@ class MailmanDesiredMembers
 
                             continue;
                         }
-                        // locked accounts stay in their groups, but not on lists unless an admin keeps them
-                        if ($user->isLocked() && ! $keptWhenLocked->has($user->getConvertedGuid())) {
+                        // accounts locked by an admin stay in their groups, but not on lists unless an admin keeps them
+                        if ($user->isLockedByAdmin() && ! $keptWhenLocked->has($user->getConvertedGuid())) {
                             continue;
                         }
                         $mail = $user->getFirstAttribute('mail');

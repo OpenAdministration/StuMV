@@ -5,6 +5,7 @@ namespace App\Ldap;
 use App\Ldap\Scopes\AddMemberOfAttributeScope;
 use App\Ldap\Traits\SearchScopeTrait;
 use App\Models\User as DbUser;
+use App\Support\Accounts\RegistrationLock;
 use App\Support\ActivityLogger;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -165,6 +166,12 @@ class User extends \LdapRecord\Models\OpenLDAP\User
     public function isLocked(): bool
     {
         return $this->hasAttribute('pwdAccountLockedTime');
+    }
+
+    /** Unlike isLocked(), ignores timestamps such as the lock of an unconfirmed registration. */
+    public function isLockedByAdmin(): bool
+    {
+        return $this->getFirstAttribute('pwdAccountLockedTime') === RegistrationLock::ADMIN_LOCK;
     }
 
     public function hasTotp(): bool

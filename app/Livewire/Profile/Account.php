@@ -54,7 +54,7 @@ class Account extends Component
         $this->realm_uid = $realm->getShortCode();
         $this->currentUsername = $username;
         $user = $this->findUserWithLockStatus();
-        $this->userIsActive = ! $this->isLocked($user);
+        $this->userIsActive = ! $user->isLockedByAdmin();
         $account = DbUser::where('uid', $user->getConvertedGuid())->first(['keep_when_inactive', 'keep_on_lists_when_locked']);
         $this->keepWhenInactive = (bool) $account?->keep_when_inactive;
         $this->keepOnListsWhenLocked = (bool) $account?->keep_on_lists_when_locked;
@@ -230,11 +230,6 @@ class Account extends Component
     private function community(): Community
     {
         return Community::findOrFailByUid($this->realm_uid);
-    }
-
-    private function isLocked(User $user): bool
-    {
-        return $user->getFirstAttribute('pwdAccountLockedTime') === '00000101000000Z';
     }
 
     /** pwdAccountLockedTime is operational, so it has to be selected explicitly. */
