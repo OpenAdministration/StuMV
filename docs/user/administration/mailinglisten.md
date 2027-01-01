@@ -43,6 +43,8 @@ Beim Synchronisieren werden Adressen, die nicht mehr zur Gruppe gehören, **von 
 
 Gesperrte Konten bleiben in ihren Gruppen, werden aber von den Listen entfernt. Soll ein gesperrtes Konto weiter Mails bekommen, schalte im Profil unter **Konto** **Trotz Sperre auf Mailinglisten belassen** ein.
 
+Auch Konten ohne bestätigte E-Mail-Adresse stehen nicht auf den Listen. Sobald die Person ihre Adresse bestätigt, wird sie eingetragen.
+
 ## Liste deaktivieren oder Zuordnung löschen
 
 - **Deaktivieren** pausiert den Abgleich, die Zuordnung bleibt erhalten. Mit **Aktivieren** geht es weiter.

@@ -75,6 +75,7 @@ class MailmanDesiredMembers
                 : LdapUser::findManyIn(Community::peopleDnFor($realm), $usernames, ['*', 'pwdAccountLockedTime'])
                     ->keyBy(fn (LdapUser $user): string => $user->getFirstAttribute('uid'));
             $keptWhenLocked = User::where('realm', $realm)->where('keep_on_lists_when_locked', true)->whereNotNull('uid')->pluck('uid')->flip();
+            $verified = User::where('realm', $realm)->whereNotNull('email_verified_at')->pluck('username')->map(fn (string $username): string => mb_strtolower($username))->flip();
 
             foreach ($realmMappings as $mapping) {
                 $desiredByEmail = [];
@@ -88,9 +89,16 @@ class MailmanDesiredMembers
 
                             continue;
                         }
-                        // accounts locked by an admin stay in their groups, but not on lists unless an admin keeps them
-                        if ($user->isLockedByAdmin() && ! $keptWhenLocked->has($user->getConvertedGuid())) {
-                            continue;
+                        // these stay in their groups, but not on lists unless an admin keeps them
+                        if (! $keptWhenLocked->has($user->getConvertedGuid())) {
+                            if ($user->isLockedByAdmin()) {
+                                continue;
+                            }
+                            if (! $verified->has(mb_strtolower($membership->username))) {
+                                $warn && $warn($mapping, "Email not verified: {$membership->username}");
+
+                                continue;
+                            }
                         }
                         $mail = $user->getFirstAttribute('mail');
                         if (! $mail) {

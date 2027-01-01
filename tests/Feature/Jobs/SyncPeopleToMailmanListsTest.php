@@ -9,6 +9,7 @@ use App\Support\Mailman\MailmanMember;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\URL;
 use Tests\Support\TestLdap;
 
 uses(RefreshDatabase::class);
@@ -88,7 +89,7 @@ test('a Mailman client that throws is logged once for the whole list', function 
     Log::shouldHaveReceived('error')->with('Mailman people sync failed', Mockery::on(fn (array $context): bool => $context['email'] === '*' && $context['exception'] === 'Mailman is down'));
 });
 
-test('a member locked by an admin is taken off every list unless kept, though still in its groups', function (string $lock, bool $kept, bool $removed): void {
+test('a member locked by an admin or unverified is taken off every list unless kept, though still in its groups', function (?string $lock, bool $verified, bool $kept, bool $removed): void {
     $community = newCommunity();
     $uid = $community->getShortCode();
     $committee = TestLdap::makeCommittee($community, 'fsr');
@@ -100,9 +101,11 @@ test('a member locked by an admin is taken off every list unless kept, though st
     makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
     $ldap = TestLdap::findByUsername($member->username);
     $mail = $ldap->getFirstAttribute('mail');
-    $ldap->setAttribute('pwdAccountLockedTime', $lock);
-    $ldap->save();
-    $member->forceFill(['keep_on_lists_when_locked' => $kept])->save();
+    if ($lock !== null) {
+        $ldap->setAttribute('pwdAccountLockedTime', $lock);
+        $ldap->save();
+    }
+    $member->forceFill(['keep_on_lists_when_locked' => $kept, 'email_verified_at' => $verified ? now() : null])->save();
 
     $mailman = Mockery::mock(MailmanClient::class);
     $mailman->shouldReceive('listMembersMany')->andReturn(['newsletter.lists.example.org' => [new MailmanMember($mail, 'x')]]);
@@ -116,7 +119,33 @@ test('a member locked by an admin is taken off every list unless kept, though st
 
     dispatch_sync(SyncPeopleToMailmanLists::onAllLists($uid, $member->username));
 })->with([
-    'locked by an admin' => [RegistrationLock::ADMIN_LOCK, false, true],
-    'locked by an admin but kept' => [RegistrationLock::ADMIN_LOCK, true, false],
-    'any other lock' => ['20260101000000Z', false, false],
+    'locked by an admin' => [RegistrationLock::ADMIN_LOCK, true, false, true],
+    'locked by an admin but kept' => [RegistrationLock::ADMIN_LOCK, true, true, false],
+    'any other lock' => ['20260101000000Z', true, false, false],
+    'unverified' => [null, false, false, true],
+    'unverified registration' => ['20260101000000Z', false, false, true],
+    'locked by an admin and unverified but kept' => [RegistrationLock::ADMIN_LOCK, false, true, false],
 ]);
+
+test('confirming the email address puts the person on their lists right away', function (): void {
+    $community = newCommunity();
+    $uid = $community->getShortCode();
+    $committee = TestLdap::makeCommittee($community, 'fsr');
+    $role = TestLdap::makeRole($committee, 'mitglied');
+    $member = TestLdap::member($community);
+    $member->forceFill(['email_verified_at' => null])->save();
+    $group = TestLdap::makeGroup($community, 'newsletter');
+    GroupMembership::create(['group_dn' => $group->getDn(), 'role_dn' => $role->getDn()]);
+    RoleMembership::create(['realm' => $uid, 'role_cn' => 'mitglied', 'committee_dn' => $committee->getDn(), 'username' => $member->username, 'from' => today()->subMonth()]);
+    makeMailmanList(['realm' => $uid, 'mailman_list_id' => 'newsletter.lists.example.org'], [$group->getDn()]);
+    Http::fake([
+        'mailman.test/3.1/lists/newsletter.lists.example.org/roster/member' => Http::response(['entries' => []]),
+        'mailman.test/3.1/members' => Http::response('', 201),
+    ]);
+
+    $this->get(URL::temporarySignedRoute('verification.verify', now()->addMinutes(60), [
+        'realm' => $uid, 'id' => $member->id, 'hash' => sha1((string) $member->email),
+    ]))->assertRedirect();
+
+    Http::assertSent(fn ($request): bool => $request->url() === 'http://mailman.test/3.1/members' && $request['subscriber'] === $member->email);
+});

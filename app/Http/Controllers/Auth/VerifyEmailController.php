@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\SyncPeopleToMailmanLists;
 use App\Ldap\Community;
 use App\Models\User;
 use App\Providers\RouteServiceProvider;
@@ -25,6 +26,8 @@ class VerifyEmailController extends Controller
         if (! $user->hasVerifiedEmail() && $user->markEmailAsVerified()) {
             RegistrationLock::release($user);
             event(new Verified($user));
+            $sync = SyncPeopleToMailmanLists::onAllLists($realm->getShortCode(), $user->username);
+            app()->terminating(fn () => rescue(fn () => dispatch_sync($sync), report: true));
         }
 
         if (Auth::id() === $user->id) {

@@ -73,6 +73,7 @@ ldapmodify -Y EXTERNAL -H ldapi:/// -f limits.ldif
 
 - Ist `MAILMAN_API_URL` gesetzt und vom Server aus erreichbar? `curl -u restadmin:… $MAILMAN_API_URL/system/versions`
 - Ist die Liste in StuMV deaktiviert?
+- Fehlen einzelne Personen? `mailman:sync-lists` meldet `Email not verified`, wenn ihre E-Mail-Adresse nicht bestätigt ist.
 - Fehlermeldungen von Mailman stehen im Log der Anwendung.
 
 ## Oberfläche reagiert nicht oder sieht kaputt aus
