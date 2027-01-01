@@ -58,7 +58,7 @@ class SyncPeopleToMailmanLists
             return;
         }
 
-        $mails = LdapUser::query()->in(Community::peopleDnFor($this->realm))->whereIn('uid', $this->usernames)->get()
+        $mails = LdapUser::findManyIn(Community::peopleDnFor($this->realm), $this->usernames)
             ->map(fn (LdapUser $user): ?string => $user->getFirstAttribute('mail'))
             ->filter()
             ->values()

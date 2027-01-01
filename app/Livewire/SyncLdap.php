@@ -95,7 +95,7 @@ class SyncLdap extends Component
 
         $usersByUid = empty($uids)
             ? collect()
-            : LdapUser::query()->in($realm->peopleDn())->whereIn('uid', $uids)->get()
+            : LdapUser::findManyIn($realm->peopleDn(), $uids)
                 ->keyBy(fn (LdapUser $user): string => $user->getFirstAttribute('uid'));
 
         return $uidsByDn->map(function (?string $uid, string $dn) use ($usersByUid): array {

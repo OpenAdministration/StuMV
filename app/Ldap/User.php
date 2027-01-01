@@ -9,6 +9,7 @@ use App\Support\ActivityLogger;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Date;
+use LdapRecord\Models\Collection;
 use LdapRecord\Models\ModelDoesNotExistException;
 use LdapRecord\Models\OpenLDAP\Group;
 use LdapRecord\Models\Relations\HasMany;
@@ -31,6 +32,23 @@ class User extends \LdapRecord\Models\OpenLDAP\User
     public static function findInRealm(string $realm, string $username): ?static
     {
         return self::query()->in(Community::peopleDnFor($realm))->where('uid', '=', $username)->first();
+    }
+
+    /**
+     * Queried in batches: LdapRecord silently returns a cut-off result once the server's size limit (OpenLDAP: 500) is hit.
+     *
+     * @param  array<int, string>  $values
+     * @param  array<int, string>  $columns
+     * @return Collection<int, static>
+     */
+    public static function findManyIn(string $peopleDn, array $values, array $columns = ['*'], string $attribute = 'uid'): Collection
+    {
+        $users = new Collection;
+        foreach (array_chunk(array_values(array_unique($values)), max(1, (int) config('ldap.batch_size', 100))) as $chunk) {
+            $users = $users->concat(self::query()->in($peopleDn)->select($columns)->whereIn($attribute, $chunk)->get());
+        }
+
+        return $users;
     }
 
     /**

@@ -152,7 +152,7 @@ class ListMailmanListMembers extends Component
             $staleEmails = array_diff(array_keys($actualByEmail), array_keys($desiredByEmail));
             $staleUsersByEmail = empty($staleEmails)
                 ? collect()
-                : LdapUser::query()->in(Community::peopleDnFor($this->uid))->whereIn('mail', $staleEmails)->get()
+                : LdapUser::findManyIn(Community::peopleDnFor($this->uid), $staleEmails, attribute: 'mail')
                     ->keyBy(fn (LdapUser $user): string => $user->getFirstAttribute('mail'));
 
             foreach ($staleEmails as $email) {

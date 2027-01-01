@@ -128,7 +128,7 @@ class ListRoles extends Component
         $allUsernames = collect($roleUsernames)->flatten()->unique()->values()->all();
         $userCache = empty($allUsernames)
             ? []
-            : User::query()->in($community->peopleDn())->whereIn('uid', $allUsernames)->get()->keyBy('uid')->all();
+            : User::findManyIn($community->peopleDn(), $allUsernames)->keyBy('uid')->all();
 
         $roleData = [];
         foreach ($rolesSlice as $role) {

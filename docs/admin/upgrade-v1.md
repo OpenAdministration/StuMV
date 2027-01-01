@@ -117,7 +117,7 @@ Benötigt werden die Module `argon2`, `dynlist` und `ppolicy` sowie die Overlays
 
 ### Zugriffsregeln und letzte Anmeldung
 
-Spiele den Teil von `stumv-config.ldif` aus [OpenLDAP einrichten](./openldap#_4-konfiguration-anpassen) ein, der die Hauptdatenbank betrifft (`olcLastBind`, `olcLastBindPrecision`, `olcAccess`). Neu gegenüber v1 sind vor allem:
+Spiele den Teil von `stumv-config.ldif` aus [OpenLDAP einrichten](./openldap#_4-konfiguration-anpassen) ein, der die Hauptdatenbank betrifft (`olcLastBind`, `olcLastBindPrecision`, `olcLimits`, `olcAccess`). Neu gegenüber v1 sind vor allem:
 
 - **Regeln `{6}`–`{8}`**: Lese-, Schreib- und Passwortrechte für `ou=People,ou=<kürzel>,ou=Communities,…`. Ohne sie können sich Personen nach Schritt 9 nicht mehr anmelden oder ihr Passwort ändern.
 - **Regel `{10}`**: Schreibrecht auf die Kinder der Basis. Ohne sie kann Schritt 9 die alte Gruppe `cn=super-admins` nicht löschen.

@@ -61,7 +61,7 @@ class LdapSyncGroups extends Command
             $usernamesInRealm = $memberships->where('realm', $realmUid)->pluck('username')->unique()->all();
             $ldapUsersByUsername = empty($usernamesInRealm)
                 ? collect()
-                : LdapUser::query()->in($realm->peopleDn())->whereIn('uid', $usernamesInRealm)->get()
+                : LdapUser::findManyIn($realm->peopleDn(), $usernamesInRealm)
                     ->keyBy(fn (LdapUser $user): string => $user->getFirstAttribute('uid'));
 
             $groups = Group::query()->in(Group::dnRoot($realmUid))->get();

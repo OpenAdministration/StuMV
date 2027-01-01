@@ -107,6 +107,10 @@ olcLastBind: TRUE
 replace: olcLastBindPrecision
 olcLastBindPrecision: 60
 -
+# StuMV darf mehr als die üblichen 500 Einträge auf einmal lesen
+replace: olcLimits
+olcLimits: dn.exact="uid=stumv,ou=Services,dc=stumv,dc=de" size=unlimited
+-
 replace: olcAccess
 olcAccess: {0}to attrs=oathSecret,oathTOTPLastTimeStep,oathTOTPTimeStepDrift
   by group/groupOfUniqueNames/uniqueMember="cn=write,ou=Permissions,ou=Services,dc=stumv,dc=de" =w

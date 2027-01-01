@@ -3,7 +3,9 @@
 use App\Ldap\Community;
 use App\Ldap\Domain;
 use App\Ldap\User as LdapUser;
+use LdapRecord\Container;
 use LdapRecord\Models\ModelNotFoundException;
+use LdapRecord\Query\Events\Search;
 use Tests\Support\TestLdap;
 
 test('groups() lists the groups a person is a direct member of', function (): void {
@@ -62,4 +64,21 @@ test('the last login is the later of the LDAP bind and the StuMV login', functio
 
     $user->setRawAttributes(['pwdlastsuccess' => [now()->utc()->format('YmdHis\\Z')]]);
     expect($user->lastLogin($app)?->greaterThan($app))->toBeTrue();
+});
+
+test('findManyIn finds everyone across several batches', function (): void {
+    config(['ldap.batch_size' => 2]);
+    $community = newCommunity();
+    $usernames = collect(range(1, 3))->map(fn (): string => (string) TestLdap::makeUser(community: $community)->getFirstAttribute('uid'));
+
+    $searches = 0;
+    Container::getDispatcher()->listen(Search::class, function () use (&$searches): void {
+        $searches++;
+    });
+    $found = LdapUser::findManyIn($community->peopleDn(), [...$usernames, 'nobody']);
+    Container::getDispatcher()->forget(Search::class);
+
+    expect($found->map(fn (LdapUser $user): string => (string) $user->getFirstAttribute('uid'))->sort()->values()->all())
+        ->toBe($usernames->sort()->values()->all())
+        ->and($searches)->toBe(2);
 });

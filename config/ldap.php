@@ -91,6 +91,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | LDAP Search Batch Size
+    |--------------------------------------------------------------------------
+    |
+    | Lookups of many accounts at once are split into batches of this size.
+    | It has to stay below the LDAP server's size limit (OpenLDAP: 500).
+    |
+    */
+
+    'batch_size' => env('LDAP_BATCH_SIZE', 100),
+
+    /*
+    |--------------------------------------------------------------------------
     | University LDAP Search Batch Size
     |--------------------------------------------------------------------------
     |

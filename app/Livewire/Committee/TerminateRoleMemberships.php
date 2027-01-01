@@ -45,10 +45,7 @@ class TerminateRoleMemberships extends Component
         $role = $committee->roles()->where('cn', $this->cn)->firstOrFail();
         $memberships = $role->dbMemberships()->active(today())->get();
         $usernames = $memberships->pluck('username')->unique()->values()->all();
-        $names = $usernames === [] ? [] : User::query()->in($community->peopleDn())
-            ->select(['uid', 'cn'])
-            ->whereIn('uid', $usernames)
-            ->get()
+        $names = $usernames === [] ? [] : User::findManyIn($community->peopleDn(), $usernames, ['uid', 'cn'])
             ->mapWithKeys(fn (User $user): array => [(string) $user->getFirstAttribute('uid') => (string) $user->getFirstAttribute('cn')])
             ->all();
         $memberships = $memberships->sortBy(fn (RoleMembership $m): string => mb_strtolower($names[$m->username] ?? (string) $m->username), SORT_NATURAL)->values();

@@ -54,6 +54,21 @@ grep CRON /var/log/syslog | tail
 
 Sofort übertragen geht über das Menü **Synchronisieren** in der Oberfläche oder mit `php artisan ldap:sync-roles` und `ldap:sync-groups`.
 
+## Ab 500 Konten fehlen Personen
+
+OpenLDAP liefert standardmäßig höchstens 500 Einträge pro Abfrage. Größere Personenlisten sind dann ohne Fehlermeldung unvollständig. Hebe das Limit für das Service-Konto auf (`limits.ldif`, Basis-DN anpassen):
+
+```text
+dn: olcDatabase={1}mdb,cn=config
+changetype: modify
+add: olcLimits
+olcLimits: dn.exact="uid=stumv,ou=Services,dc=stumv,dc=de" size=unlimited
+```
+
+```bash
+ldapmodify -Y EXTERNAL -H ldapi:/// -f limits.ldif
+```
+
 ## Mailinglisten werden nicht synchronisiert
 
 - Ist `MAILMAN_API_URL` gesetzt und vom Server aus erreichbar? `curl -u restadmin:… $MAILMAN_API_URL/system/versions`

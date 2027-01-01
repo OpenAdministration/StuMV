@@ -70,7 +70,7 @@ class ListGroupMembers extends Component
         $usernames = $desiredMemberships->pluck('username')->unique()->filter()->all();
         $ldapUsersByUsername = empty($usernames)
             ? collect()
-            : User::query()->in($community->peopleDn())->whereIn('uid', $usernames)->get()->keyBy(fn (User $user): mixed => $user->getFirstAttribute('uid'));
+            : User::findManyIn($community->peopleDn(), $usernames)->keyBy(fn (User $user): mixed => $user->getFirstAttribute('uid'));
 
         // The actual LDAP state (what "ldap:sync-groups" last wrote), so we
         // can flag members that are desired but not yet synced ("pending")

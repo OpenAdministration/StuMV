@@ -59,6 +59,7 @@ Statt MariaDB kann auch PostgreSQL verwendet werden: `DB_CONNECTION=pgsql`, `DB_
 | `LDAP_TIMEOUT` | Verbindungs-Timeout in Sekunden | `5` |
 | `LDAP_TLS_VERIFY` | Zertifikat des LDAP-Servers prüfen. Nur zum Testen auf `false` setzen. | `true` |
 | `LDAP_TLS_CACERT` | CA-Datei für das Zertifikat. Leer: System-Zertifikatsspeicher. | – |
+| `LDAP_BATCH_SIZE` | Anzahl der Konten pro Abfrage. Muss unter dem Größenlimit des LDAP-Servers liegen. | `100` |
 | `LDAP_LOGGING` | LDAP-Operationen protokollieren | `true` |
 | `LDAP_CACHE` | LDAP-Abfragen cachen | `false` |
 

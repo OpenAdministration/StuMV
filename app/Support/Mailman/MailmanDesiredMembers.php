@@ -72,10 +72,7 @@ class MailmanDesiredMembers
             $usernames = $memberships->pluck('username')->unique()->all();
             $usersByUsername = $usernames === []
                 ? collect()
-                : LdapUser::query()->in(Community::peopleDnFor($realm))
-                    ->select(['*', 'pwdAccountLockedTime'])
-                    ->whereIn('uid', $usernames)
-                    ->get()
+                : LdapUser::findManyIn(Community::peopleDnFor($realm), $usernames, ['*', 'pwdAccountLockedTime'])
                     ->keyBy(fn (LdapUser $user): string => $user->getFirstAttribute('uid'));
             $keptWhenLocked = User::where('realm', $realm)->where('keep_on_lists_when_locked', true)->whereNotNull('uid')->pluck('uid')->flip();
 

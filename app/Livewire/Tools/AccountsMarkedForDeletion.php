@@ -27,7 +27,7 @@ class AccountsMarkedForDeletion extends Component
 
         $names = $marks->isEmpty()
             ? collect()
-            : LdapUser::query()->in($community->peopleDn())->whereIn('uid', $marks->pluck('username')->all())->get()
+            : LdapUser::findManyIn($community->peopleDn(), $marks->pluck('username')->all())
                 ->mapWithKeys(fn (LdapUser $user): array => [(string) $user->getFirstAttribute('uid') => (string) $user->getFirstAttribute('cn')]);
 
         return view('livewire.tools.accounts-marked-for-deletion', [

@@ -70,6 +70,8 @@ olcDbIndex: objectClass eq
 # write on every single request.
 olcLastBind: TRUE
 olcLastBindPrecision: 60
+# the default of 500 entries would silently cut off lists of people
+olcLimits: dn.exact="uid=stumv,ou=Services,dc=stumv,dc=de" size=unlimited
 # TOTP secrets (otp overlay): the service account may only write them (=w),
 # nobody can read them back; the overlay itself bypasses ACLs.
 olcAccess: {0}to attrs=oathSecret,oathTOTPLastTimeStep,oathTOTPTimeStepDrift

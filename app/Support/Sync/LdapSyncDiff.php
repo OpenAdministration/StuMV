@@ -113,7 +113,7 @@ class LdapSyncDiff
 
         return empty($usernames)
             ? collect()
-            : LdapUser::query()->in($realm->peopleDn())->whereIn('uid', $usernames)->get()
+            : LdapUser::findManyIn($realm->peopleDn(), $usernames)
                 ->keyBy(fn (LdapUser $user): string => $user->getFirstAttribute('uid'));
     }
 }
