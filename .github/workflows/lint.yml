@@ -1,0 +1,19 @@
+name: Lint
+
+on: push
+
+jobs:
+  lint:
+    name: Pint (code style)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up PHP and Composer
+        uses: ./.github/actions/setup-php
+        with:
+          composer-auth: ${{ secrets.COMPOSER_AUTH }}
+
+      - name: Check code style
+        run: vendor/bin/pint --test

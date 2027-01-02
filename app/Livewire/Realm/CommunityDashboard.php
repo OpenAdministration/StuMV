@@ -3,17 +3,21 @@
 namespace App\Livewire\Realm;
 
 use App\Ldap\Community;
-use Livewire\Attributes\Url;
+use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class CommunityDashboard extends Component
 {
+    #[Locked]
     public string $uid;
 
-    public function mount(?Community $uid){
-        $this->uid = $uid?->getShortCode();
+    public function mount(Community $realm): void
+    {
+        $this->uid = $realm->getShortCode();
     }
-    public function render()
+
+    public function render(): View
     {
         $community = Community::findOrFailByUid($this->uid);
         $name = $community->getFirstAttribute('description');
@@ -21,6 +25,6 @@ class CommunityDashboard extends Component
         return view('livewire.realm.community-dashboard', [
             'community' => $community,
             'name' => $name,
-        ])->title(__('realms.dashboard.title'));
+        ])->title(__('realms.dashboard.headline', ['name' => $name]));
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+use App\View\Components\AppLayout;
+
 return [
 
     /*
@@ -39,7 +41,7 @@ return [
     |
     */
 
-    'layout' => \App\View\Components\AppLayout::class,
+    'layout' => AppLayout::class,
 
     /*
     |--------------------------------------------------------------------------
@@ -100,11 +102,8 @@ return [
         'rules' => null,       // Example: ['file', 'mimes:png,jpg']  Default: ['required', 'file', 'max:12288'] (12MB)
         'directory' => null,   // Example: 'tmp'                      Default  'livewire-tmp'
         'middleware' => null,  // Example: 'throttle:5,1'             Default: 'throttle:60,1'
-        'preview_mimes' => [   // Supported file types for temporary pre-signed file URLs.
-            'png', 'gif', 'bmp', 'svg', 'wav', 'mp4',
-            'mov', 'avi', 'wmv', 'mp3', 'm4a',
-            'jpg', 'jpeg', 'mpga', 'webp', 'wma',
-        ],
+        // Served under the app's domain before validation: raster only, never svg.
+        'preview_mimes' => ['png', 'gif', 'bmp', 'jpg', 'jpeg', 'webp'],
         'max_upload_time' => 5, // Max duration (in minutes) before an upload gets invalidated.
     ],
 
@@ -155,4 +154,14 @@ return [
 
     'render_on_redirect' => false,
 
+    /*
+     * CSP build of Alpine - tied to CSP_ENABLED (config/app.php's
+     * csp_enabled), since the restricted, eval-free directive parser this
+     * build uses only matters while CSP is actually enforced. It also can't
+     * handle arrow-function/method-object literals in inline x-data or
+     * Livewire's @script blocks (see
+     * App\Http\Middleware\SetContentSecurityPolicy's script-src doc
+     * comment) - with CSP off there's no reason to keep paying that cost.
+     */
+    'csp_safe' => (bool) env('CSP_ENABLED', true),
 ];

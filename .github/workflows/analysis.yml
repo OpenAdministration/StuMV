@@ -1,0 +1,23 @@
+name: Analysis
+
+on: push
+
+jobs:
+  analysis:
+    name: PHPStan (larastan)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Prepare the environment
+        # larastan boots the application, which needs an APP_KEY and valid config.
+        run: cp .env.testing .env
+
+      - name: Set up PHP and Composer
+        uses: ./.github/actions/setup-php
+        with:
+          composer-auth: ${{ secrets.COMPOSER_AUTH }}
+
+      - name: Run PHPStan
+        run: ./vendor/bin/phpstan --error-format=github --memory-limit=2G

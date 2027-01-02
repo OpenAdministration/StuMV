@@ -2,10 +2,12 @@
 
 namespace App\View\Components\Input;
 
+use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
 
 class Group extends Component
 {
+    /** @var string */
     public $id = '';
 
     /**
@@ -13,15 +15,12 @@ class Group extends Component
      *
      * @return void
      */
-    public function __construct()
-    {
-
-    }
+    public function __construct() {}
 
     /**
      * Get the view / contents that represent the component.
      *
-     * @return \Illuminate\Contracts\View\View|\Closure|string
+     * @return View|\Closure|string
      */
     public function render()
     {

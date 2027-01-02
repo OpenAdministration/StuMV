@@ -1,17 +1,30 @@
-<x-livewire-form>
-    <div class="sm:flex sm:items-center">
-        <div class="sm:flex-auto">
-            <h1 class="text-base font-semibold leading-6 text-gray-900">{{  __('committees.edit_headline', ['name' => $description]) }}</h1>
-            <p class="mt-2 text-sm text-gray-700">
-                {{  __('committees.edit_explanation', ['name' => $description]) }}
-            </p>
+<div class="max-w-7xl mx-auto w-full">
+    <x-livewire-form class="w-full space-y-8">
+        <div>
+            <flux:heading size="xl" class="mb-4">{{  __('committees.edit_headline', ['name' => $description]) }}</flux:heading>
+            <flux:text class="text-base">{{  __('committees.edit_explanation', ['name' => $description]) }}</flux:text>
         </div>
-    </div>
 
-    <x-input.group :label="__('Parent Committee')" wire:model.live="parent_ou" :placeholder="__('None')" disabled/>
-    <x-input.group :label="__('Short Committee Name')" wire:model.live="ou" disabled/>
-    <x-input.group :label="__('Full Committee Name')" wire:model.live="description"/>
-    <x-slot:abort_route>
-        {{ route('committees.list', ['uid' => $realm_uid]) }}
-    </x-slot:abort_route>
-</x-livewire-form>
+        <flux:field>
+            <flux:label>{{ __('committees.full_name_label') }}</flux:label>
+            <flux:input wire:model="description" />
+        </flux:field>
+
+        <flux:fieldset>
+            <legend class="flex items-center gap-4">
+                {{ __('committees.welcome_message_label') }}
+                <flux:switch wire:model="welcome_enabled" class="ml-auto" :title="__('committees.welcome_message_enabled')" :aria-label="__('committees.welcome_message_enabled')" />
+            </legend>
+
+            <div class="p-4 flex flex-col gap-4">
+                <flux:text>{{ __('committees.welcome_message_explanation') }}</flux:text>
+                <flux:editor wire:model="welcome_message" toolbar="bold italic underline | bullet ordered | link" :aria-label="__('committees.welcome_message_label')" />
+                <flux:error name="welcome_message" class="mt-0!" />
+            </div>
+        </flux:fieldset>
+
+        <x-slot:abort_route>
+            {{ $backUrl }}
+        </x-slot:abort_route>
+    </x-livewire-form>
+</div>

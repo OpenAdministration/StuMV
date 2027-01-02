@@ -1,5 +1,209 @@
-@import 'tailwindcss/base';
-@import 'tailwindcss/components';
-@import 'tailwindcss/utilities';
+@import 'tailwindcss';
+@import '../../vendor/livewire/flux/dist/flux.css';
+@import '@fontsource/adwaita-sans/latin-400.css';
+@import '@fontsource/adwaita-sans/latin-500.css';
+@import '@fontsource/adwaita-sans/latin-600.css';
+@import '@fontsource/adwaita-sans/latin-700.css';
 
-@import 'cropperjs/dist/cropper.min.css';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+
+@theme {
+    --color-accent: var(--color-sky-700);
+    --color-accent-content: var(--color-sky-700);
+    --color-accent-foreground: var(--color-white);
+}
+
+@layer theme {
+    .dark {
+        --color-accent: var(--color-yellow-400);
+        --color-accent-content: var(--color-yellow-300);
+        --color-accent-foreground: var(--color-yellow-950);
+    }
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+    --font-sans: 'Adwaita Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --livewire-progress-bar-color: var(--color-accent-content) !important;
+}
+
+body {
+    @apply h-full bg-zinc-50 dark:bg-zinc-900;
+    word-wrap: break-word;
+    hyphens: auto;
+}
+
+/* Flux */
+
+table th,
+table td {
+    @apply text-base! text-zinc-800! dark:text-white!;
+}
+
+table th {
+    @apply font-bold!;
+}
+
+ui-label {
+    @apply font-semibold! mb-2! text-zinc-600 dark:text-zinc-300;
+}
+
+ui-toast-group {
+    @apply mt-[5.5rem]!;
+}
+
+.flux-input-rounded-br-md > button,
+.flux-input-rounded-br-md > input {
+    @apply rounded-none! rounded-br-md!;
+}
+
+.breadcrumbs svg {
+    @apply text-zinc-400 dark:text-zinc-500;
+}
+
+ui-sidebar ui-tooltip > a {
+    @apply h-10! -mx-3! w-[calc(100%_+_1.5rem)]!;
+}
+
+ui-sidebar ui-tooltip > a > div:last-of-type {
+    @apply text-base! font-medium! text-zinc-800 dark:text-white;
+}
+
+ui-sidebar ui-tooltip a svg {
+    @apply size-6!;
+}
+
+ui-modal dialog {
+    @apply mx-6 mb-6 sm:m-auto dark:bg-zinc-900!;
+}
+
+ui-modal .modal-header {
+    @apply mb-6 -mx-6 -mt-6 pl-4 pr-12 py-3 bg-zinc-100 dark:bg-zinc-800 border-b border-zinc-200 dark:border-zinc-700 font-semibold!;
+}
+
+ui-modal .absolute > [data-flux-modal-close] button {
+    @apply -mt-2 -mr-2;
+}
+
+ui-dropdown nav a svg {
+    @apply mr-3!;
+}
+
+input:disabled {
+    @apply bg-zinc-100 dark:bg-zinc-800 cursor-not-allowed;
+}
+
+fieldset {
+    @apply divide-y divide-zinc-300 dark:divide-zinc-600 overflow-hidden rounded-b-lg bg-zinc-50 dark:bg-zinc-900 text-zinc-800 dark:text-white shadow-sm ring-1 ring-zinc-200 dark:ring-zinc-700;
+}
+
+fieldset legend {
+    @apply w-full px-4 py-3 bg-zinc-100 dark:bg-zinc-800 text-base! font-bold ring-1 ring-zinc-200 dark:ring-zinc-700 rounded-t-lg border-b-0;
+}
+
+/* a collapsed fieldset is just its header */
+fieldset legend:last-child {
+    @apply rounded-b-lg;
+}
+
+
+/* Pagination */
+
+.pagination > div {
+    @apply border-zinc-200 dark:border-zinc-700;
+}
+
+.pagination > div div {
+    @apply text-sm!;
+}
+
+.pagination > div > div:last-of-type {
+    @apply divide-x divide-zinc-200 dark:divide-zinc-700 p-0;
+}
+
+.pagination > div > div:last-of-type div,
+.pagination > div > div:last-of-type button {
+    @apply text-sm! h-8 px-3 rounded-none;
+}
+
+.pagination > div > div:last-of-type button {
+    @apply cursor-pointer;
+}
+
+.pagination > div > div:last-of-type div[aria-current="page"] {
+    @apply bg-zinc-100 dark:bg-zinc-800;
+}
+
+/* Tabs */
+
+ui-tab-group {
+    @apply border border-zinc-200 dark:border-zinc-700 rounded-lg shadow-xs overflow-hidden;
+}
+
+ui-tab-group > div {
+    @apply p-4;
+}
+
+ui-tabs {
+    @apply h-12 px-4 bg-zinc-100 dark:bg-zinc-800;
+}
+
+ui-tabs button {
+    @apply h-12; 
+}
+
+/* text from the Flux editor, e.g. terms of use */
+.rich-text {
+    @apply text-base leading-7 text-zinc-700 dark:text-zinc-300;
+}
+
+.rich-text > * + * {
+    @apply mt-4;
+}
+
+.rich-text h2 {
+    @apply mt-10 mb-3 text-xl font-semibold leading-snug text-zinc-900 dark:text-white;
+}
+
+.rich-text h3 {
+    @apply mt-8 mb-2 text-lg font-semibold leading-snug text-zinc-900 dark:text-white;
+}
+
+.rich-text > :first-child {
+    @apply mt-0;
+}
+
+.rich-text h2 + *,
+.rich-text h3 + * {
+    @apply mt-0;
+}
+
+.rich-text ul {
+    @apply list-disc pl-6 space-y-1;
+}
+
+.rich-text ol {
+    @apply list-decimal pl-6 space-y-1;
+}
+
+.rich-text li::marker {
+    @apply text-zinc-400 dark:text-zinc-500;
+}
+
+.rich-text strong,
+.rich-text b {
+    @apply font-semibold text-zinc-900 dark:text-white;
+}
+
+.rich-text a {
+    @apply font-medium underline underline-offset-[6px] text-[var(--color-accent-content)] decoration-[color-mix(in_oklab,var(--color-accent-content),transparent_80%)] hover:decoration-current;
+}
+
+/* the guest layout scrolls the body, not the document */
+@media (prefers-reduced-motion: no-preference) {
+    html:has([data-toc]),
+    body:has([data-toc]) {
+        scroll-behavior: smooth;
+    }
+}

@@ -1,0 +1,139 @@
+name: Testing
+
+on: push
+
+jobs:
+  tests:
+    name: Pest (PHP ${{ matrix.php }}, ${{ matrix.db }})
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.4', '8.5', '8.6']
+        db: [mariadb, pgsql]
+        include:
+          - php: '8.4'
+            db: mariadb
+            coverage: pcov
+
+    services:
+      # MariaDB for the Eloquent side (RefreshDatabase migrates stumv_testing).
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "yes"
+          MARIADB_DATABASE: stumv_testing
+          MARIADB_USER: stumv
+          MARIADB_PASSWORD: local_stumv_password
+        ports:
+          - 13306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+      # PostgreSQL, used instead of MariaDB in the matrix.db == pgsql jobs.
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: stumv_testing
+          POSTGRES_USER: stumv
+          POSTGRES_PASSWORD: local_stumv_password
+        ports:
+          - 15432:5432
+        options: >-
+          --health-cmd="pg_isready -U stumv"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Prod-faithful OpenLDAP (same Symas build as production). Built and run
+      # here rather than as a `services:` entry because it is a local image.
+      # Tests hit it on 127.0.0.1:13389 (matches .env.testing).
+      - name: Build & start LDAP
+        run: |
+          docker build -t stumv-openldap ./docker/openldap
+          docker run -d --name ldap -p 13389:1389 stumv-openldap
+
+      - name: Prepare environment file
+        run: cp .env.testing .env
+
+      - name: Set up PHP and Composer
+        uses: ./.github/actions/setup-php
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: ${{ matrix.coverage || 'none' }}
+          composer-auth: ${{ secrets.COMPOSER_AUTH }}
+
+      - name: Generate Passport encryption keys
+        run: php artisan passport:keys
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Build front-end assets
+        # Produces public/build/manifest.json so @vite resolves in full-page
+        # (HTTP) tests. public/hot is gitignored and absent in CI.
+        run: |
+          npm ci
+          npm run build
+
+      - name: Wait for LDAP to accept binds
+        run: |
+          for i in $(seq 1 30); do
+            if docker exec ldap /opt/symas/bin/ldapwhoami -x \
+                 -H ldap://127.0.0.1:1389 \
+                 -D "uid=stumv,ou=Services,dc=stumv,dc=de" \
+                 -w stumv-not-production >/dev/null 2>&1; then
+              echo "LDAP is up"; exit 0
+            fi
+            echo "waiting for LDAP ($i)..."; sleep 2
+          done
+          echo "LDAP did not come up"; docker logs ldap; exit 1
+
+      - name: Point tests at PostgreSQL
+        # Real environment variables take precedence over .env.
+        if: matrix.db == 'pgsql'
+        run: |
+          echo "DB_CONNECTION=pgsql" >> "$GITHUB_ENV"
+          echo "DB_PORT=15432" >> "$GITHUB_ENV"
+
+      - name: Allow per-process test databases on MariaDB
+        # parallel runs create stumv_testing_test_<n> next to stumv_testing
+        if: matrix.db == 'mariadb'
+        run: mysql -h 127.0.0.1 -P 13306 -u root -e "GRANT ALL PRIVILEGES ON \`stumv\\_testing%\`.* TO 'stumv'@'%'"
+
+      - name: Run tests in parallel
+        if: ${{ !matrix.coverage }}
+        run: ./vendor/bin/pest --no-coverage --parallel --exclude-group=ldap-global
+
+      - name: Run tests in parallel, with coverage
+        # the ldap-global group below is left out of the report
+        if: ${{ matrix.coverage }}
+        shell: bash
+        run: |
+          ./vendor/bin/pest --parallel --exclude-group=ldap-global --coverage --coverage-clover=coverage.xml | tee coverage.txt
+          grep -E 'Total:' coverage.txt | sed 's/\x1b\[[0-9;]*m//g' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report
+        if: ${{ matrix.coverage }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: coverage.xml
+
+      - name: Run tests that work on every realm
+        # these see other processes' fixtures, so they run on their own
+        run: ./vendor/bin/pest --no-coverage --group=ldap-global
+
+      - name: LDAP logs on failure
+        if: failure()
+        run: docker logs ldap || true
